@@ -268,3 +268,15 @@ original slots, D compacts them into the first free slots), and the first-questi
 The following are **not implemented yet** and are not reported as measured results: dynamic page export, import,
 eviction, prefetch and pinning; physical GPU page pools with a fixed capacity; NVMe and CPU tiers; the 8K to 1M context
 evaluations; the agent benchmark; the multi-agent shared-prefix design; and the 400 tok/s target.
+
+---
+
+## Update: Phase 1 diagnosis (second round)
+
+Per-layer tensor comparison (`results/phase1_kv_restore/RESULTS_phase1_v2.md`) finds the first differences at layer 3
+(cosine 0.999998) with identical keys, values, indexer keys and logically identical masks. A placement control shows that
+physical placement alone gives bit-identical logits for the full state. A numerical control (same bytes, batched versus
+token-by-token decode) gives logit differences of the same size as the sparse C/D difference (cosine 0.959, top-10 overlap
+7/10). The sparse C/D difference is therefore at the level of reduction-order noise for this model, and no save/restore
+bug was found. Bit-exact sparse equality is not met, and the page-level export/import API (Phase 2) is not implemented:
+the llama.cpp API has no way to insert cells at arbitrary physical slots yet.

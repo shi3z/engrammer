@@ -82,7 +82,7 @@ index fa313f9..fc0fc82 100644
      // The model's indexer pool size.
      uint32_t get_kpool() const { return hparams_idx.indexer_kpool; }
 diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
-index a93e256..d5e5725 100644
+index a93e256..c6b13b6 100644
 --- a/src/llama-memory-hybrid.cpp
 +++ b/src/llama-memory-hybrid.cpp
 @@ -1,6 +1,8 @@
@@ -94,7 +94,7 @@ index a93e256..d5e5725 100644
  #include "llama-model.h"
  #include "llama-context.h"
  
-@@ -284,3 +286,95 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
+@@ -284,3 +286,105 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
  const llama_memory_recurrent_context * llama_memory_hybrid_context::get_recr() const {
      return static_cast<const llama_memory_recurrent_context *>(ctx_recr.get());
  }
@@ -171,18 +171,28 @@ index a93e256..d5e5725 100644
 +    if (!h) return;
 +    auto dump = [&](const char * which, llama_kv_cache * kv) {
 +        const auto & layers = kv->get_layers_ro();
-+        ggml_tensor * k = nullptr;
-+        for (const auto & l : layers) if (l.k) { k = l.k; break; }
++        ggml_tensor * k = nullptr, * v = nullptr;
++        for (const auto & l : layers) if (l.k) { k = l.k; v = l.v; break; }
 +        if (!k) return;
 +        const auto & cells = kv->get_cells(seq_id);
-+        const size_t row = k->nb[1];
-+        std::vector<uint8_t> buf(ggml_nbytes(k));
-+        ggml_backend_tensor_get(k, buf.data(), 0, buf.size());
++        auto dump_tensor = [&](ggml_tensor * tens, std::vector<uint64_t> & out_hash) {
++            const size_t row = tens->nb[1];
++            std::vector<uint8_t> buf(ggml_nbytes(tens));
++            ggml_backend_tensor_get(tens, buf.data(), 0, buf.size());
++            out_hash.assign(cells.size(), 0);
++            for (uint32_t i = 0; i < cells.size(); ++i) {
++                uint64_t hsh = 1469598103934665603ull;
++                for (size_t b = 0; b < row; ++b) { hsh ^= buf[i * row + b]; hsh *= 1099511628211ull; }
++                out_hash[i] = hsh;
++            }
++        };
++        std::vector<uint64_t> hk, hv;
++        dump_tensor(k, hk);
++        if (v) dump_tensor(v, hv); else hv.assign(cells.size(), 0);
 +        for (uint32_t i = 0; i < cells.size(); ++i) {
 +            if (cells.is_empty(i)) continue;
-+            uint64_t hsh = 1469598103934665603ull;
-+            for (size_t b = 0; b < row; ++b) { hsh ^= buf[i * row + b]; hsh *= 1099511628211ull; }
-+            fprintf(out, "%s kcell %u pos %d kchk %016llx\n", which, i, (int) cells.pos_get(i), (unsigned long long) hsh);
++            fprintf(out, "%s kcell %u pos %d kchk %016llx vchk %016llx\n", which, i, (int) cells.pos_get(i),
++                    (unsigned long long) hk[i], (unsigned long long) hv[i]);
 +        }
 +    };
 +    dump("attn", h->get_mem_attn());
