@@ -1,8 +1,8 @@
 diff --git a/include/llama.h b/include/llama.h
-index a827f52..e61290a 100644
+index a827f52..29131cb 100644
 --- a/include/llama.h
 +++ b/include/llama.h
-@@ -805,6 +805,29 @@ extern "C" {
+@@ -805,6 +805,32 @@ extern "C" {
                   llama_pos p0,
                   llama_pos p1);
  
@@ -21,6 +21,9 @@ index a827f52..e61290a 100644
 +                 uint64_t * checksum,
 +                   size_t * bytes);
 +
++    // Hybrid memory only: per-cell checksums of the key rows (research patch)
++    LLAMA_API void llama_memory_hybrid_dump_cell_contents(llama_memory_t mem, llama_seq_id seq_id, FILE * out);
++
 +    // Hybrid memory only: dump the physical KV cells of seq_id (research patch)
 +    LLAMA_API void llama_memory_hybrid_dump_cells(llama_memory_t mem, llama_seq_id seq_id, FILE * out);
 +
@@ -32,6 +35,22 @@ index a827f52..e61290a 100644
      // Copy all tokens that belong to the specified sequence to another sequence
      // p0 < 0 : [0,  p1]
      // p1 < 0 : [p0, inf)
+diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
+index bf14ad6..cc6647e 100644
+--- a/src/llama-kv-cache.h
++++ b/src/llama-kv-cache.h
+@@ -350,6 +350,11 @@ private:
+     stream_copy_info sc_info;
+ 
+     std::vector<kv_layer> layers;
++public:
++    // research patch: read-only access to the per-layer key tensors (cell content checks)
++    const std::vector<kv_layer> & get_layers_ro() const { return layers; }
++private:
++
+ 
+     // model layer id -> KV cache layer id
+     std::unordered_map<int32_t, int32_t> map_layer_ids;
 diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
 index d72eee1..eb3fc4d 100644
 --- a/src/llama-memory-hybrid-idx.cpp
@@ -63,7 +82,7 @@ index fa313f9..fc0fc82 100644
      // The model's indexer pool size.
      uint32_t get_kpool() const { return hparams_idx.indexer_kpool; }
 diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
-index a93e256..c6de560 100644
+index a93e256..d5e5725 100644
 --- a/src/llama-memory-hybrid.cpp
 +++ b/src/llama-memory-hybrid.cpp
 @@ -1,6 +1,8 @@
@@ -75,7 +94,7 @@ index a93e256..c6de560 100644
  #include "llama-model.h"
  #include "llama-context.h"
  
-@@ -284,3 +286,69 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
+@@ -284,3 +286,95 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
  const llama_memory_recurrent_context * llama_memory_hybrid_context::get_recr() const {
      return static_cast<const llama_memory_recurrent_context *>(ctx_recr.get());
  }
@@ -139,6 +158,32 @@ index a93e256..c6de560 100644
 +                    (int) cells.pos_get(i), (int) cells.seq_has(i, 0), (int) cells.seq_has(i, 1));
 +        }
 +        fprintf(out, "%s summary cells %u used %u\n", which, n, used);
++    };
++    dump("attn", h->get_mem_attn());
++    if (auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem)) {
++        if (hi->get_mem_idx()) dump("idx", hi->get_mem_idx());
++    }
++}
++
++// research patch: per-cell checksum of the first layer's key row, for attention and indexer caches
++void llama_memory_hybrid_dump_cell_contents(llama_memory_t mem, llama_seq_id seq_id, FILE * out) {
++    auto * h = dynamic_cast<llama_memory_hybrid *>(mem);
++    if (!h) return;
++    auto dump = [&](const char * which, llama_kv_cache * kv) {
++        const auto & layers = kv->get_layers_ro();
++        ggml_tensor * k = nullptr;
++        for (const auto & l : layers) if (l.k) { k = l.k; break; }
++        if (!k) return;
++        const auto & cells = kv->get_cells(seq_id);
++        const size_t row = k->nb[1];
++        std::vector<uint8_t> buf(ggml_nbytes(k));
++        ggml_backend_tensor_get(k, buf.data(), 0, buf.size());
++        for (uint32_t i = 0; i < cells.size(); ++i) {
++            if (cells.is_empty(i)) continue;
++            uint64_t hsh = 1469598103934665603ull;
++            for (size_t b = 0; b < row; ++b) { hsh ^= buf[i * row + b]; hsh *= 1099511628211ull; }
++            fprintf(out, "%s kcell %u pos %d kchk %016llx\n", which, i, (int) cells.pos_get(i), (unsigned long long) hsh);
++        }
 +    };
 +    dump("attn", h->get_mem_attn());
 +    if (auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem)) {

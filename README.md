@@ -255,3 +255,16 @@ lower at 64 tokens (0.60 against 0.82). **The advantage of Engramer over n-gram 
 API), 32K and 128K contexts, the GPU-resident and external memory measurements (VRAM, TTFT, decode speed, page transfer).
 Logical eviction does not shrink the allocated GPU KV buffer. The serialization discrepancy between direct eviction and
 eviction after save and restore is open and is tracked separately.
+
+---
+
+## Status: Phase 1 (KV save and restore), in progress
+
+Direct eviction (path C) and eviction followed by save and restore (path D) keep the same logical positions and
+byte-identical key rows, and the recurrent state is preserved in both. The physical slot layout differs (C keeps the
+original slots, D compacts them into the first free slots), and the first-question logits differ (cosine about 0.96 to
+0.97). The cause is not yet isolated; details in `results/phase1_kv_restore/RESULTS_phase1.md`.
+
+The following are **not implemented yet** and are not reported as measured results: dynamic page export, import,
+eviction, prefetch and pinning; physical GPU page pools with a fixed capacity; NVMe and CPU tiers; the 8K to 1M context
+evaluations; the agent benchmark; the multi-agent shared-prefix design; and the 400 tok/s target.
