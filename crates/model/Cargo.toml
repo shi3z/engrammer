@@ -1,0 +1,10 @@
+[package]
+name = "engrammer-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engrammer-gguf = { path = "../gguf" }
+engrammer-quantization = { path = "../quantization" }
+engrammer-ops = { path = "../ops" }

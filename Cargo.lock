@@ -23,6 +23,15 @@ name = "engrammer-gguf"
 version = "0.1.0"
 
 [[package]]
+name = "engrammer-model"
+version = "0.1.0"
+dependencies = [
+ "engrammer-gguf",
+ "engrammer-ops",
+ "engrammer-quantization",
+]
+
+[[package]]
 name = "engrammer-ops"
 version = "0.1.0"
 
@@ -36,3 +45,10 @@ dependencies = [
 [[package]]
 name = "engrammer-tensor"
 version = "0.1.0"
+
+[[package]]
+name = "engrammer-tokenizer"
+version = "0.1.0"
+dependencies = [
+ "engrammer-gguf",
+]

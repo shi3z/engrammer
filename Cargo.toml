@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/gguf", "crates/tensor", "crates/quantization", "crates/ops", "crates/backend-cuda", "crates/cli"]
+members = ["crates/gguf", "crates/tensor", "crates/quantization", "crates/ops", "crates/model", "crates/tokenizer", "crates/backend-cuda", "crates/cli"]
 
 [workspace.package]
 version = "0.1.0"
