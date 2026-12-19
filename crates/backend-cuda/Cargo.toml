@@ -1,0 +1,11 @@
+[package]
+name = "engrammer-backend-cuda"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+engrammer-gguf = { path = "../gguf" }
+engrammer-quantization = { path = "../quantization" }

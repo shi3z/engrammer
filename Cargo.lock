@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "engrammer-backend-cuda"
+version = "0.1.0"
+dependencies = [
+ "engrammer-gguf",
+ "engrammer-quantization",
+]
+
+[[package]]
 name = "engrammer-cli"
 version = "0.1.0"
 dependencies = [

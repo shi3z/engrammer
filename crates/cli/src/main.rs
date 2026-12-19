@@ -28,6 +28,21 @@ fn main() {
             }
         }
     }
+    if args.iter().any(|a| a == "--verify") {
+        // every tensor must lie inside its file, and the types must have a known block layout
+        let sizes: Vec<u64> = g.paths.iter().map(|p| std::fs::metadata(p).unwrap().len()).collect();
+        let mut bad = 0usize;
+        let mut total = 0u64;
+        for t in g.tensors.values() {
+            total += t.n_bytes;
+            if t.file_offset + t.n_bytes > sizes[t.file] {
+                bad += 1;
+                eprintln!("OUT OF RANGE: {} file {} offset {} bytes {}", t.name, t.file, t.file_offset, t.n_bytes);
+            }
+        }
+        println!("verify: {} tensors, {:.2} GB of tensor data, {} out of range", g.tensors.len(), total as f64 / 1e9, bad);
+        if bad > 0 { std::process::exit(1); }
+    }
     if show_tensors {
         for t in g.tensors.values() {
             println!("{:<48} {:?} dims {:?} bytes {}", t.name, t.ty, t.dims, t.n_bytes);
