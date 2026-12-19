@@ -188,3 +188,30 @@ that the injection path works; it is a ceiling, not compression.
 
 Not yet done: external K/V memory, quantization, low-rank compression, Engramer-style address prediction, the temporal
 update test, automatic retrieval, 200+ questions per condition, and multiple seeds.
+
+---
+
+## Update: External K/V memory and hybrid (Qwen4) state checkpoints: first results
+
+**Phase 1 (Qwen3-8B, all-attention, HF):** restoring the teacher's cached K/V reproduces the answer for 40/40 unseen
+questions, with 40/40 identical first-step argmax. Max |logit difference| 0.56 (bf16 numerical path).
+
+**Hybrid state (Qwen4-35B-A3B Q4, llama.cpp):** the full sequence state (attention KV + recurrent states) can be saved
+during document prefill and restored. Resuming from checkpoints at 2K, 4K, 6K and 8K gives identical answers (8/8 each).
+Restore takes 20 to 55 ms for the 8K document, and resuming from 32K takes 179 ms.
+
+![Hybrid state size and resume timing](figures/fig_hybrid_state.png)
+
+| Context | State (MB) | Attention KV (MB) | Recurrent (MB) |
+|---|---|---|---|
+| 2K | 118.7 | 52.5 | 66.2 |
+| 8K | 276.3 | 210 | 66.2 |
+| 32K | 906.6 | 840 | 66.2 |
+
+The attention KV grows with context (25.6 KB per token, 10 full-attention layers). The recurrent state stays at 66 MB.
+Measured on the same llama.cpp Q4 configuration; prefill runs at about 270 tokens/s with the MoE experts on the CPU.
+
+**Not done yet:** selective attention-KV memory on Qwen4 (llama.cpp's hybrid memory removes attention and recurrent state
+together), the recurrent-state ablations and compression, 128K contexts, decode and VRAM per context, Oracle selective
+budgets, context-independent K/V, Engramer address prediction, and K/V quantization. The Qwen4 answers used for the
+identity test contain reasoning text, so accuracy on the unknown set needs corrected stop-token scoring before it can be reported.

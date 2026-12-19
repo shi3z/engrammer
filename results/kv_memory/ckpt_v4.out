@@ -1,0 +1,18 @@
+PREFILL	tokens 8484	seconds 31.2	tok/s 272.0
+RESUME	from 2048	restore_ms 20.1	remainder_prefill_s 23.2	answers_identical 8/8
+RESUME	from 4096	restore_ms 29.1	remainder_prefill_s 16.1	answers_identical 8/8
+RESUME	from 6144	restore_ms 37.8	remainder_prefill_s 9.1	answers_identical 8/8
+RESUME	from 8192	restore_ms 54.3	remainder_prefill_s 1.6	answers_identical 8/8
+REF	h1_0	
+<think></think>Mira Sollen works for **Varn
+REF	h1_5	
+<|endoftext|># The question is: Which firm is Mira S
+REF	h2_0	
+The employer of Mira Sollen is Varnex Group
+REF	h2_5	<|endoftext|># The headquarters of Mira Sollen's employer is in
+REF	h3_0	
+<think></think>Mira Sollen works for **Varn
+REF	h3_5	<|endoftext|># The country where Mira Sollen's employer has its
+REF	h4_0	
+<think></think>The capital of the country where Mira Sollen
+REF	h4_5	<|endoftext|># The capital of the country where Varnex Group
