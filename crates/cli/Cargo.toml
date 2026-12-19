@@ -6,3 +6,4 @@ license.workspace = true
 
 [dependencies]
 engrammer-gguf = { path = "../gguf" }
+engrammer-quantization = { path = "../quantization" }

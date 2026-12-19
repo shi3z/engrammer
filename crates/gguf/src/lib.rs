@@ -145,9 +145,10 @@ impl GgufFile {
                 let offset = rd_u64(&mut r)?;
                 infos.push((name, dims, ty, offset));
             }
+            // the reader buffers ahead, so the header end must be taken from the reader, not from the file
+            let header_end = r.stream_position()?;
             drop(r);
             let alignment = metadata.get("general.alignment").and_then(|v| v.as_u64()).unwrap_or(32);
-            let header_end = f.stream_position()?;
             let data_start = header_end.div_ceil(alignment) * alignment;
             for (name, dims, ty, offset) in infos {
                 let n_el: u64 = dims.iter().product();
