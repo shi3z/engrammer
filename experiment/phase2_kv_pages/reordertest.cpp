@@ -54,6 +54,7 @@ int main(int argc, char** argv) {
     llama_memory_hybrid_page_import(mem, 0, page.data(), wrote, 200);
     { uint64_t c_; size_t b_; llama_memory_hybrid_recr_checksum(mem, 0, &c_, &b_); fprintf(stderr, "recr %s %016llx %zu\n", "after relocation", (unsigned long long) c_, b_); }
     }
+    if (getenv("RO_SKIP")) { llama_memory_clear(mem, true); llama_state_seq_set_data(ctx, F.data(), sz, 0); }
     // logical reorder: export everything (ascending position), drop attention/indexer cells, import from cell 0
     size_t needA = llama_memory_hybrid_page_export(mem, 0, 0, n, nullptr, 0);
     std::vector<uint8_t> all(needA);

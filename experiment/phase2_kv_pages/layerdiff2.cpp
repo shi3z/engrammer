@@ -71,6 +71,14 @@ int main(int argc, char** argv) {
         size_t wrote = llama_memory_hybrid_page_export(mem, 0, 40, 56, page.data(), page.size());
         llama_memory_seq_rm(mem, 0, 40, 56);
         llama_memory_hybrid_page_import(mem, 0, page.data(), wrote, 200);
+    } else if (path == "RT") {
+        // round trip without relocation: export all, drop attention and indexer cells, import from cell 0
+        llama_memory_clear(mem, true); llama_state_seq_set_data(ctx, F.data(), szF, 0);
+        size_t needA = llama_memory_hybrid_page_export(mem, 0, 0, T, nullptr, 0);
+        std::vector<uint8_t> all(needA);
+        size_t wA = llama_memory_hybrid_page_export(mem, 0, 0, T, all.data(), all.size());
+        llama_memory_hybrid_attn_seq_rm(mem, 0, 0, -1);
+        llama_memory_hybrid_page_import(mem, 0, all.data(), wA, 0);
     } else if (path == "R") {
         llama_memory_clear(mem, true); llama_state_seq_set_data(ctx, F.data(), szF, 0);
     }

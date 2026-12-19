@@ -300,3 +300,13 @@ order is the next change.
 
 Not yet done: page faults during generation, N-gram page selection, asynchronous transfers, a fixed GPU page pool, and the
 long-context and VRAM measurements.
+
+---
+
+## Update: pooled-key hypothesis (rejected for pool layout; open at a recurrent layer)
+
+A full export, drop and import of the attention and indexer cells (no relocation) changes the first-token logits
+(max abs 8.9, KL 0.038), even though K/V bytes, indexer rows (raw and pooled), physical cells and the recurrent
+checksum are identical. Rebuilding the pool layout on import makes no difference. The first divergence is in layer 1
+(a linear-attention, recurrent layer) with an identical input. The open candidate is recurrent-side state that the
+recurrent checksum does not cover. Details: `results/phase2_kv_pages/RESULTS_pooled_key_hypothesis.md`.
