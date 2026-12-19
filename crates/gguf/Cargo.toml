@@ -1,0 +1,8 @@
+[package]
+name = "engrammer-gguf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dependency-free GGUF reader (no ggml, no llama.cpp)"
+
+[dependencies]

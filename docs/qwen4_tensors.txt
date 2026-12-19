@@ -1,0 +1,913 @@
+gguf version 3 parts 2 tensors 912 metadata keys 70
+blk.0.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.0.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.0.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.0.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.0.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.0.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.0.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.0.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.0.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.0.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.0.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.0.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.0.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.0.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.0.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.0.ssm_a                                      F32 dims [32] bytes 128
+blk.0.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.0.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.0.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.0.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.0.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.1.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.1.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.1.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.1.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.1.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.1.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.1.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.1.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.1.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.1.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.1.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.1.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.1.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.1.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.1.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.1.ple_conv1d.weight                          F16 dims [4, 8192] bytes 65536
+blk.1.ple_key.weight                             BF16 dims [2048, 8192] bytes 33554432
+blk.1.ple_norm_conv.weight                       F32 dims [8192] bytes 32768
+blk.1.ple_norm_key.weight                        F32 dims [8192] bytes 32768
+blk.1.ple_norm_query.weight                      F32 dims [8192] bytes 32768
+blk.1.ple_value.weight                           BF16 dims [2048, 2048] bytes 8388608
+blk.1.ssm_a                                      F32 dims [32] bytes 128
+blk.1.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.1.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.1.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.1.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.1.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.10.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.10.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.10.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.10.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.10.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.10.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.10.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.10.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.10.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.10.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.10.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.10.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.10.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.10.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.10.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.10.ssm_a                                     F32 dims [32] bytes 128
+blk.10.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.10.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.10.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.10.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.10.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.11.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.11.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.11.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.11.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.11.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.11.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.11.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.11.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.11.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.11.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.11.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.11.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.11.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.11.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.11.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.11.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.11.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.11.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.11.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.11.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.11.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.11.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.11.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.11.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.12.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.12.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.12.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.12.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.12.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.12.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.12.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.12.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.12.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.12.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.12.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.12.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.12.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.12.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.12.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.12.ssm_a                                     F32 dims [32] bytes 128
+blk.12.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.12.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.12.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.12.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.12.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.13.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.13.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.13.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.13.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.13.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.13.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.13.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.13.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.13.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.13.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.13.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.13.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.13.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.13.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.13.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.13.ssm_a                                     F32 dims [32] bytes 128
+blk.13.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.13.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.13.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.13.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.13.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.14.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.14.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.14.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.14.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.14.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.14.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.14.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.14.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.14.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.14.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.14.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.14.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.14.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.14.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.14.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.14.ssm_a                                     F32 dims [32] bytes 128
+blk.14.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.14.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.14.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.14.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.14.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.15.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.15.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.15.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.15.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.15.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.15.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.15.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.15.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.15.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.15.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.15.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.15.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.15.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.15.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.15.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.15.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.15.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.15.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.15.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.15.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.15.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.15.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.15.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.15.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.16.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.16.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.16.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.16.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.16.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.16.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.16.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.16.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.16.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.16.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.16.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.16.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.16.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.16.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.16.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.16.ssm_a                                     F32 dims [32] bytes 128
+blk.16.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.16.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.16.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.16.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.16.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.17.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.17.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.17.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.17.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.17.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.17.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.17.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.17.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.17.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.17.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.17.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.17.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.17.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.17.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.17.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.17.ssm_a                                     F32 dims [32] bytes 128
+blk.17.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.17.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.17.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.17.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.17.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.18.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.18.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.18.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.18.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.18.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.18.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.18.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.18.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.18.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.18.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.18.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.18.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.18.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.18.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.18.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.18.ssm_a                                     F32 dims [32] bytes 128
+blk.18.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.18.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.18.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.18.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.18.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.19.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.19.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.19.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.19.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.19.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.19.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.19.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.19.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.19.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.19.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.19.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.19.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.19.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.19.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.19.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.19.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.19.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.19.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.19.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.19.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.19.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.19.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.19.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.19.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.2.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.2.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.2.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.2.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.2.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.2.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.2.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.2.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.2.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.2.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.2.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.2.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.2.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.2.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.2.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.2.ssm_a                                      F32 dims [32] bytes 128
+blk.2.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.2.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.2.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.2.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.2.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.20.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.20.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.20.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.20.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.20.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.20.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.20.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.20.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.20.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.20.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.20.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.20.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.20.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.20.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.20.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.20.ssm_a                                     F32 dims [32] bytes 128
+blk.20.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.20.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.20.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.20.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.20.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.21.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.21.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.21.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.21.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.21.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.21.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.21.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.21.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.21.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.21.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.21.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.21.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.21.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.21.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.21.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.21.ssm_a                                     F32 dims [32] bytes 128
+blk.21.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.21.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.21.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.21.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.21.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.22.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.22.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.22.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.22.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.22.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.22.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.22.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.22.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.22.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.22.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.22.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.22.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.22.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.22.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.22.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.22.ssm_a                                     F32 dims [32] bytes 128
+blk.22.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.22.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.22.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.22.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.22.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.23.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.23.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.23.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.23.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.23.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.23.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.23.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.23.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.23.ffn_gate_exps.weight                      Q4K dims [2048, 512, 256] bytes 150994944
+blk.23.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.23.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.23.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.23.ffn_up_exps.weight                        Q4K dims [2048, 512, 256] bytes 150994944
+blk.23.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.23.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.23.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.23.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.23.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.23.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.23.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.23.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.23.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.23.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.23.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.24.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.24.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.24.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.24.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.24.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.24.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.24.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.24.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.24.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.24.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.24.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.24.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.24.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.24.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.24.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.24.ssm_a                                     F32 dims [32] bytes 128
+blk.24.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.24.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.24.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.24.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.24.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.25.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.25.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.25.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.25.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.25.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.25.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.25.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.25.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.25.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.25.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.25.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.25.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.25.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.25.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.25.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.25.ssm_a                                     F32 dims [32] bytes 128
+blk.25.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.25.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.25.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.25.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.25.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.26.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.26.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.26.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.26.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.26.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.26.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.26.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.26.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.26.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.26.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.26.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.26.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.26.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.26.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.26.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.26.ssm_a                                     F32 dims [32] bytes 128
+blk.26.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.26.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.26.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.26.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.26.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.27.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.27.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.27.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.27.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.27.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.27.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.27.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.27.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.27.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.27.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.27.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.27.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.27.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.27.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.27.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.27.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.27.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.27.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.27.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.27.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.27.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.27.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.27.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.27.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.28.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.28.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.28.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.28.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.28.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.28.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.28.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.28.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.28.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.28.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.28.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.28.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.28.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.28.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.28.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.28.ssm_a                                     F32 dims [32] bytes 128
+blk.28.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.28.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.28.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.28.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.28.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.29.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.29.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.29.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.29.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.29.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.29.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.29.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.29.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.29.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.29.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.29.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.29.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.29.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.29.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.29.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.29.ssm_a                                     F32 dims [32] bytes 128
+blk.29.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.29.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.29.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.29.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.29.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.3.attn_k.weight                              Q8_0 dims [2048, 512] bytes 1114112
+blk.3.attn_k_norm.weight                         F32 dims [256] bytes 1024
+blk.3.attn_output.weight                         Q8_0 dims [4096, 2048] bytes 8912896
+blk.3.attn_q.weight                              Q8_0 dims [2048, 8192] bytes 17825792
+blk.3.attn_q_norm.weight                         F32 dims [256] bytes 1024
+blk.3.attn_v.weight                              Q8_0 dims [2048, 512] bytes 1114112
+blk.3.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.3.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.3.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.3.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.3.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.3.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.3.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.3.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.3.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.3.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.3.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.3.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.3.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.3.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.3.indexer.k_norm.weight                      F32 dims [128] bytes 512
+blk.3.indexer.k_proj.weight                      BF16 dims [2048, 128] bytes 524288
+blk.3.indexer.q_norm.weight                      F32 dims [128] bytes 512
+blk.3.indexer.q_proj.weight                      BF16 dims [2048, 512] bytes 2097152
+blk.30.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.30.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.30.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.30.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.30.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.30.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.30.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.30.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.30.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.30.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.30.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.30.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.30.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.30.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.30.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.30.ssm_a                                     F32 dims [32] bytes 128
+blk.30.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.30.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.30.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.30.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.30.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.31.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.31.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.31.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.31.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.31.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.31.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.31.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.31.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.31.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.31.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.31.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.31.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.31.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.31.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.31.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.31.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.31.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.31.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.31.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.31.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.31.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.31.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.31.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.31.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.32.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.32.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.32.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.32.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.32.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.32.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.32.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.32.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.32.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.32.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.32.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.32.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.32.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.32.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.32.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.32.ssm_a                                     F32 dims [32] bytes 128
+blk.32.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.32.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.32.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.32.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.32.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.33.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.33.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.33.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.33.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.33.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.33.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.33.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.33.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.33.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.33.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.33.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.33.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.33.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.33.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.33.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.33.ssm_a                                     F32 dims [32] bytes 128
+blk.33.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.33.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.33.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.33.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.33.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.34.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.34.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.34.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.34.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.34.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.34.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.34.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.34.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.34.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.34.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.34.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.34.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.34.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.34.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.34.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.34.ssm_a                                     F32 dims [32] bytes 128
+blk.34.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.34.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.34.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.34.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.34.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.35.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.35.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.35.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.35.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.35.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.35.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.35.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.35.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.35.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.35.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.35.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.35.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.35.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.35.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.35.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.35.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.35.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.35.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.35.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.35.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.35.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.35.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.35.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.35.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.36.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.36.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.36.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.36.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.36.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.36.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.36.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.36.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.36.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.36.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.36.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.36.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.36.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.36.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.36.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.36.ssm_a                                     F32 dims [32] bytes 128
+blk.36.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.36.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.36.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.36.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.36.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.37.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.37.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.37.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.37.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.37.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.37.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.37.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.37.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.37.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.37.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.37.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.37.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.37.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.37.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.37.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.37.ssm_a                                     F32 dims [32] bytes 128
+blk.37.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.37.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.37.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.37.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.37.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.38.attn_qkv_gate.weight                      Q8_0 dims [2048, 12288] bytes 26738688
+blk.38.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.38.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.38.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.38.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.38.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.38.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.38.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.38.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.38.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.38.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.38.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.38.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.38.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.38.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.38.ssm_a                                     F32 dims [32] bytes 128
+blk.38.ssm_beta_alpha.weight                     Q8_0 dims [2048, 64] bytes 139264
+blk.38.ssm_conv1d.weight                         F32 dims [4, 8192] bytes 131072
+blk.38.ssm_dt.bias                               F32 dims [32] bytes 128
+blk.38.ssm_norm.weight                           F32 dims [128] bytes 512
+blk.38.ssm_out.weight                            Q8_0 dims [4096, 2048] bytes 8912896
+blk.39.attn_k.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.39.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.39.attn_output.weight                        Q8_0 dims [4096, 2048] bytes 8912896
+blk.39.attn_q.weight                             Q8_0 dims [2048, 8192] bytes 17825792
+blk.39.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.39.attn_v.weight                             Q8_0 dims [2048, 512] bytes 1114112
+blk.39.ffn_down_exps.weight                      Q6K dims [512, 2048, 256] bytes 220200960
+blk.39.ffn_down_shexp.weight                     Q8_0 dims [512, 2048] bytes 1114112
+blk.39.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.39.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.39.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.39.ffn_gate_shexp.weight                     Q8_0 dims [2048, 512] bytes 1114112
+blk.39.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.39.ffn_up_shexp.weight                       Q8_0 dims [2048, 512] bytes 1114112
+blk.39.hc_attn_down_inject.weight                Q8_0 dims [8192, 260] bytes 2263040
+blk.39.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.39.hc_attn_up.weight                         Q8_0 dims [256, 8192] bytes 2228224
+blk.39.hc_ffn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.39.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.39.hc_ffn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.39.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.39.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.39.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.39.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.4.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.4.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.4.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.4.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.4.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.4.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.4.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.4.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.4.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.4.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.4.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.4.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.4.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.4.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.4.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.4.ssm_a                                      F32 dims [32] bytes 128
+blk.4.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.4.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.4.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.4.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.4.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.40.attn_k.weight                             Q5K dims [2048, 512] bytes 720896
+blk.40.attn_k_norm.weight                        F32 dims [256] bytes 1024
+blk.40.attn_output.weight                        Q5K dims [4096, 2048] bytes 5767168
+blk.40.attn_q.weight                             Q5K dims [2048, 8192] bytes 11534336
+blk.40.attn_q_norm.weight                        F32 dims [256] bytes 1024
+blk.40.attn_v.weight                             Q5K dims [2048, 512] bytes 720896
+blk.40.ffn_down_exps.weight                      Q5K dims [512, 2048, 256] bytes 184549376
+blk.40.ffn_down_shexp.weight                     Q5K dims [512, 2048] bytes 720896
+blk.40.ffn_gate_exps.weight                      Q5K dims [2048, 512, 256] bytes 184549376
+blk.40.ffn_gate_inp.weight                       F32 dims [2048, 256] bytes 2097152
+blk.40.ffn_gate_inp_shexp.weight                 F32 dims [2048] bytes 8192
+blk.40.ffn_gate_shexp.weight                     Q5K dims [2048, 512] bytes 720896
+blk.40.ffn_up_exps.weight                        Q5K dims [2048, 512, 256] bytes 184549376
+blk.40.ffn_up_shexp.weight                       Q5K dims [2048, 512] bytes 720896
+blk.40.hc_attn_down_inject.weight                Q5K dims [8192, 260] bytes 1464320
+blk.40.hc_attn_norm.weight                       F32 dims [8192] bytes 32768
+blk.40.hc_attn_up.weight                         Q5K dims [256, 8192] bytes 1441792
+blk.40.hc_ffn_down_inject.weight                 Q5K dims [8192, 260] bytes 1464320
+blk.40.hc_ffn_norm.weight                        F32 dims [8192] bytes 32768
+blk.40.hc_ffn_up.weight                          Q5K dims [256, 8192] bytes 1441792
+blk.40.indexer.k_norm.weight                     F32 dims [128] bytes 512
+blk.40.indexer.k_proj.weight                     BF16 dims [2048, 128] bytes 524288
+blk.40.indexer.q_norm.weight                     F32 dims [128] bytes 512
+blk.40.indexer.q_proj.weight                     BF16 dims [2048, 512] bytes 2097152
+blk.40.nextn.eh_proj.weight                      Q5K dims [4096, 2048] bytes 5767168
+blk.40.nextn.enorm.weight                        F32 dims [2048] bytes 8192
+blk.40.nextn.hc_head_down.weight                 Q5K dims [8192, 256] bytes 1441792
+blk.40.nextn.hc_head_norm.weight                 F32 dims [8192] bytes 32768
+blk.40.nextn.hc_head_up.weight                   Q5K dims [256, 8192] bytes 1441792
+blk.40.nextn.hnorm.weight                        F32 dims [8192] bytes 32768
+blk.5.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.5.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.5.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.5.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.5.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.5.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.5.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.5.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.5.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.5.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.5.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.5.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.5.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.5.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.5.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.5.ssm_a                                      F32 dims [32] bytes 128
+blk.5.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.5.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.5.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.5.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.5.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.6.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.6.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.6.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.6.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.6.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.6.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.6.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.6.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.6.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.6.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.6.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.6.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.6.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.6.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.6.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.6.ssm_a                                      F32 dims [32] bytes 128
+blk.6.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.6.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.6.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.6.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.6.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.7.attn_k.weight                              Q8_0 dims [2048, 512] bytes 1114112
+blk.7.attn_k_norm.weight                         F32 dims [256] bytes 1024
+blk.7.attn_output.weight                         Q8_0 dims [4096, 2048] bytes 8912896
+blk.7.attn_q.weight                              Q8_0 dims [2048, 8192] bytes 17825792
+blk.7.attn_q_norm.weight                         F32 dims [256] bytes 1024
+blk.7.attn_v.weight                              Q8_0 dims [2048, 512] bytes 1114112
+blk.7.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.7.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.7.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.7.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.7.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.7.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.7.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.7.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.7.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.7.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.7.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.7.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.7.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.7.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.7.indexer.k_norm.weight                      F32 dims [128] bytes 512
+blk.7.indexer.k_proj.weight                      BF16 dims [2048, 128] bytes 524288
+blk.7.indexer.q_norm.weight                      F32 dims [128] bytes 512
+blk.7.indexer.q_proj.weight                      BF16 dims [2048, 512] bytes 2097152
+blk.8.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.8.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.8.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.8.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.8.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.8.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.8.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.8.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.8.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.8.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.8.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.8.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.8.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.8.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.8.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.8.ssm_a                                      F32 dims [32] bytes 128
+blk.8.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.8.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.8.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.8.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.8.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+blk.9.attn_qkv_gate.weight                       Q8_0 dims [2048, 12288] bytes 26738688
+blk.9.ffn_down_exps.weight                       Q5K dims [512, 2048, 256] bytes 184549376
+blk.9.ffn_down_shexp.weight                      Q8_0 dims [512, 2048] bytes 1114112
+blk.9.ffn_gate_exps.weight                       Q4K dims [2048, 512, 256] bytes 150994944
+blk.9.ffn_gate_inp.weight                        F32 dims [2048, 256] bytes 2097152
+blk.9.ffn_gate_inp_shexp.weight                  F32 dims [2048] bytes 8192
+blk.9.ffn_gate_shexp.weight                      Q8_0 dims [2048, 512] bytes 1114112
+blk.9.ffn_up_exps.weight                         Q4K dims [2048, 512, 256] bytes 150994944
+blk.9.ffn_up_shexp.weight                        Q8_0 dims [2048, 512] bytes 1114112
+blk.9.hc_attn_down_inject.weight                 Q8_0 dims [8192, 260] bytes 2263040
+blk.9.hc_attn_norm.weight                        F32 dims [8192] bytes 32768
+blk.9.hc_attn_up.weight                          Q8_0 dims [256, 8192] bytes 2228224
+blk.9.hc_ffn_down_inject.weight                  Q8_0 dims [8192, 260] bytes 2263040
+blk.9.hc_ffn_norm.weight                         F32 dims [8192] bytes 32768
+blk.9.hc_ffn_up.weight                           Q8_0 dims [256, 8192] bytes 2228224
+blk.9.ssm_a                                      F32 dims [32] bytes 128
+blk.9.ssm_beta_alpha.weight                      Q8_0 dims [2048, 64] bytes 139264
+blk.9.ssm_conv1d.weight                          F32 dims [4, 8192] bytes 131072
+blk.9.ssm_dt.bias                                F32 dims [32] bytes 128
+blk.9.ssm_norm.weight                            F32 dims [128] bytes 512
+blk.9.ssm_out.weight                             Q8_0 dims [4096, 2048] bytes 8912896
+output.weight                                    Q6K dims [2048, 248320] bytes 417177600
+output_hc_down.weight                            Q8_0 dims [8192, 256] bytes 2228224
+output_hc_norm.weight                            F32 dims [8192] bytes 32768
+output_hc_up.weight                              Q8_0 dims [256, 8192] bytes 2228224
+per_layer_token_embd.weight                      IQ4NL dims [128, 160003584] bytes 11520258048
+token_embd.weight                                IQ4NL dims [2048, 248320] bytes 286064640
