@@ -14,3 +14,4 @@ pub mod hyperconnection;
 pub mod moe;
 pub mod linear_attention;
 pub mod full_attention;
+pub mod ple;
