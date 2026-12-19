@@ -20,3 +20,16 @@ Total tensor data: 36.228 GB (912 tensors). Values are exact byte sums of the te
 Resident (non-expert) weights in VRAM: about 2.5 GB (sum of the resident rows, measured from the same directory).
 Routed experts are 21.9 GB: they fit in the 24 GB card only together with nothing else, so an expert cache is required in practice.
 The KV and state sizes are reported separately (see the README measurements once the runtime exists).
+
+## Measured device memory (RTX 3090, cuMemGetInfo, driver 565.57)
+- Total device memory: 25.320 GB (23.581 GiB).
+- Free after creating the CUDA context: 24.955 GB (23.241 GiB). Context overhead is about 0.37 GB.
+- Allocating the routed-expert total (21.945 GB, in 1 GiB chunks plus a tail) succeeds.
+- Free after the expert allocation: 3.009 GB (2.802 GiB).
+- Resident non-expert weights (table above, sum of rows except PLE, token embedding and MTP): about 2.47 GB.
+- Left for KV pool, recurrent and convolution state, indexer state, activations, scratch and CUDA graphs: about 0.54 GB.
+
+Consequence: all routed experts can stay resident, but the room for context state is small. A fixed GPU KV page pool of a few
+hundred MB (about 15,000 full-attention tokens at 25.6 KB per token, before scratch) is the realistic upper bound for
+resident KV. Longer contexts need the paged design with CPU backing (Virtual KV), not a larger resident buffer.
+Measured with `cargo test --release -p engrammer-backend-cuda --test vram_probe -- --nocapture --ignored`.
