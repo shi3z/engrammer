@@ -1,8 +1,8 @@
 diff --git a/include/llama.h b/include/llama.h
-index a827f52..29131cb 100644
+index a827f52..1bd06b1 100644
 --- a/include/llama.h
 +++ b/include/llama.h
-@@ -805,6 +805,32 @@ extern "C" {
+@@ -805,6 +805,39 @@ extern "C" {
                   llama_pos p0,
                   llama_pos p1);
  
@@ -24,6 +24,13 @@ index a827f52..29131cb 100644
 +    // Hybrid memory only: per-cell checksums of the key rows (research patch)
 +    LLAMA_API void llama_memory_hybrid_dump_cell_contents(llama_memory_t mem, llama_seq_id seq_id, FILE * out);
 +
++    // Hybrid memory with indexer only: export the attention K/V and indexer rows of the cells of seq_id whose position is
++    // in [p0, p1). buf == NULL returns the required size. Recurrent state is not touched. (research patch)
++    LLAMA_API size_t llama_memory_hybrid_page_export(llama_memory_t mem, llama_seq_id seq_id, llama_pos p0, llama_pos p1, uint8_t * buf, size_t cap);
++
++    // Import a page blob into free cells of seq_id (same logical positions, new physical cells). (research patch)
++    LLAMA_API bool llama_memory_hybrid_page_import(llama_memory_t mem, llama_seq_id seq_id, const uint8_t * buf, size_t n, uint32_t start_cell);
++
 +    // Hybrid memory only: dump the physical KV cells of seq_id (research patch)
 +    LLAMA_API void llama_memory_hybrid_dump_cells(llama_memory_t mem, llama_seq_id seq_id, FILE * out);
 +
@@ -35,27 +42,41 @@ index a827f52..29131cb 100644
      // Copy all tokens that belong to the specified sequence to another sequence
      // p0 < 0 : [0,  p1]
      // p1 < 0 : [p0, inf)
+diff --git a/src/llama-kv-cache.cpp b/src/llama-kv-cache.cpp
+index 129bb6d..0a57eb5 100644
+--- a/src/llama-kv-cache.cpp
++++ b/src/llama-kv-cache.cpp
+@@ -3299,3 +3299,7 @@ void llama_kv_cache_context::set_input_relative_pos(ggml_tensor * dst, const lla
+ void llama_kv_cache_context::get_prev_tokens(const llama_ubatch & ubatch, uint32_t n, std::vector<llama_token> & res) const {
+     kv->get_prev_tokens(ubatch, n, res);
+ }
++
++llama_kv_cells & llama_kv_cache::get_cells_mut(llama_seq_id seq_id) {
++    return v_cells[seq_to_stream[seq_id]];
++}
 diff --git a/src/llama-kv-cache.h b/src/llama-kv-cache.h
-index bf14ad6..cc6647e 100644
+index bf14ad6..8ca57c2 100644
 --- a/src/llama-kv-cache.h
 +++ b/src/llama-kv-cache.h
-@@ -350,6 +350,11 @@ private:
+@@ -350,6 +350,13 @@ private:
      stream_copy_info sc_info;
  
      std::vector<kv_layer> layers;
 +public:
 +    // research patch: read-only access to the per-layer key tensors (cell content checks)
 +    const std::vector<kv_layer> & get_layers_ro() const { return layers; }
++    // research patch: mutable cell access for page import (single stream)
++    llama_kv_cells & get_cells_mut(llama_seq_id seq_id);
 +private:
 +
  
      // model layer id -> KV cache layer id
      std::unordered_map<int32_t, int32_t> map_layer_ids;
 diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
-index d72eee1..eb3fc4d 100644
+index d72eee1..8b329d4 100644
 --- a/src/llama-memory-hybrid-idx.cpp
 +++ b/src/llama-memory-hybrid-idx.cpp
-@@ -1075,3 +1075,12 @@ void llama_memory_hybrid_idx_context::set_input_kpool(ggml_tensor * pool_cells,
+@@ -1075,3 +1075,118 @@ void llama_memory_hybrid_idx_context::set_input_kpool(ggml_tensor * pool_cells,
          }
      }
  }
@@ -68,21 +89,132 @@ index d72eee1..eb3fc4d 100644
 +    }
 +    return get_mem_attn()->seq_rm(seq_id, p0, p1);
 +}
++
++// ---- KV page API (research patch) ----
++// blob layout (little endian, host order):
++//   int32 magic 0x4b564731 ('KVG1'), int32 n_cells, int32 n_layers_attn, int32 n_layers_idx,
++//   int32 row_bytes_attn[n_layers_attn], int32 row_bytes_idx[n_layers_idx],
++//   for each cell (in increasing logical position): int32 pos,
++//     for each attn layer: k row, v row;  for each idx layer: k row (and v row if present)
++namespace {
++struct page_hdr { int32_t magic, n, na, ni; };
++}
++
++static std::vector<uint32_t> page_cells(const llama_kv_cells & cells, llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
++    std::vector<uint32_t> out;
++    for (const auto & pi : cells.seq_pos_get(seq_id)) {
++        if (pi.first >= p0 && pi.first < p1) out.push_back(pi.second);
++    }
++    return out;
++}
++
++size_t llama_memory_hybrid_idx::page_export(llama_seq_id seq_id, llama_pos p0, llama_pos p1, uint8_t * buf, size_t cap) {
++    if (!mem_idx) return 0;
++    const auto & cells = get_mem_attn()->get_cells(seq_id);
++    auto idxs = page_cells(cells, seq_id, p0, p1);
++    const auto & la = get_mem_attn()->get_layers_ro();
++    const auto & li = mem_idx->get_layers_ro();
++    std::vector<int32_t> ra, ri;
++    for (const auto & l : la) if (l.k) ra.push_back((int32_t) ggml_row_size(l.k->type, l.k->ne[0]));
++    for (const auto & l : li) if (l.k) ri.push_back((int32_t) ggml_row_size(l.k->type, l.k->ne[0]));
++    // per cell: the row bytes of attention layers (k then v) and indexer layers (k then v if present)
++    size_t need = sizeof(page_hdr) + sizeof(int32_t) * (1 + ra.size() + ri.size());
++    size_t per_cell_row = 0;
++    for (int32_t r : ra) per_cell_row += 2 * (size_t) r;
++    for (int32_t r : ri) per_cell_row += (size_t) r * 2;
++    need += idxs.size() * (sizeof(int32_t) + per_cell_row);
++    if (!buf) return need;
++    if (cap < need) return 0;
++    uint8_t * w = buf;
++    page_hdr h{0x4b564731, (int32_t) idxs.size(), (int32_t) ra.size(), (int32_t) ri.size()};
++    memcpy(w, &h, sizeof h); w += sizeof h;
++    for (int32_t r : ra) { memcpy(w, &r, 4); w += 4; }
++    for (int32_t r : ri) { memcpy(w, &r, 4); w += 4; }
++    for (uint32_t i : idxs) {
++        int32_t p = cells.pos_get(i);
++        memcpy(w, &p, 4); w += 4;
++        for (const auto & l : la) if (l.k) {
++            size_t rk = ggml_row_size(l.k->type, l.k->ne[0]);
++            std::vector<uint8_t> tmp(rk);
++            ggml_backend_tensor_get(l.k, tmp.data(), (size_t) i * l.k->nb[1], rk); memcpy(w, tmp.data(), rk); w += rk;
++            size_t rv = ggml_row_size(l.v->type, l.v->ne[0]);
++            ggml_backend_tensor_get(l.v, tmp.data(), (size_t) i * l.v->nb[1], rv); memcpy(w, tmp.data(), rv); w += rv;
++        }
++        for (const auto & l : li) if (l.k) {
++            size_t rk = ggml_row_size(l.k->type, l.k->ne[0]);
++            std::vector<uint8_t> tmp(rk);
++            ggml_backend_tensor_get(l.k, tmp.data(), (size_t) i * l.k->nb[1], rk); memcpy(w, tmp.data(), rk); w += rk;
++            if (l.v) {
++                size_t rv = ggml_row_size(l.v->type, l.v->ne[0]);
++                ggml_backend_tensor_get(l.v, tmp.data(), (size_t) i * l.v->nb[1], rv); memcpy(w, tmp.data(), rv); w += rv;
++            }
++        }
++    }
++    return (size_t) (w - buf);
++}
++
++bool llama_memory_hybrid_idx::page_import(llama_seq_id seq_id, const uint8_t * buf, size_t n, uint32_t start_cell) {
++    if (!mem_idx) return false;
++    if (n < sizeof(page_hdr)) return false;
++    page_hdr h; memcpy(&h, buf, sizeof h);
++    if (h.magic != 0x4b564731) return false;
++    const uint8_t * r = buf + sizeof h;
++    std::vector<int32_t> ra(h.na), ri(h.ni);
++    memcpy(ra.data(), r, 4 * h.na); r += 4 * h.na;
++    memcpy(ri.data(), r, 4 * h.ni); r += 4 * h.ni;
++    auto & ca = get_mem_attn()->get_cells_mut(seq_id);
++    auto & ci = mem_idx->get_cells_mut(seq_id);
++    const auto & la = get_mem_attn()->get_layers_ro();
++    const auto & li = mem_idx->get_layers_ro();
++    // free cells that are empty in both caches, in increasing order
++    std::vector<uint32_t> free_idx;
++    // search from start_cell to the end, then wrap around to the beginning
++    const uint32_t N = ca.size();
++    for (uint32_t k = 0; k < N && (int) free_idx.size() < h.n; ++k) {
++        uint32_t i = (start_cell + k) % N;
++        if (ca.is_empty(i) && ci.is_empty(i)) free_idx.push_back(i);
++    }
++    if ((int) free_idx.size() < h.n) return false;
++    llama_pos min_pos = POS_CLEAN;
++    for (int32_t c = 0; c < h.n; ++c) {
++        int32_t p; memcpy(&p, r, 4); r += 4;
++        uint32_t i = free_idx[c];
++        ca.pos_set(i, p); ca.seq_add(i, seq_id);
++        ci.pos_set(i, p); ci.seq_add(i, seq_id);
++        min_pos = std::min(min_pos, (llama_pos) p);
++        for (const auto & l : la) if (l.k) {
++            size_t rk = ggml_row_size(l.k->type, l.k->ne[0]); ggml_backend_tensor_set(l.k, r, (size_t) i * l.k->nb[1], rk); r += rk;
++            size_t rv = ggml_row_size(l.v->type, l.v->ne[0]); ggml_backend_tensor_set(l.v, r, (size_t) i * l.v->nb[1], rv); r += rv;
++        }
++        for (const auto & l : li) if (l.k) {
++            size_t rk = ggml_row_size(l.k->type, l.k->ne[0]); ggml_backend_tensor_set(l.k, r, (size_t) i * l.k->nb[1], rk); r += rk;
++            if (l.v) { size_t rv = ggml_row_size(l.v->type, l.v->ne[0]); ggml_backend_tensor_set(l.v, r, (size_t) i * l.v->nb[1], rv); r += rv; }
++        }
++    }
++    // the pooled indexer keys from the first inserted position on must be rebuilt
++    mem_idx_stale_set(seq_id, min_pos);
++    return true;
++}
 diff --git a/src/llama-memory-hybrid-idx.h b/src/llama-memory-hybrid-idx.h
-index fa313f9..fc0fc82 100644
+index fa313f9..e588eca 100644
 --- a/src/llama-memory-hybrid-idx.h
 +++ b/src/llama-memory-hybrid-idx.h
-@@ -78,6 +78,8 @@ public:
+@@ -78,6 +78,13 @@ public:
      //
  
      llama_kv_cache * get_mem_idx() const;   // nullptr when the model carries no indexer
 +    // research patch: remove attention cells AND the matching indexer cells in [p0, p1); the recurrent state is untouched
 +    bool attn_seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1);
++    // research patch: KV page export and import (attention K/V and indexer rows of the cells whose position is in [p0, p1)).
++    // The blob is layout-independent: positions and rows only. Import places the page in free cells of both caches.
++    // Recurrent state is not read or written.
++    size_t page_export(llama_seq_id seq_id, llama_pos p0, llama_pos p1, uint8_t * buf, size_t cap);
++    bool   page_import(llama_seq_id seq_id, const uint8_t * buf, size_t n, uint32_t start_cell = 0);
  
      // The model's indexer pool size.
      uint32_t get_kpool() const { return hparams_idx.indexer_kpool; }
 diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
-index a93e256..c6b13b6 100644
+index a93e256..c505af8 100644
 --- a/src/llama-memory-hybrid.cpp
 +++ b/src/llama-memory-hybrid.cpp
 @@ -1,6 +1,8 @@
@@ -94,7 +226,7 @@ index a93e256..c6b13b6 100644
  #include "llama-model.h"
  #include "llama-context.h"
  
-@@ -284,3 +286,105 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
+@@ -284,3 +286,118 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
  const llama_memory_recurrent_context * llama_memory_hybrid_context::get_recr() const {
      return static_cast<const llama_memory_recurrent_context *>(ctx_recr.get());
  }
@@ -199,4 +331,17 @@ index a93e256..c6b13b6 100644
 +    if (auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem)) {
 +        if (hi->get_mem_idx()) dump("idx", hi->get_mem_idx());
 +    }
++}
++
++// research patch: C entry points for the KV page API (hybrid memory with an indexer only)
++size_t llama_memory_hybrid_page_export(llama_memory_t mem, llama_seq_id seq_id, llama_pos p0, llama_pos p1, uint8_t * buf, size_t cap) {
++    auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem);
++    if (!hi) return 0;
++    return hi->page_export(seq_id, p0, p1, buf, cap);
++}
++
++bool llama_memory_hybrid_page_import(llama_memory_t mem, llama_seq_id seq_id, const uint8_t * buf, size_t n, uint32_t start_cell) {
++    auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem);
++    if (!hi) return false;
++    return hi->page_import(seq_id, buf, n, start_cell);
 +}

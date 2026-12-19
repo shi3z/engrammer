@@ -280,3 +280,23 @@ token-by-token decode) gives logit differences of the same size as the sparse C/
 7/10). The sparse C/D difference is therefore at the level of reduction-order noise for this model, and no save/restore
 bug was found. Bit-exact sparse equality is not met, and the page-level export/import API (Phase 2) is not implemented:
 the llama.cpp API has no way to insert cells at arbitrary physical slots yet.
+
+---
+
+## Update: Phase 2, first KV page operation (export, evict, import into other physical cells)
+
+Implemented in the llama.cpp research patch: `llama_memory_hybrid_page_export`, `llama_memory_hybrid_page_import` (with a
+start-cell hint), and the existing `llama_memory_seq_rm` for eviction. Recurrent state is not touched.
+
+Unit test (`experiment/phase2_kv_pages/pagetest.cpp`, 16-token page, smoke document): the imported page has byte-identical
+K and V at the same logical positions (16/16 attention, 16/16 indexer), all other cells are unchanged, the recurrent state
+is unchanged, and the page moved from physical cells 40 to 55 to 312 to 327.
+
+Measured effect on the first question token: relocation gives top-1 agreement with the full reference and first-token
+KL 0.029, against 0.0017 for a token-by-token noise control. The relocation difference is therefore larger than numerical
+noise, so the strict pass criterion is not met yet. The cause is the attention reduction order over physically ordered
+cells (the first difference is in the first full-attention layer). A page table that makes the attention iterate in logical
+order is the next change.
+
+Not yet done: page faults during generation, N-gram page selection, asynchronous transfers, a fixed GPU page pool, and the
+long-context and VRAM measurements.
