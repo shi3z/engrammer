@@ -300,7 +300,9 @@ impl FullAttention {
         {
             return Err(KvError::BadConfig("page store does not match this layer".into()));
         }
-        if start_pos != table.len() {
+        // the page table is shared by all full-attention layers: the first layer of a forward extends it, the
+        // later layers see the same start and find it already reserved. A gap (start beyond the table) is an error.
+        if start_pos > table.len() {
             return Err(KvError::PositionMismatch { expected: table.len(), got: start_pos });
         }
         table.reserve(pool, start_pos + t)?;
