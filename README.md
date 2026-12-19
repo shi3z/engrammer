@@ -107,3 +107,54 @@ These parts of the research plan are **not** implemented or measured yet:
 4. `python experiment/run_q4.py` and `python experiment/sweep_q4.py`.
 
 The HF-based Qwen3-8B experiment uses `experiment/exp.py` and `experiment/run.py`; they expect the Qwen3-8B weights at a local path.
+
+---
+
+## Update: hidden-state residuals, Oracle checks, and question-independent memory (negative results)
+
+### Implementation (llama.cpp, no weight changes)
+- **Capture**: the eval callback (`cb_eval`) reads the residual stream after layer L (`l_last-L`, averaged over the
+  four hyper-connection streams). The same tensor is used for capture and injection.
+- **Injection in the graph**: Qwen4's graph adds a per-layer control vector to the residual stream after each layer
+  (`build_cvec`, a `ggml_add`). `llama_set_adapter_cvec` sets this vector before each single-token decode, so the
+  delta is added at layer L for the token being decoded (all hyper-connection streams).
+- Layers: 10 / 20 / 30 / 39 (the 25%, 50%, 75% and final positions of the 40-layer graph). Layer 39 is the last
+  layer whose output tensor is named in the graph (`l_last-40` is not present).
+- Tools: `experiment/hidden_state/hid_tool.cpp` (modes `resid`, `gen`, `oracle`). Built against llama.cpp master.
+
+### Results (details: `results/hidden_state/RESULTS_hidden_state.md`)
+
+![Oracle grid and residual norms](figures/fig_oracle_and_norms.png)
+
+*Left: Oracle hidden-state residual (teacher's own answer, same layer, same step). Right: residual norms (log scale).
+Fact positions inside the first 512 tokens have exactly zero residual.*
+
+| Experiment | Outcome |
+|---|---|
+| Long-context residual injected at the final layer (technical check) | Recovers "France" (layer 39, alpha 0.5 to 4). Not a compression result: it uses the long-context run on the same question. |
+| Same, at layers 10 / 20 / 30 | Does not recover the answer (layer 30 gives a wrong country) |
+| Question-independent residual at fact positions (2, 10, 17), layers 10-39 | Zero residual, no effect |
+| Question-independent residual at the document end or middle | Wrong entity (Alice) or no effect |
+| Multi-hop composition (summed residuals at positions 2, 10, 17) | No France |
+| Standard RAG (three facts in the prompt) | France |
+
+### Conclusions so far
+- Residual injection in the residual stream works mechanically, and its effect depends on the layer. The useful
+  residual is the one computed for the same question, which is the question-dependent case the research is trying to avoid.
+- A question-independent residual built from the document alone does not carry the facts in this setup. Facts that
+  are inside the student's window produce zero residual; facts outside it are not represented at the positions where the
+  residual is taken.
+- Composition by adding residuals failed. RAG succeeded.
+
+### Not done yet
+- Automatic retrieval (Oracle first, as requested), intermediate-layer memory with multi-layer injection, the
+  temporal-update test, and the 200-question, multi-seed evaluation. The hidden-state tests here are single questions.
+- A test where the facts sit outside the window and the residual is taken at a position that asks about them
+  (e.g. a later mention of Alice in the document).
+
+### Credits
+This repository is an independent implementation. The idea of sparse next-token corrections learned from text and
+retrieved by prompt/entity keys comes from **Engramer** by Summer110622 (https://github.com/Summer110622/Engramer),
+whose `EngramAdapter`, `PromptIndex` and `ConfidenceGate` are the reference design. Our residual construction (teacher
+minus short-context student, hidden-state capture and injection through llama.cpp) is separate code and was not
+taken from Engramer's package.

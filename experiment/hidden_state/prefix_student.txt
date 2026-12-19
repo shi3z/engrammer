@@ -1,0 +1,30 @@
+<|im_start|>system
+Reasoning effort is set to off.<|im_end|>
+<|im_start|>user
+Project Selqua-455 was opened in 2020 and is led by Mumu Halzun.
+Project Nimbro-450 was opened in 2025 and is led by Jilor Rasel.
+The approved budget for project Vodex-942 is 3479 thousand dollars.
+Status note: project Nimhal-796 will be reviewed in quarter Q1.
+Status note: project Vodex-942 will be reviewed in quarter Q2.
+The API of project Dexrem-696 listens on TCP port 7382.
+The approved budget for project Ratos-245 is 7499 thousand dollars.
+Project Murem-867 is run by the company NimdexRem Labs.
+The approved budget for project Lorrem-986 is 3912 thousand dollars.
+The approved budget for project Lorsel-359 is 3248 thousand dollars.
+The approved budget for project Jibro-304 is 9480 thousand dollars.
+Project Selqua-455 is run by the company HalhalDex Labs.
+Project Jiki-586 is run by the company KiquaKi Labs.
+The approved budget for project Sellor-207 is 7170 thousand dollars.
+Project Lorlor-182 was opened in 2026 and is led by Brohal Nimfen.
+Project Jiqua-446 was opened in 2023 and is led by Qualor Selrem.
+Status note: project Kirem-648 will be reviewed in quarter Q4.
+The approved budget for project Dexrem-606 is 6627 thousand dollars.
+The approved budget for project Tosra-354 is 4134 thousand dollars.
+Status note: project Dexrem-696 will be reviewed in quarter Q3.
+Project Tarsel-128 is run by the company TostosSel Labs.
+The API of project Quapa-623 listens on TCP port 4134.
+Project Quatos-529 was opened in 2021 and is led by Lorzun Rempa.
+Status note: project Ratar-502 will be reviewed in quarter Q1.
+The API of project Halji-178 listens on TCP port 5731.
+The API of project Dexji-959 listens on TCP port 6458.
+
