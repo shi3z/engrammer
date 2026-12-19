@@ -1,0 +1,366 @@
+{
+ "K": {
+  "8": {
+   "res": {
+    "build": {
+     "em": 0.85,
+     "top1": 0.9700000017881394,
+     "kl": 0.22989187496714295,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.8,
+     "top1": 0.9600000023841858,
+     "kl": 0.30029849261045455,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 200.0
+  },
+  "16": {
+   "res": {
+    "build": {
+     "em": 0.875,
+     "top1": 0.9750000014901161,
+     "kl": 0.21567177756223826,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.8,
+     "top1": 0.9600000023841858,
+     "kl": 0.28476511866319926,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 400.0
+  },
+  "32": {
+   "res": {
+    "build": {
+     "em": 0.9,
+     "top1": 0.9800000011920929,
+     "kl": 0.17274511435534806,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.85,
+     "top1": 0.9700000017881394,
+     "kl": 0.255702634959016,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 800.0
+  },
+  "64": {
+   "res": {
+    "build": {
+     "em": 0.9,
+     "top1": 0.9800000011920929,
+     "kl": 0.2008636645390652,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.875,
+     "top1": 0.9750000014901161,
+     "kl": 0.2918520879000425,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 1600.0
+  },
+  "128": {
+   "res": {
+    "build": {
+     "em": 0.9,
+     "top1": 0.9800000011920929,
+     "kl": 0.18966938712983392,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.875,
+     "top1": 0.9750000014901161,
+     "kl": 0.25158130110939964,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 3200.0
+  }
+ },
+ "quant": {
+  "fp16": {
+   "res": {
+    "build": {
+     "em": 0.9,
+     "top1": 0.9800000011920929,
+     "kl": 0.17274511435534806,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.85,
+     "top1": 0.9700000017881394,
+     "kl": 0.255702634959016,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 800.0
+  },
+  "int8": {
+   "res": {
+    "build": {
+     "em": 0.9,
+     "top1": 0.9800000011920929,
+     "kl": 0.17273592636920512,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.85,
+     "top1": 0.9700000017881394,
+     "kl": 0.25619016755372287,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 650.0
+  },
+  "int4": {
+   "res": {
+    "build": {
+     "em": 0.9,
+     "top1": 0.9800000011920929,
+     "kl": 0.17599345829803498,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "para": {
+     "em": 0.85,
+     "top1": 0.9700000017881394,
+     "kl": 0.2653111047693528,
+     "matched": 1.0,
+     "correct_match": 1.0,
+     "false_accept": 0.0
+    },
+    "unk_attr": {
+     "em": 0.125,
+     "top1": 0.40595238767564296,
+     "kl": 5.604563875310123,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "unk": {
+     "em": 0.075,
+     "top1": 0.3500000052154064,
+     "kl": 3.5477403343655167,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    },
+    "irr": {
+     "em": 0.8,
+     "top1": 0.9166666686534881,
+     "kl": 0.05477646892577468,
+     "matched": 0.0,
+     "correct_match": null,
+     "false_accept": 0.0
+    }
+   },
+   "bytes_per_record": 570.0
+  }
+ }
+}
