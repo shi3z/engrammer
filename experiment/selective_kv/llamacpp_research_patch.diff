@@ -1,0 +1,147 @@
+diff --git a/include/llama.h b/include/llama.h
+index a827f52..e61290a 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -805,6 +805,29 @@ extern "C" {
+                  llama_pos p0,
+                  llama_pos p1);
+ 
++    // Hybrid memory only: remove the attention KV cells of [p0, p1) for seq_id and leave the recurrent state untouched.
++    // Returns false if the memory is not a hybrid memory. (research patch)
++    LLAMA_API bool llama_memory_hybrid_attn_seq_rm(
++            llama_memory_t mem,
++              llama_seq_id seq_id,
++                 llama_pos p0,
++                 llama_pos p1);
++
++    // Hybrid memory only: FNV-1a checksum and byte size of the recurrent state of seq_id (research patch)
++    LLAMA_API bool llama_memory_hybrid_recr_checksum(
++            llama_memory_t mem,
++              llama_seq_id seq_id,
++                 uint64_t * checksum,
++                   size_t * bytes);
++
++    // Hybrid memory only: dump the physical KV cells of seq_id (research patch)
++    LLAMA_API void llama_memory_hybrid_dump_cells(llama_memory_t mem, llama_seq_id seq_id, FILE * out);
++
++    // Hybrid memory only: reset the recurrent state of seq_id to its initial (empty) value. (research patch)
++    LLAMA_API bool llama_memory_hybrid_recr_reset(
++            llama_memory_t mem,
++              llama_seq_id seq_id);
++
+     // Copy all tokens that belong to the specified sequence to another sequence
+     // p0 < 0 : [0,  p1]
+     // p1 < 0 : [p0, inf)
+diff --git a/src/llama-memory-hybrid-idx.cpp b/src/llama-memory-hybrid-idx.cpp
+index d72eee1..eb3fc4d 100644
+--- a/src/llama-memory-hybrid-idx.cpp
++++ b/src/llama-memory-hybrid-idx.cpp
+@@ -1075,3 +1075,12 @@ void llama_memory_hybrid_idx_context::set_input_kpool(ggml_tensor * pool_cells,
+         }
+     }
+ }
++
++bool llama_memory_hybrid_idx::attn_seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
++    if (mem_idx) {
++        const llama_pos stale = mem_idx_stale_pos(seq_id, p0);
++        mem_idx->seq_rm(seq_id, p0, p1);
++        mem_idx_stale_set(seq_id, stale);
++    }
++    return get_mem_attn()->seq_rm(seq_id, p0, p1);
++}
+diff --git a/src/llama-memory-hybrid-idx.h b/src/llama-memory-hybrid-idx.h
+index fa313f9..fc0fc82 100644
+--- a/src/llama-memory-hybrid-idx.h
++++ b/src/llama-memory-hybrid-idx.h
+@@ -78,6 +78,8 @@ public:
+     //
+ 
+     llama_kv_cache * get_mem_idx() const;   // nullptr when the model carries no indexer
++    // research patch: remove attention cells AND the matching indexer cells in [p0, p1); the recurrent state is untouched
++    bool attn_seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1);
+ 
+     // The model's indexer pool size.
+     uint32_t get_kpool() const { return hparams_idx.indexer_kpool; }
+diff --git a/src/llama-memory-hybrid.cpp b/src/llama-memory-hybrid.cpp
+index a93e256..c6de560 100644
+--- a/src/llama-memory-hybrid.cpp
++++ b/src/llama-memory-hybrid.cpp
+@@ -1,6 +1,8 @@
+ #include "llama-memory-hybrid.h"
+ 
+ #include "llama-impl.h"
++#include "llama-io.h"
++#include "llama-memory-hybrid-idx.h"
+ #include "llama-model.h"
+ #include "llama-context.h"
+ 
+@@ -284,3 +286,69 @@ const llama_kv_cache_context * llama_memory_hybrid_context::get_attn() const {
+ const llama_memory_recurrent_context * llama_memory_hybrid_context::get_recr() const {
+     return static_cast<const llama_memory_recurrent_context *>(ctx_recr.get());
+ }
++
++
++// research patch: separate operations on the two parts of a hybrid memory
++bool llama_memory_hybrid_attn_seq_rm(llama_memory_t mem, llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
++    if (auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem)) return hi->attn_seq_rm(seq_id, p0, p1);
++    auto * h = dynamic_cast<llama_memory_hybrid *>(mem);
++    if (!h) return false;
++    return h->get_mem_attn()->seq_rm(seq_id, p0, p1);
++}
++
++bool llama_memory_hybrid_recr_reset(llama_memory_t mem, llama_seq_id seq_id) {
++    auto * h = dynamic_cast<llama_memory_hybrid *>(mem);
++    if (!h) return false;
++    return h->get_mem_recr()->seq_rm(seq_id, -1, -1);
++}
++
++namespace {
++struct llama_io_write_fnv : llama_io_write_i {
++    uint64_t h = 1469598103934665603ull;
++    size_t n = 0;
++    void write(const void * src, size_t size) override {
++        const unsigned char * p = (const unsigned char *) src;
++        for (size_t i = 0; i < size; ++i) { h ^= p[i]; h *= 1099511628211ull; }
++        n += size;
++    }
++    size_t n_bytes() override { return n; }
++    void write_tensor(ggml_tensor * t, size_t offset, size_t size) override {
++        std::vector<uint8_t> buf(size);
++        ggml_backend_tensor_get(t, buf.data(), offset, size);
++        write(buf.data(), size);
++    }
++};
++}
++
++bool llama_memory_hybrid_recr_checksum(llama_memory_t mem, llama_seq_id seq_id, uint64_t * checksum, size_t * bytes) {
++    auto * hm = dynamic_cast<llama_memory_hybrid *>(mem);
++    if (!hm) return false;
++    llama_io_write_fnv io;
++    hm->get_mem_recr()->state_write(io, seq_id, 0);
++    *checksum = io.h; *bytes = io.n;
++    return true;
++}
++
++// research patch: dump the physical attention cells (and indexer cells) of sequence seq_id
++// lines: "<which> cell <i> empty <0|1> pos <p> seq0 <0|1> seq1 <0|1>"
++#include <cstdio>
++void llama_memory_hybrid_dump_cells(llama_memory_t mem, llama_seq_id seq_id, FILE * out) {
++    auto * h = dynamic_cast<llama_memory_hybrid *>(mem);
++    if (!h) return;
++    auto dump = [&](const char * which, llama_kv_cache * kv) {
++        const auto & cells = kv->get_cells(seq_id);
++        uint32_t n = cells.size();
++        uint32_t used = 0;
++        for (uint32_t i = 0; i < n; ++i) {
++            bool empty = cells.is_empty(i);
++            used += !empty;
++            fprintf(out, "%s cell %u empty %d pos %d seq0 %d seq1 %d\n", which, i, (int) empty,
++                    (int) cells.pos_get(i), (int) cells.seq_has(i, 0), (int) cells.seq_has(i, 1));
++        }
++        fprintf(out, "%s summary cells %u used %u\n", which, n, used);
++    };
++    dump("attn", h->get_mem_attn());
++    if (auto * hi = dynamic_cast<llama_memory_hybrid_idx *>(mem)) {
++        if (hi->get_mem_idx()) dump("idx", hi->get_mem_idx());
++    }
++}

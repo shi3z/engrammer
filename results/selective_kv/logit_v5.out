@@ -1,0 +1,1001 @@
+LOGIT	full	h1_0	Varnex Group	-7.2463	8	kept	8672
+LOGIT	full	h1_0	Kelbrin	-26.6965	7	kept	8672
+LOGIT	full	h1_0	Ostra	-27.2330	6	kept	8672
+LOGIT	full	h1_0	Velde	-27.1217	6	kept	8672
+KL	full	h1_0	0.000000
+LOGIT	full	h1_1	Varnex Group	-6.7444	8	kept	8672
+LOGIT	full	h1_1	Kelbrin	-22.2937	7	kept	8672
+LOGIT	full	h1_1	Ostra	-23.3669	6	kept	8672
+LOGIT	full	h1_1	Velde	-21.5758	6	kept	8672
+KL	full	h1_1	0.000000
+LOGIT	full	h1_2	Varnex Group	-6.0111	8	kept	8672
+LOGIT	full	h1_2	Kelbrin	-24.2776	7	kept	8672
+LOGIT	full	h1_2	Ostra	-25.9315	6	kept	8672
+LOGIT	full	h1_2	Velde	-24.5335	6	kept	8672
+KL	full	h1_2	0.000000
+LOGIT	full	h1_3	Varnex Group	-7.2258	8	kept	8672
+LOGIT	full	h1_3	Kelbrin	-27.1822	7	kept	8672
+LOGIT	full	h1_3	Ostra	-28.4698	6	kept	8672
+LOGIT	full	h1_3	Velde	-26.5078	6	kept	8672
+KL	full	h1_3	0.000000
+LOGIT	full	h1_4	Varnex Group	-7.3067	8	kept	8672
+LOGIT	full	h1_4	Kelbrin	-25.1312	7	kept	8672
+LOGIT	full	h1_4	Ostra	-25.8915	6	kept	8672
+LOGIT	full	h1_4	Velde	-26.1085	6	kept	8672
+KL	full	h1_4	0.000000
+LOGIT	full	h1_5	Varnex Group	-7.5461	8	kept	8672
+LOGIT	full	h1_5	Kelbrin	-25.9422	7	kept	8672
+LOGIT	full	h1_5	Ostra	-27.0423	6	kept	8672
+LOGIT	full	h1_5	Velde	-26.0330	6	kept	8672
+KL	full	h1_5	0.000000
+LOGIT	full	h1_6	Varnex Group	-7.8157	8	kept	8672
+LOGIT	full	h1_6	Kelbrin	-25.0517	7	kept	8672
+LOGIT	full	h1_6	Ostra	-26.6255	6	kept	8672
+LOGIT	full	h1_6	Velde	-26.0413	6	kept	8672
+KL	full	h1_6	0.000000
+LOGIT	full	h1_7	Varnex Group	-6.2490	8	kept	8672
+LOGIT	full	h1_7	Kelbrin	-24.8085	7	kept	8672
+LOGIT	full	h1_7	Ostra	-25.4248	6	kept	8672
+LOGIT	full	h1_7	Velde	-24.0826	6	kept	8672
+KL	full	h1_7	0.000000
+LOGIT	full	h1_8	Varnex Group	-7.9084	8	kept	8672
+LOGIT	full	h1_8	Kelbrin	-24.2114	7	kept	8672
+LOGIT	full	h1_8	Ostra	-26.3268	6	kept	8672
+LOGIT	full	h1_8	Velde	-25.6820	6	kept	8672
+KL	full	h1_8	0.000000
+LOGIT	full	h1_9	Varnex Group	-5.6351	8	kept	8672
+LOGIT	full	h1_9	Kelbrin	-22.7552	7	kept	8672
+LOGIT	full	h1_9	Ostra	-24.6741	6	kept	8672
+LOGIT	full	h1_9	Velde	-23.6181	6	kept	8672
+KL	full	h1_9	0.000000
+LOGIT	full	h2_0	Varnex Group	-19.2254	8	kept	8672
+LOGIT	full	h2_0	Kelbrin	-4.5848	7	kept	8672
+LOGIT	full	h2_0	Ostra	-19.4363	6	kept	8672
+LOGIT	full	h2_0	Velde	-15.4267	6	kept	8672
+KL	full	h2_0	0.000000
+LOGIT	full	h2_1	Varnex Group	-21.7299	8	kept	8672
+LOGIT	full	h2_1	Kelbrin	-6.6101	7	kept	8672
+LOGIT	full	h2_1	Ostra	-25.9262	6	kept	8672
+LOGIT	full	h2_1	Velde	-17.5629	6	kept	8672
+KL	full	h2_1	0.000000
+LOGIT	full	h2_2	Varnex Group	-18.0829	8	kept	8672
+LOGIT	full	h2_2	Kelbrin	-5.0451	7	kept	8672
+LOGIT	full	h2_2	Ostra	-21.3579	6	kept	8672
+LOGIT	full	h2_2	Velde	-17.0064	6	kept	8672
+KL	full	h2_2	0.000000
+LOGIT	full	h2_3	Varnex Group	-21.2649	8	kept	8672
+LOGIT	full	h2_3	Kelbrin	-5.4972	7	kept	8672
+LOGIT	full	h2_3	Ostra	-25.9469	6	kept	8672
+LOGIT	full	h2_3	Velde	-14.9436	6	kept	8672
+KL	full	h2_3	0.000000
+LOGIT	full	h2_4	Varnex Group	-22.6010	8	kept	8672
+LOGIT	full	h2_4	Kelbrin	-5.3020	7	kept	8672
+LOGIT	full	h2_4	Ostra	-26.9740	6	kept	8672
+LOGIT	full	h2_4	Velde	-16.7115	6	kept	8672
+KL	full	h2_4	0.000000
+LOGIT	full	h2_5	Varnex Group	-25.1958	8	kept	8672
+LOGIT	full	h2_5	Kelbrin	-7.9694	7	kept	8672
+LOGIT	full	h2_5	Ostra	-28.0031	6	kept	8672
+LOGIT	full	h2_5	Velde	-21.9834	6	kept	8672
+KL	full	h2_5	0.000000
+LOGIT	full	h2_6	Varnex Group	-23.0573	8	kept	8672
+LOGIT	full	h2_6	Kelbrin	-7.1817	7	kept	8672
+LOGIT	full	h2_6	Ostra	-26.0253	6	kept	8672
+LOGIT	full	h2_6	Velde	-17.2751	6	kept	8672
+KL	full	h2_6	0.000000
+LOGIT	full	h2_7	Varnex Group	-24.7757	8	kept	8672
+LOGIT	full	h2_7	Kelbrin	-8.1937	7	kept	8672
+LOGIT	full	h2_7	Ostra	-31.0546	6	kept	8672
+LOGIT	full	h2_7	Velde	-21.2480	6	kept	8672
+KL	full	h2_7	0.000000
+LOGIT	full	h2_8	Varnex Group	-22.6338	8	kept	8672
+LOGIT	full	h2_8	Kelbrin	-5.3665	7	kept	8672
+LOGIT	full	h2_8	Ostra	-27.6274	6	kept	8672
+LOGIT	full	h2_8	Velde	-17.9503	6	kept	8672
+KL	full	h2_8	0.000000
+LOGIT	full	h2_9	Varnex Group	-22.4482	8	kept	8672
+LOGIT	full	h2_9	Kelbrin	-7.3360	7	kept	8672
+LOGIT	full	h2_9	Ostra	-25.9854	6	kept	8672
+LOGIT	full	h2_9	Velde	-22.1574	6	kept	8672
+KL	full	h2_9	0.000000
+LOGIT	full	h3_0	Varnex Group	-20.8446	8	kept	8672
+LOGIT	full	h3_0	Kelbrin	-21.3228	7	kept	8672
+LOGIT	full	h3_0	Ostra	-7.3975	6	kept	8672
+LOGIT	full	h3_0	Velde	-25.9488	6	kept	8672
+KL	full	h3_0	0.000000
+LOGIT	full	h3_1	Varnex Group	-21.9762	8	kept	8672
+LOGIT	full	h3_1	Kelbrin	-21.7837	7	kept	8672
+LOGIT	full	h3_1	Ostra	-7.8810	6	kept	8672
+LOGIT	full	h3_1	Velde	-29.3610	6	kept	8672
+KL	full	h3_1	0.000000
+LOGIT	full	h3_2	Varnex Group	-19.4682	8	kept	8672
+LOGIT	full	h3_2	Kelbrin	-21.8639	7	kept	8672
+LOGIT	full	h3_2	Ostra	-4.6175	6	kept	8672
+LOGIT	full	h3_2	Velde	-26.3634	6	kept	8672
+KL	full	h3_2	0.000000
+LOGIT	full	h3_3	Varnex Group	-23.8613	8	kept	8672
+LOGIT	full	h3_3	Kelbrin	-24.8377	7	kept	8672
+LOGIT	full	h3_3	Ostra	-7.6557	6	kept	8672
+LOGIT	full	h3_3	Velde	-28.8798	6	kept	8672
+KL	full	h3_3	0.000000
+LOGIT	full	h3_4	Varnex Group	-23.1231	8	kept	8672
+LOGIT	full	h3_4	Kelbrin	-23.1933	7	kept	8672
+LOGIT	full	h3_4	Ostra	-5.7393	6	kept	8672
+LOGIT	full	h3_4	Velde	-28.1911	6	kept	8672
+KL	full	h3_4	0.000000
+LOGIT	full	h3_5	Varnex Group	-22.0076	8	kept	8672
+LOGIT	full	h3_5	Kelbrin	-20.2677	7	kept	8672
+LOGIT	full	h3_5	Ostra	-8.4810	6	kept	8672
+LOGIT	full	h3_5	Velde	-27.1262	6	kept	8672
+KL	full	h3_5	0.000000
+LOGIT	full	h3_6	Varnex Group	-24.6418	8	kept	8672
+LOGIT	full	h3_6	Kelbrin	-25.3408	7	kept	8672
+LOGIT	full	h3_6	Ostra	-6.2228	6	kept	8672
+LOGIT	full	h3_6	Velde	-30.2496	6	kept	8672
+KL	full	h3_6	0.000000
+LOGIT	full	h3_7	Varnex Group	-22.2823	8	kept	8672
+LOGIT	full	h3_7	Kelbrin	-20.0051	7	kept	8672
+LOGIT	full	h3_7	Ostra	-7.3825	6	kept	8672
+LOGIT	full	h3_7	Velde	-26.1671	6	kept	8672
+KL	full	h3_7	0.000000
+LOGIT	full	h3_8	Varnex Group	-22.2277	8	kept	8672
+LOGIT	full	h3_8	Kelbrin	-24.6004	7	kept	8672
+LOGIT	full	h3_8	Ostra	-6.5904	6	kept	8672
+LOGIT	full	h3_8	Velde	-27.7932	6	kept	8672
+KL	full	h3_8	0.000000
+LOGIT	full	h3_9	Varnex Group	-20.3153	8	kept	8672
+LOGIT	full	h3_9	Kelbrin	-17.3232	7	kept	8672
+LOGIT	full	h3_9	Ostra	-4.4261	6	kept	8672
+LOGIT	full	h3_9	Velde	-21.0960	6	kept	8672
+KL	full	h3_9	0.000000
+LOGIT	full	h4_0	Varnex Group	-19.9441	8	kept	8672
+LOGIT	full	h4_0	Kelbrin	-21.2838	7	kept	8672
+LOGIT	full	h4_0	Ostra	-28.5249	6	kept	8672
+LOGIT	full	h4_0	Velde	-7.1710	6	kept	8672
+KL	full	h4_0	0.000000
+LOGIT	full	h4_1	Varnex Group	-19.9492	8	kept	8672
+LOGIT	full	h4_1	Kelbrin	-19.7608	7	kept	8672
+LOGIT	full	h4_1	Ostra	-28.0287	6	kept	8672
+LOGIT	full	h4_1	Velde	-7.2716	6	kept	8672
+KL	full	h4_1	0.000000
+LOGIT	full	h4_2	Varnex Group	-16.2890	8	kept	8672
+LOGIT	full	h4_2	Kelbrin	-16.9752	7	kept	8672
+LOGIT	full	h4_2	Ostra	-21.1459	6	kept	8672
+LOGIT	full	h4_2	Velde	-3.5860	6	kept	8672
+KL	full	h4_2	0.000000
+LOGIT	full	h4_3	Varnex Group	-20.7516	8	kept	8672
+LOGIT	full	h4_3	Kelbrin	-20.1662	7	kept	8672
+LOGIT	full	h4_3	Ostra	-29.2819	6	kept	8672
+LOGIT	full	h4_3	Velde	-6.8448	6	kept	8672
+KL	full	h4_3	0.000000
+LOGIT	full	h4_4	Varnex Group	-18.9938	8	kept	8672
+LOGIT	full	h4_4	Kelbrin	-18.3306	7	kept	8672
+LOGIT	full	h4_4	Ostra	-24.6025	6	kept	8672
+LOGIT	full	h4_4	Velde	-5.2300	6	kept	8672
+KL	full	h4_4	0.000000
+LOGIT	full	h4_5	Varnex Group	-17.2757	8	kept	8672
+LOGIT	full	h4_5	Kelbrin	-18.5785	7	kept	8672
+LOGIT	full	h4_5	Ostra	-25.3907	6	kept	8672
+LOGIT	full	h4_5	Velde	-4.8291	6	kept	8672
+KL	full	h4_5	0.000000
+LOGIT	full	h4_6	Varnex Group	-16.2506	8	kept	8672
+LOGIT	full	h4_6	Kelbrin	-16.2479	7	kept	8672
+LOGIT	full	h4_6	Ostra	-23.3591	6	kept	8672
+LOGIT	full	h4_6	Velde	-5.4183	6	kept	8672
+KL	full	h4_6	0.000000
+LOGIT	full	h4_7	Varnex Group	-18.4620	8	kept	8672
+LOGIT	full	h4_7	Kelbrin	-18.9365	7	kept	8672
+LOGIT	full	h4_7	Ostra	-25.6264	6	kept	8672
+LOGIT	full	h4_7	Velde	-6.1156	6	kept	8672
+KL	full	h4_7	0.000000
+LOGIT	full	h4_8	Varnex Group	-20.2894	8	kept	8672
+LOGIT	full	h4_8	Kelbrin	-20.5393	7	kept	8672
+LOGIT	full	h4_8	Ostra	-27.4217	6	kept	8672
+LOGIT	full	h4_8	Velde	-8.0753	6	kept	8672
+KL	full	h4_8	0.000000
+LOGIT	full	h4_9	Varnex Group	-16.2297	8	kept	8672
+LOGIT	full	h4_9	Kelbrin	-16.1109	7	kept	8672
+LOGIT	full	h4_9	Ostra	-21.8955	6	kept	8672
+LOGIT	full	h4_9	Velde	-4.0797	6	kept	8672
+KL	full	h4_9	0.000000
+LOGIT	facts_scattered	h1_0	Varnex Group	-8.6498	8	kept	100
+LOGIT	facts_scattered	h1_0	Kelbrin	-22.5144	7	kept	100
+LOGIT	facts_scattered	h1_0	Ostra	-23.2416	6	kept	100
+LOGIT	facts_scattered	h1_0	Velde	-23.2970	6	kept	100
+KL	facts_scattered	h1_0	0.000287
+LOGIT	facts_scattered	h1_1	Varnex Group	-7.2513	8	kept	100
+LOGIT	facts_scattered	h1_1	Kelbrin	-20.7661	7	kept	100
+LOGIT	facts_scattered	h1_1	Ostra	-21.5051	6	kept	100
+LOGIT	facts_scattered	h1_1	Velde	-21.2680	6	kept	100
+KL	facts_scattered	h1_1	0.009929
+LOGIT	facts_scattered	h1_2	Varnex Group	-6.7942	8	kept	100
+LOGIT	facts_scattered	h1_2	Kelbrin	-22.5061	7	kept	100
+LOGIT	facts_scattered	h1_2	Ostra	-21.6660	6	kept	100
+LOGIT	facts_scattered	h1_2	Velde	-20.4563	6	kept	100
+KL	facts_scattered	h1_2	0.005154
+LOGIT	facts_scattered	h1_3	Varnex Group	-9.4657	8	kept	100
+LOGIT	facts_scattered	h1_3	Kelbrin	-24.5132	7	kept	100
+LOGIT	facts_scattered	h1_3	Ostra	-27.0443	6	kept	100
+LOGIT	facts_scattered	h1_3	Velde	-25.6697	6	kept	100
+KL	facts_scattered	h1_3	0.002924
+LOGIT	facts_scattered	h1_4	Varnex Group	-9.2814	8	kept	100
+LOGIT	facts_scattered	h1_4	Kelbrin	-24.0823	7	kept	100
+LOGIT	facts_scattered	h1_4	Ostra	-24.9732	6	kept	100
+LOGIT	facts_scattered	h1_4	Velde	-24.3187	6	kept	100
+KL	facts_scattered	h1_4	0.002261
+LOGIT	facts_scattered	h1_5	Varnex Group	-6.9818	8	kept	100
+LOGIT	facts_scattered	h1_5	Kelbrin	-22.4659	7	kept	100
+LOGIT	facts_scattered	h1_5	Ostra	-21.6959	6	kept	100
+LOGIT	facts_scattered	h1_5	Velde	-20.1819	6	kept	100
+KL	facts_scattered	h1_5	0.001031
+LOGIT	facts_scattered	h1_6	Varnex Group	-7.0000	8	kept	100
+LOGIT	facts_scattered	h1_6	Kelbrin	-21.4420	7	kept	100
+LOGIT	facts_scattered	h1_6	Ostra	-23.3096	6	kept	100
+LOGIT	facts_scattered	h1_6	Velde	-22.6835	6	kept	100
+KL	facts_scattered	h1_6	0.000292
+LOGIT	facts_scattered	h1_7	Varnex Group	-8.9233	8	kept	100
+LOGIT	facts_scattered	h1_7	Kelbrin	-23.9288	7	kept	100
+LOGIT	facts_scattered	h1_7	Ostra	-23.9099	6	kept	100
+LOGIT	facts_scattered	h1_7	Velde	-22.3441	6	kept	100
+KL	facts_scattered	h1_7	0.003781
+LOGIT	facts_scattered	h1_8	Varnex Group	-10.6184	8	kept	100
+LOGIT	facts_scattered	h1_8	Kelbrin	-25.2123	7	kept	100
+LOGIT	facts_scattered	h1_8	Ostra	-24.9768	6	kept	100
+LOGIT	facts_scattered	h1_8	Velde	-24.8037	6	kept	100
+KL	facts_scattered	h1_8	0.002940
+LOGIT	facts_scattered	h1_9	Varnex Group	-7.9315	8	kept	100
+LOGIT	facts_scattered	h1_9	Kelbrin	-22.7697	7	kept	100
+LOGIT	facts_scattered	h1_9	Ostra	-21.9995	6	kept	100
+LOGIT	facts_scattered	h1_9	Velde	-20.7481	6	kept	100
+KL	facts_scattered	h1_9	0.002639
+LOGIT	facts_scattered	h2_0	Varnex Group	-20.9064	8	kept	100
+LOGIT	facts_scattered	h2_0	Kelbrin	-8.7286	7	kept	100
+LOGIT	facts_scattered	h2_0	Ostra	-16.9337	6	kept	100
+LOGIT	facts_scattered	h2_0	Velde	-14.3646	6	kept	100
+KL	facts_scattered	h2_0	0.007779
+LOGIT	facts_scattered	h2_1	Varnex Group	-18.6631	8	kept	100
+LOGIT	facts_scattered	h2_1	Kelbrin	-7.3001	7	kept	100
+LOGIT	facts_scattered	h2_1	Ostra	-22.8545	6	kept	100
+LOGIT	facts_scattered	h2_1	Velde	-15.5781	6	kept	100
+KL	facts_scattered	h2_1	0.001337
+LOGIT	facts_scattered	h2_2	Varnex Group	-30.1489	8	kept	100
+LOGIT	facts_scattered	h2_2	Kelbrin	-11.2769	7	kept	100
+LOGIT	facts_scattered	h2_2	Ostra	-22.7105	6	kept	100
+LOGIT	facts_scattered	h2_2	Velde	-20.1447	6	kept	100
+KL	facts_scattered	h2_2	0.019232
+LOGIT	facts_scattered	h2_3	Varnex Group	-23.1732	8	kept	100
+LOGIT	facts_scattered	h2_3	Kelbrin	-8.4439	7	kept	100
+LOGIT	facts_scattered	h2_3	Ostra	-21.8283	6	kept	100
+LOGIT	facts_scattered	h2_3	Velde	-15.7351	6	kept	100
+KL	facts_scattered	h2_3	0.002056
+LOGIT	facts_scattered	h2_4	Varnex Group	-24.4155	8	kept	100
+LOGIT	facts_scattered	h2_4	Kelbrin	-7.5858	7	kept	100
+LOGIT	facts_scattered	h2_4	Ostra	-21.7146	6	kept	100
+LOGIT	facts_scattered	h2_4	Velde	-15.6261	6	kept	100
+KL	facts_scattered	h2_4	0.001251
+LOGIT	facts_scattered	h2_5	Varnex Group	-21.4613	8	kept	100
+LOGIT	facts_scattered	h2_5	Kelbrin	-10.1152	7	kept	100
+LOGIT	facts_scattered	h2_5	Ostra	-23.6140	6	kept	100
+LOGIT	facts_scattered	h2_5	Velde	-16.4628	6	kept	100
+KL	facts_scattered	h2_5	0.003008
+LOGIT	facts_scattered	h2_6	Varnex Group	-22.2014	8	kept	100
+LOGIT	facts_scattered	h2_6	Kelbrin	-9.1942	7	kept	100
+LOGIT	facts_scattered	h2_6	Ostra	-20.6825	6	kept	100
+LOGIT	facts_scattered	h2_6	Velde	-14.3286	6	kept	100
+KL	facts_scattered	h2_6	0.001069
+LOGIT	facts_scattered	h2_7	Varnex Group	-20.7733	8	kept	100
+LOGIT	facts_scattered	h2_7	Kelbrin	-7.5402	7	kept	100
+LOGIT	facts_scattered	h2_7	Ostra	-21.7740	6	kept	100
+LOGIT	facts_scattered	h2_7	Velde	-16.3288	6	kept	100
+KL	facts_scattered	h2_7	0.000313
+LOGIT	facts_scattered	h2_8	Varnex Group	-23.1085	8	kept	100
+LOGIT	facts_scattered	h2_8	Kelbrin	-8.3633	7	kept	100
+LOGIT	facts_scattered	h2_8	Ostra	-25.9565	6	kept	100
+LOGIT	facts_scattered	h2_8	Velde	-18.0334	6	kept	100
+KL	facts_scattered	h2_8	0.007800
+LOGIT	facts_scattered	h2_9	Varnex Group	-25.5304	8	kept	100
+LOGIT	facts_scattered	h2_9	Kelbrin	-6.3058	7	kept	100
+LOGIT	facts_scattered	h2_9	Ostra	-21.2953	6	kept	100
+LOGIT	facts_scattered	h2_9	Velde	-15.7166	6	kept	100
+KL	facts_scattered	h2_9	0.013425
+LOGIT	facts_scattered	h3_0	Varnex Group	-21.0669	8	kept	100
+LOGIT	facts_scattered	h3_0	Kelbrin	-19.3669	7	kept	100
+LOGIT	facts_scattered	h3_0	Ostra	-8.0970	6	kept	100
+LOGIT	facts_scattered	h3_0	Velde	-22.7431	6	kept	100
+KL	facts_scattered	h3_0	0.000439
+LOGIT	facts_scattered	h3_1	Varnex Group	-19.3750	8	kept	100
+LOGIT	facts_scattered	h3_1	Kelbrin	-18.9864	7	kept	100
+LOGIT	facts_scattered	h3_1	Ostra	-7.2468	6	kept	100
+LOGIT	facts_scattered	h3_1	Velde	-24.9958	6	kept	100
+KL	facts_scattered	h3_1	0.002775
+LOGIT	facts_scattered	h3_2	Varnex Group	-19.9532	8	kept	100
+LOGIT	facts_scattered	h3_2	Kelbrin	-19.4266	7	kept	100
+LOGIT	facts_scattered	h3_2	Ostra	-8.1141	6	kept	100
+LOGIT	facts_scattered	h3_2	Velde	-23.5636	6	kept	100
+KL	facts_scattered	h3_2	0.000147
+LOGIT	facts_scattered	h3_3	Varnex Group	-23.4926	8	kept	100
+LOGIT	facts_scattered	h3_3	Kelbrin	-22.8726	7	kept	100
+LOGIT	facts_scattered	h3_3	Ostra	-9.5243	6	kept	100
+LOGIT	facts_scattered	h3_3	Velde	-26.9148	6	kept	100
+KL	facts_scattered	h3_3	0.001522
+LOGIT	facts_scattered	h3_4	Varnex Group	-21.5219	8	kept	100
+LOGIT	facts_scattered	h3_4	Kelbrin	-24.4357	7	kept	100
+LOGIT	facts_scattered	h3_4	Ostra	-7.9720	6	kept	100
+LOGIT	facts_scattered	h3_4	Velde	-26.7739	6	kept	100
+KL	facts_scattered	h3_4	0.002165
+LOGIT	facts_scattered	h3_5	Varnex Group	-27.8670	8	kept	100
+LOGIT	facts_scattered	h3_5	Kelbrin	-31.0731	7	kept	100
+LOGIT	facts_scattered	h3_5	Ostra	-10.6780	6	kept	100
+LOGIT	facts_scattered	h3_5	Velde	-32.1461	6	kept	100
+KL	facts_scattered	h3_5	0.000165
+LOGIT	facts_scattered	h3_6	Varnex Group	-24.8409	8	kept	100
+LOGIT	facts_scattered	h3_6	Kelbrin	-26.6932	7	kept	100
+LOGIT	facts_scattered	h3_6	Ostra	-10.1167	6	kept	100
+LOGIT	facts_scattered	h3_6	Velde	-29.6324	6	kept	100
+KL	facts_scattered	h3_6	0.012507
+LOGIT	facts_scattered	h3_7	Varnex Group	-22.3966	8	kept	100
+LOGIT	facts_scattered	h3_7	Kelbrin	-23.0706	7	kept	100
+LOGIT	facts_scattered	h3_7	Ostra	-7.7699	6	kept	100
+LOGIT	facts_scattered	h3_7	Velde	-24.2472	6	kept	100
+KL	facts_scattered	h3_7	0.000096
+LOGIT	facts_scattered	h3_8	Varnex Group	-23.0987	8	kept	100
+LOGIT	facts_scattered	h3_8	Kelbrin	-23.0780	7	kept	100
+LOGIT	facts_scattered	h3_8	Ostra	-6.6795	6	kept	100
+LOGIT	facts_scattered	h3_8	Velde	-23.8559	6	kept	100
+KL	facts_scattered	h3_8	0.000052
+LOGIT	facts_scattered	h3_9	Varnex Group	-23.6473	8	kept	100
+LOGIT	facts_scattered	h3_9	Kelbrin	-21.7775	7	kept	100
+LOGIT	facts_scattered	h3_9	Ostra	-8.6939	6	kept	100
+LOGIT	facts_scattered	h3_9	Velde	-24.7162	6	kept	100
+KL	facts_scattered	h3_9	0.038126
+LOGIT	facts_scattered	h4_0	Varnex Group	-23.2439	8	kept	100
+LOGIT	facts_scattered	h4_0	Kelbrin	-15.0136	7	kept	100
+LOGIT	facts_scattered	h4_0	Ostra	-17.3853	6	kept	100
+LOGIT	facts_scattered	h4_0	Velde	-7.4546	6	kept	100
+KL	facts_scattered	h4_0	0.002763
+LOGIT	facts_scattered	h4_1	Varnex Group	-20.0960	8	kept	100
+LOGIT	facts_scattered	h4_1	Kelbrin	-12.2417	7	kept	100
+LOGIT	facts_scattered	h4_1	Ostra	-15.7403	6	kept	100
+LOGIT	facts_scattered	h4_1	Velde	-6.5203	6	kept	100
+KL	facts_scattered	h4_1	0.001915
+LOGIT	facts_scattered	h4_2	Varnex Group	-20.8680	8	kept	100
+LOGIT	facts_scattered	h4_2	Kelbrin	-15.5618	7	kept	100
+LOGIT	facts_scattered	h4_2	Ostra	-14.8585	6	kept	100
+LOGIT	facts_scattered	h4_2	Velde	-7.8106	6	kept	100
+KL	facts_scattered	h4_2	0.438410
+LOGIT	facts_scattered	h4_3	Varnex Group	-22.5626	8	kept	100
+LOGIT	facts_scattered	h4_3	Kelbrin	-21.0398	7	kept	100
+LOGIT	facts_scattered	h4_3	Ostra	-25.4292	6	kept	100
+LOGIT	facts_scattered	h4_3	Velde	-9.3248	6	kept	100
+KL	facts_scattered	h4_3	0.000564
+LOGIT	facts_scattered	h4_4	Varnex Group	-21.3269	8	kept	100
+LOGIT	facts_scattered	h4_4	Kelbrin	-15.9104	7	kept	100
+LOGIT	facts_scattered	h4_4	Ostra	-18.3658	6	kept	100
+LOGIT	facts_scattered	h4_4	Velde	-6.2510	6	kept	100
+KL	facts_scattered	h4_4	0.002337
+LOGIT	facts_scattered	h4_5	Varnex Group	-21.8385	8	kept	100
+LOGIT	facts_scattered	h4_5	Kelbrin	-17.9963	7	kept	100
+LOGIT	facts_scattered	h4_5	Ostra	-20.3992	6	kept	100
+LOGIT	facts_scattered	h4_5	Velde	-9.5251	6	kept	100
+KL	facts_scattered	h4_5	0.004740
+LOGIT	facts_scattered	h4_6	Varnex Group	-17.0939	8	kept	100
+LOGIT	facts_scattered	h4_6	Kelbrin	-12.2935	7	kept	100
+LOGIT	facts_scattered	h4_6	Ostra	-16.6513	6	kept	100
+LOGIT	facts_scattered	h4_6	Velde	-4.8945	6	kept	100
+KL	facts_scattered	h4_6	0.003259
+LOGIT	facts_scattered	h4_7	Varnex Group	-16.7823	8	kept	100
+LOGIT	facts_scattered	h4_7	Kelbrin	-13.6979	7	kept	100
+LOGIT	facts_scattered	h4_7	Ostra	-15.3861	6	kept	100
+LOGIT	facts_scattered	h4_7	Velde	-4.3908	6	kept	100
+KL	facts_scattered	h4_7	0.067003
+LOGIT	facts_scattered	h4_8	Varnex Group	-21.2503	8	kept	100
+LOGIT	facts_scattered	h4_8	Kelbrin	-16.2536	7	kept	100
+LOGIT	facts_scattered	h4_8	Ostra	-18.3873	6	kept	100
+LOGIT	facts_scattered	h4_8	Velde	-8.6586	6	kept	100
+KL	facts_scattered	h4_8	0.000569
+LOGIT	facts_scattered	h4_9	Varnex Group	-18.4757	8	kept	100
+LOGIT	facts_scattered	h4_9	Kelbrin	-16.2596	7	kept	100
+LOGIT	facts_scattered	h4_9	Ostra	-18.2811	6	kept	100
+LOGIT	facts_scattered	h4_9	Velde	-6.8600	6	kept	100
+KL	facts_scattered	h4_9	0.122702
+LOGIT	random_same_count	h1_0	Varnex Group	-39.4639	8	kept	100
+LOGIT	random_same_count	h1_0	Kelbrin	-31.6675	7	kept	100
+LOGIT	random_same_count	h1_0	Ostra	-37.7570	6	kept	100
+LOGIT	random_same_count	h1_0	Velde	-34.8062	6	kept	100
+KL	random_same_count	h1_0	0.002220
+LOGIT	random_same_count	h1_1	Varnex Group	-58.8462	8	kept	100
+LOGIT	random_same_count	h1_1	Kelbrin	-37.1082	7	kept	100
+LOGIT	random_same_count	h1_1	Ostra	-38.4056	6	kept	100
+LOGIT	random_same_count	h1_1	Velde	-42.3660	6	kept	100
+KL	random_same_count	h1_1	0.044289
+LOGIT	random_same_count	h1_2	Varnex Group	-47.6915	8	kept	100
+LOGIT	random_same_count	h1_2	Kelbrin	-33.2720	7	kept	100
+LOGIT	random_same_count	h1_2	Ostra	-37.8705	6	kept	100
+LOGIT	random_same_count	h1_2	Velde	-38.5433	6	kept	100
+KL	random_same_count	h1_2	0.116497
+LOGIT	random_same_count	h1_3	Varnex Group	-53.3197	8	kept	100
+LOGIT	random_same_count	h1_3	Kelbrin	-29.3920	7	kept	100
+LOGIT	random_same_count	h1_3	Ostra	-33.6638	6	kept	100
+LOGIT	random_same_count	h1_3	Velde	-38.2835	6	kept	100
+KL	random_same_count	h1_3	0.139321
+LOGIT	random_same_count	h1_4	Varnex Group	-50.1495	8	kept	100
+LOGIT	random_same_count	h1_4	Kelbrin	-39.9903	7	kept	100
+LOGIT	random_same_count	h1_4	Ostra	-36.7663	6	kept	100
+LOGIT	random_same_count	h1_4	Velde	-41.4140	6	kept	100
+KL	random_same_count	h1_4	0.002074
+LOGIT	random_same_count	h1_5	Varnex Group	-45.9717	8	kept	100
+LOGIT	random_same_count	h1_5	Kelbrin	-34.0332	7	kept	100
+LOGIT	random_same_count	h1_5	Ostra	-43.6189	6	kept	100
+LOGIT	random_same_count	h1_5	Velde	-42.0963	6	kept	100
+KL	random_same_count	h1_5	0.000758
+LOGIT	random_same_count	h1_6	Varnex Group	-44.5813	8	kept	100
+LOGIT	random_same_count	h1_6	Kelbrin	-30.8359	7	kept	100
+LOGIT	random_same_count	h1_6	Ostra	-36.4202	6	kept	100
+LOGIT	random_same_count	h1_6	Velde	-35.7268	6	kept	100
+KL	random_same_count	h1_6	0.011833
+LOGIT	random_same_count	h1_7	Varnex Group	-50.4333	8	kept	100
+LOGIT	random_same_count	h1_7	Kelbrin	-38.1887	7	kept	100
+LOGIT	random_same_count	h1_7	Ostra	-43.1034	6	kept	100
+LOGIT	random_same_count	h1_7	Velde	-42.0623	6	kept	100
+KL	random_same_count	h1_7	0.004660
+LOGIT	random_same_count	h1_8	Varnex Group	-48.0223	8	kept	100
+LOGIT	random_same_count	h1_8	Kelbrin	-37.5874	7	kept	100
+LOGIT	random_same_count	h1_8	Ostra	-32.6040	6	kept	100
+LOGIT	random_same_count	h1_8	Velde	-41.1775	6	kept	100
+KL	random_same_count	h1_8	0.026090
+LOGIT	random_same_count	h1_9	Varnex Group	-43.0316	8	kept	100
+LOGIT	random_same_count	h1_9	Kelbrin	-30.3401	7	kept	100
+LOGIT	random_same_count	h1_9	Ostra	-38.1514	6	kept	100
+LOGIT	random_same_count	h1_9	Velde	-38.5646	6	kept	100
+KL	random_same_count	h1_9	0.023140
+LOGIT	random_same_count	h2_0	Varnex Group	-52.4460	8	kept	100
+LOGIT	random_same_count	h2_0	Kelbrin	-35.6098	7	kept	100
+LOGIT	random_same_count	h2_0	Ostra	-37.6754	6	kept	100
+LOGIT	random_same_count	h2_0	Velde	-38.2651	6	kept	100
+KL	random_same_count	h2_0	0.037758
+LOGIT	random_same_count	h2_1	Varnex Group	-47.5115	8	kept	100
+LOGIT	random_same_count	h2_1	Kelbrin	-36.2486	7	kept	100
+LOGIT	random_same_count	h2_1	Ostra	-34.5209	6	kept	100
+LOGIT	random_same_count	h2_1	Velde	-39.1423	6	kept	100
+KL	random_same_count	h2_1	0.010323
+LOGIT	random_same_count	h2_2	Varnex Group	-43.8406	8	kept	100
+LOGIT	random_same_count	h2_2	Kelbrin	-32.3766	7	kept	100
+LOGIT	random_same_count	h2_2	Ostra	-27.8048	6	kept	100
+LOGIT	random_same_count	h2_2	Velde	-32.7356	6	kept	100
+KL	random_same_count	h2_2	0.027693
+LOGIT	random_same_count	h2_3	Varnex Group	-53.4908	8	kept	100
+LOGIT	random_same_count	h2_3	Kelbrin	-30.2191	7	kept	100
+LOGIT	random_same_count	h2_3	Ostra	-30.5911	6	kept	100
+LOGIT	random_same_count	h2_3	Velde	-32.1557	6	kept	100
+KL	random_same_count	h2_3	0.097478
+LOGIT	random_same_count	h2_4	Varnex Group	-59.5991	8	kept	100
+LOGIT	random_same_count	h2_4	Kelbrin	-30.7991	7	kept	100
+LOGIT	random_same_count	h2_4	Ostra	-26.2782	6	kept	100
+LOGIT	random_same_count	h2_4	Velde	-37.7690	6	kept	100
+KL	random_same_count	h2_4	0.042317
+LOGIT	random_same_count	h2_5	Varnex Group	-42.8632	8	kept	100
+LOGIT	random_same_count	h2_5	Kelbrin	-33.4527	7	kept	100
+LOGIT	random_same_count	h2_5	Ostra	-25.9961	6	kept	100
+LOGIT	random_same_count	h2_5	Velde	-32.7801	6	kept	100
+KL	random_same_count	h2_5	0.045178
+LOGIT	random_same_count	h2_6	Varnex Group	-57.4646	8	kept	100
+LOGIT	random_same_count	h2_6	Kelbrin	-28.1497	7	kept	100
+LOGIT	random_same_count	h2_6	Ostra	-28.2250	6	kept	100
+LOGIT	random_same_count	h2_6	Velde	-36.0647	6	kept	100
+KL	random_same_count	h2_6	0.026524
+LOGIT	random_same_count	h2_7	Varnex Group	-53.5072	8	kept	100
+LOGIT	random_same_count	h2_7	Kelbrin	-31.7034	7	kept	100
+LOGIT	random_same_count	h2_7	Ostra	-28.7175	6	kept	100
+LOGIT	random_same_count	h2_7	Velde	-38.9931	6	kept	100
+KL	random_same_count	h2_7	0.049295
+LOGIT	random_same_count	h2_8	Varnex Group	-53.6657	8	kept	100
+LOGIT	random_same_count	h2_8	Kelbrin	-36.3447	7	kept	100
+LOGIT	random_same_count	h2_8	Ostra	-29.8939	6	kept	100
+LOGIT	random_same_count	h2_8	Velde	-36.2611	6	kept	100
+KL	random_same_count	h2_8	0.296579
+LOGIT	random_same_count	h2_9	Varnex Group	-55.4963	8	kept	100
+LOGIT	random_same_count	h2_9	Kelbrin	-40.0267	7	kept	100
+LOGIT	random_same_count	h2_9	Ostra	-34.8646	6	kept	100
+LOGIT	random_same_count	h2_9	Velde	-38.7853	6	kept	100
+KL	random_same_count	h2_9	0.149958
+LOGIT	random_same_count	h3_0	Varnex Group	-46.9194	8	kept	100
+LOGIT	random_same_count	h3_0	Kelbrin	-33.9128	7	kept	100
+LOGIT	random_same_count	h3_0	Ostra	-30.8587	6	kept	100
+LOGIT	random_same_count	h3_0	Velde	-37.6679	6	kept	100
+KL	random_same_count	h3_0	0.087921
+LOGIT	random_same_count	h3_1	Varnex Group	-38.6118	8	kept	100
+LOGIT	random_same_count	h3_1	Kelbrin	-33.8857	7	kept	100
+LOGIT	random_same_count	h3_1	Ostra	-33.2583	6	kept	100
+LOGIT	random_same_count	h3_1	Velde	-41.6410	6	kept	100
+KL	random_same_count	h3_1	0.022449
+LOGIT	random_same_count	h3_2	Varnex Group	-48.8960	8	kept	100
+LOGIT	random_same_count	h3_2	Kelbrin	-36.2173	7	kept	100
+LOGIT	random_same_count	h3_2	Ostra	-35.0653	6	kept	100
+LOGIT	random_same_count	h3_2	Velde	-41.6026	6	kept	100
+KL	random_same_count	h3_2	0.023734
+LOGIT	random_same_count	h3_3	Varnex Group	-45.2047	8	kept	100
+LOGIT	random_same_count	h3_3	Kelbrin	-38.6097	7	kept	100
+LOGIT	random_same_count	h3_3	Ostra	-29.6925	6	kept	100
+LOGIT	random_same_count	h3_3	Velde	-36.7403	6	kept	100
+KL	random_same_count	h3_3	0.171362
+LOGIT	random_same_count	h3_4	Varnex Group	-45.8539	8	kept	100
+LOGIT	random_same_count	h3_4	Kelbrin	-28.7676	7	kept	100
+LOGIT	random_same_count	h3_4	Ostra	-30.3642	6	kept	100
+LOGIT	random_same_count	h3_4	Velde	-32.9740	6	kept	100
+KL	random_same_count	h3_4	0.012838
+LOGIT	random_same_count	h3_5	Varnex Group	-50.0099	8	kept	100
+LOGIT	random_same_count	h3_5	Kelbrin	-32.4304	7	kept	100
+LOGIT	random_same_count	h3_5	Ostra	-30.2865	6	kept	100
+LOGIT	random_same_count	h3_5	Velde	-37.8743	6	kept	100
+KL	random_same_count	h3_5	0.010515
+LOGIT	random_same_count	h3_6	Varnex Group	-55.5075	8	kept	100
+LOGIT	random_same_count	h3_6	Kelbrin	-42.9084	7	kept	100
+LOGIT	random_same_count	h3_6	Ostra	-30.3680	6	kept	100
+LOGIT	random_same_count	h3_6	Velde	-34.8914	6	kept	100
+KL	random_same_count	h3_6	0.112414
+LOGIT	random_same_count	h3_7	Varnex Group	-47.8112	8	kept	100
+LOGIT	random_same_count	h3_7	Kelbrin	-34.7109	7	kept	100
+LOGIT	random_same_count	h3_7	Ostra	-32.2792	6	kept	100
+LOGIT	random_same_count	h3_7	Velde	-40.8297	6	kept	100
+KL	random_same_count	h3_7	0.123133
+LOGIT	random_same_count	h3_8	Varnex Group	-53.2896	8	kept	100
+LOGIT	random_same_count	h3_8	Kelbrin	-31.5188	7	kept	100
+LOGIT	random_same_count	h3_8	Ostra	-27.3509	6	kept	100
+LOGIT	random_same_count	h3_8	Velde	-39.0808	6	kept	100
+KL	random_same_count	h3_8	0.952964
+LOGIT	random_same_count	h3_9	Varnex Group	-49.4684	8	kept	100
+LOGIT	random_same_count	h3_9	Kelbrin	-36.2597	7	kept	100
+LOGIT	random_same_count	h3_9	Ostra	-29.7825	6	kept	100
+LOGIT	random_same_count	h3_9	Velde	-40.6428	6	kept	100
+KL	random_same_count	h3_9	0.037604
+LOGIT	random_same_count	h4_0	Varnex Group	-59.4049	8	kept	100
+LOGIT	random_same_count	h4_0	Kelbrin	-38.7609	7	kept	100
+LOGIT	random_same_count	h4_0	Ostra	-29.2981	6	kept	100
+LOGIT	random_same_count	h4_0	Velde	-39.6792	6	kept	100
+KL	random_same_count	h4_0	0.001740
+LOGIT	random_same_count	h4_1	Varnex Group	-53.2367	8	kept	100
+LOGIT	random_same_count	h4_1	Kelbrin	-33.7793	7	kept	100
+LOGIT	random_same_count	h4_1	Ostra	-25.8893	6	kept	100
+LOGIT	random_same_count	h4_1	Velde	-39.1022	6	kept	100
+KL	random_same_count	h4_1	0.026266
+LOGIT	random_same_count	h4_2	Varnex Group	-55.4796	8	kept	100
+LOGIT	random_same_count	h4_2	Kelbrin	-32.5727	7	kept	100
+LOGIT	random_same_count	h4_2	Ostra	-23.4008	6	kept	100
+LOGIT	random_same_count	h4_2	Velde	-33.2762	6	kept	100
+KL	random_same_count	h4_2	0.425691
+LOGIT	random_same_count	h4_3	Varnex Group	-47.2848	8	kept	100
+LOGIT	random_same_count	h4_3	Kelbrin	-27.2765	7	kept	100
+LOGIT	random_same_count	h4_3	Ostra	-26.9459	6	kept	100
+LOGIT	random_same_count	h4_3	Velde	-33.8671	6	kept	100
+KL	random_same_count	h4_3	0.016210
+LOGIT	random_same_count	h4_4	Varnex Group	-66.7473	8	kept	100
+LOGIT	random_same_count	h4_4	Kelbrin	-43.7110	7	kept	100
+LOGIT	random_same_count	h4_4	Ostra	-24.7702	6	kept	100
+LOGIT	random_same_count	h4_4	Velde	-39.1909	6	kept	100
+KL	random_same_count	h4_4	0.094033
+LOGIT	random_same_count	h4_5	Varnex Group	-51.1319	8	kept	100
+LOGIT	random_same_count	h4_5	Kelbrin	-32.0130	7	kept	100
+LOGIT	random_same_count	h4_5	Ostra	-31.1744	6	kept	100
+LOGIT	random_same_count	h4_5	Velde	-37.6681	6	kept	100
+KL	random_same_count	h4_5	0.016226
+LOGIT	random_same_count	h4_6	Varnex Group	-43.8236	8	kept	100
+LOGIT	random_same_count	h4_6	Kelbrin	-26.2537	7	kept	100
+LOGIT	random_same_count	h4_6	Ostra	-24.6617	6	kept	100
+LOGIT	random_same_count	h4_6	Velde	-34.1873	6	kept	100
+KL	random_same_count	h4_6	0.103362
+LOGIT	random_same_count	h4_7	Varnex Group	-60.0152	8	kept	100
+LOGIT	random_same_count	h4_7	Kelbrin	-39.8036	7	kept	100
+LOGIT	random_same_count	h4_7	Ostra	-33.5708	6	kept	100
+LOGIT	random_same_count	h4_7	Velde	-42.3818	6	kept	100
+KL	random_same_count	h4_7	0.076492
+LOGIT	random_same_count	h4_8	Varnex Group	-48.3266	8	kept	100
+LOGIT	random_same_count	h4_8	Kelbrin	-35.6053	7	kept	100
+LOGIT	random_same_count	h4_8	Ostra	-28.9534	6	kept	100
+LOGIT	random_same_count	h4_8	Velde	-34.5021	6	kept	100
+KL	random_same_count	h4_8	0.031593
+LOGIT	random_same_count	h4_9	Varnex Group	-51.9569	8	kept	100
+LOGIT	random_same_count	h4_9	Kelbrin	-29.0955	7	kept	100
+LOGIT	random_same_count	h4_9	Ostra	-27.1906	6	kept	100
+LOGIT	random_same_count	h4_9	Velde	-33.7281	6	kept	100
+KL	random_same_count	h4_9	0.137027
+LOGIT	recent4096	h1_0	Varnex Group	-5.4963	8	kept	4096
+LOGIT	recent4096	h1_0	Kelbrin	-21.2191	7	kept	4096
+LOGIT	recent4096	h1_0	Ostra	-45.4687	6	kept	4096
+LOGIT	recent4096	h1_0	Velde	-42.6564	6	kept	4096
+KL	recent4096	h1_0	0.006600
+LOGIT	recent4096	h1_1	Varnex Group	-5.9373	8	kept	4096
+LOGIT	recent4096	h1_1	Kelbrin	-24.0192	7	kept	4096
+LOGIT	recent4096	h1_1	Ostra	-35.6052	6	kept	4096
+LOGIT	recent4096	h1_1	Velde	-39.9371	6	kept	4096
+KL	recent4096	h1_1	0.003057
+LOGIT	recent4096	h1_2	Varnex Group	-7.1939	8	kept	4096
+LOGIT	recent4096	h1_2	Kelbrin	-26.3407	7	kept	4096
+LOGIT	recent4096	h1_2	Ostra	-46.7853	6	kept	4096
+LOGIT	recent4096	h1_2	Velde	-46.9777	6	kept	4096
+KL	recent4096	h1_2	0.005993
+LOGIT	recent4096	h1_3	Varnex Group	-5.1413	8	kept	4096
+LOGIT	recent4096	h1_3	Kelbrin	-20.7930	7	kept	4096
+LOGIT	recent4096	h1_3	Ostra	-42.7276	6	kept	4096
+LOGIT	recent4096	h1_3	Velde	-44.0238	6	kept	4096
+KL	recent4096	h1_3	0.015380
+LOGIT	recent4096	h1_4	Varnex Group	-7.5097	8	kept	4096
+LOGIT	recent4096	h1_4	Kelbrin	-24.4885	7	kept	4096
+LOGIT	recent4096	h1_4	Ostra	-44.7165	6	kept	4096
+LOGIT	recent4096	h1_4	Velde	-43.8886	6	kept	4096
+KL	recent4096	h1_4	0.000765
+LOGIT	recent4096	h1_5	Varnex Group	-7.8657	8	kept	4096
+LOGIT	recent4096	h1_5	Kelbrin	-24.0951	7	kept	4096
+LOGIT	recent4096	h1_5	Ostra	-39.1014	6	kept	4096
+LOGIT	recent4096	h1_5	Velde	-44.0047	6	kept	4096
+KL	recent4096	h1_5	0.000819
+LOGIT	recent4096	h1_6	Varnex Group	-5.8020	8	kept	4096
+LOGIT	recent4096	h1_6	Kelbrin	-21.5584	7	kept	4096
+LOGIT	recent4096	h1_6	Ostra	-41.3208	6	kept	4096
+LOGIT	recent4096	h1_6	Velde	-39.3608	6	kept	4096
+KL	recent4096	h1_6	0.001227
+LOGIT	recent4096	h1_7	Varnex Group	-7.1075	8	kept	4096
+LOGIT	recent4096	h1_7	Kelbrin	-23.2813	7	kept	4096
+LOGIT	recent4096	h1_7	Ostra	-41.7454	6	kept	4096
+LOGIT	recent4096	h1_7	Velde	-41.4963	6	kept	4096
+KL	recent4096	h1_7	0.001763
+LOGIT	recent4096	h1_8	Varnex Group	-7.1452	8	kept	4096
+LOGIT	recent4096	h1_8	Kelbrin	-21.9022	7	kept	4096
+LOGIT	recent4096	h1_8	Ostra	-41.4121	6	kept	4096
+LOGIT	recent4096	h1_8	Velde	-42.3256	6	kept	4096
+KL	recent4096	h1_8	0.001343
+LOGIT	recent4096	h1_9	Varnex Group	-6.7965	8	kept	4096
+LOGIT	recent4096	h1_9	Kelbrin	-20.9625	7	kept	4096
+LOGIT	recent4096	h1_9	Ostra	-43.8920	6	kept	4096
+LOGIT	recent4096	h1_9	Velde	-39.4154	6	kept	4096
+KL	recent4096	h1_9	0.005814
+LOGIT	recent4096	h2_0	Varnex Group	-18.5158	8	kept	4096
+LOGIT	recent4096	h2_0	Kelbrin	-7.0622	7	kept	4096
+LOGIT	recent4096	h2_0	Ostra	-35.6929	6	kept	4096
+LOGIT	recent4096	h2_0	Velde	-41.5957	6	kept	4096
+KL	recent4096	h2_0	0.010004
+LOGIT	recent4096	h2_1	Varnex Group	-18.2114	8	kept	4096
+LOGIT	recent4096	h2_1	Kelbrin	-7.2595	7	kept	4096
+LOGIT	recent4096	h2_1	Ostra	-41.5191	6	kept	4096
+LOGIT	recent4096	h2_1	Velde	-50.5395	6	kept	4096
+KL	recent4096	h2_1	0.004258
+LOGIT	recent4096	h2_2	Varnex Group	-22.8985	8	kept	4096
+LOGIT	recent4096	h2_2	Kelbrin	-7.4100	7	kept	4096
+LOGIT	recent4096	h2_2	Ostra	-37.7271	6	kept	4096
+LOGIT	recent4096	h2_2	Velde	-46.0727	6	kept	4096
+KL	recent4096	h2_2	0.017614
+LOGIT	recent4096	h2_3	Varnex Group	-22.1899	8	kept	4096
+LOGIT	recent4096	h2_3	Kelbrin	-8.4196	7	kept	4096
+LOGIT	recent4096	h2_3	Ostra	-38.1157	6	kept	4096
+LOGIT	recent4096	h2_3	Velde	-44.7216	6	kept	4096
+KL	recent4096	h2_3	0.001733
+LOGIT	recent4096	h2_4	Varnex Group	-17.3710	8	kept	4096
+LOGIT	recent4096	h2_4	Kelbrin	-7.9120	7	kept	4096
+LOGIT	recent4096	h2_4	Ostra	-39.0983	6	kept	4096
+LOGIT	recent4096	h2_4	Velde	-49.8128	6	kept	4096
+KL	recent4096	h2_4	0.003522
+LOGIT	recent4096	h2_5	Varnex Group	-15.0043	8	kept	4096
+LOGIT	recent4096	h2_5	Kelbrin	-6.5656	7	kept	4096
+LOGIT	recent4096	h2_5	Ostra	-33.7642	6	kept	4096
+LOGIT	recent4096	h2_5	Velde	-48.3320	6	kept	4096
+KL	recent4096	h2_5	0.008225
+LOGIT	recent4096	h2_6	Varnex Group	-21.2175	8	kept	4096
+LOGIT	recent4096	h2_6	Kelbrin	-7.8883	7	kept	4096
+LOGIT	recent4096	h2_6	Ostra	-38.5193	6	kept	4096
+LOGIT	recent4096	h2_6	Velde	-47.8124	6	kept	4096
+KL	recent4096	h2_6	0.000446
+LOGIT	recent4096	h2_7	Varnex Group	-19.9789	8	kept	4096
+LOGIT	recent4096	h2_7	Kelbrin	-10.0053	7	kept	4096
+LOGIT	recent4096	h2_7	Ostra	-36.1434	6	kept	4096
+LOGIT	recent4096	h2_7	Velde	-47.6795	6	kept	4096
+KL	recent4096	h2_7	0.001183
+LOGIT	recent4096	h2_8	Varnex Group	-21.4803	8	kept	4096
+LOGIT	recent4096	h2_8	Kelbrin	-7.6155	7	kept	4096
+LOGIT	recent4096	h2_8	Ostra	-41.2711	6	kept	4096
+LOGIT	recent4096	h2_8	Velde	-47.5437	6	kept	4096
+KL	recent4096	h2_8	0.013302
+LOGIT	recent4096	h2_9	Varnex Group	-17.2026	8	kept	4096
+LOGIT	recent4096	h2_9	Kelbrin	-6.4460	7	kept	4096
+LOGIT	recent4096	h2_9	Ostra	-32.2668	6	kept	4096
+LOGIT	recent4096	h2_9	Velde	-45.9939	6	kept	4096
+KL	recent4096	h2_9	0.011169
+LOGIT	recent4096	h3_0	Varnex Group	-11.3142	8	kept	4096
+LOGIT	recent4096	h3_0	Kelbrin	-12.0815	7	kept	4096
+LOGIT	recent4096	h3_0	Ostra	-30.9677	6	kept	4096
+LOGIT	recent4096	h3_0	Velde	-36.7498	6	kept	4096
+KL	recent4096	h3_0	0.013239
+LOGIT	recent4096	h3_1	Varnex Group	-8.7762	8	kept	4096
+LOGIT	recent4096	h3_1	Kelbrin	-7.3527	7	kept	4096
+LOGIT	recent4096	h3_1	Ostra	-31.1658	6	kept	4096
+LOGIT	recent4096	h3_1	Velde	-36.2182	6	kept	4096
+KL	recent4096	h3_1	0.080626
+LOGIT	recent4096	h3_2	Varnex Group	-12.9903	8	kept	4096
+LOGIT	recent4096	h3_2	Kelbrin	-15.4253	7	kept	4096
+LOGIT	recent4096	h3_2	Ostra	-39.9633	6	kept	4096
+LOGIT	recent4096	h3_2	Velde	-41.0294	6	kept	4096
+KL	recent4096	h3_2	0.003056
+LOGIT	recent4096	h3_3	Varnex Group	-10.9635	8	kept	4096
+LOGIT	recent4096	h3_3	Kelbrin	-8.7414	7	kept	4096
+LOGIT	recent4096	h3_3	Ostra	-31.2171	6	kept	4096
+LOGIT	recent4096	h3_3	Velde	-35.0044	6	kept	4096
+KL	recent4096	h3_3	0.032304
+LOGIT	recent4096	h3_4	Varnex Group	-8.3860	8	kept	4096
+LOGIT	recent4096	h3_4	Kelbrin	-8.9175	7	kept	4096
+LOGIT	recent4096	h3_4	Ostra	-31.5179	6	kept	4096
+LOGIT	recent4096	h3_4	Velde	-38.3891	6	kept	4096
+KL	recent4096	h3_4	0.001175
+LOGIT	recent4096	h3_5	Varnex Group	-9.5682	8	kept	4096
+LOGIT	recent4096	h3_5	Kelbrin	-5.7892	7	kept	4096
+LOGIT	recent4096	h3_5	Ostra	-27.0338	6	kept	4096
+LOGIT	recent4096	h3_5	Velde	-32.3264	6	kept	4096
+KL	recent4096	h3_5	0.312789
+LOGIT	recent4096	h3_6	Varnex Group	-10.0282	8	kept	4096
+LOGIT	recent4096	h3_6	Kelbrin	-8.9393	7	kept	4096
+LOGIT	recent4096	h3_6	Ostra	-32.4031	6	kept	4096
+LOGIT	recent4096	h3_6	Velde	-36.2949	6	kept	4096
+KL	recent4096	h3_6	0.019774
+LOGIT	recent4096	h3_7	Varnex Group	-11.6549	8	kept	4096
+LOGIT	recent4096	h3_7	Kelbrin	-8.8640	7	kept	4096
+LOGIT	recent4096	h3_7	Ostra	-33.2641	6	kept	4096
+LOGIT	recent4096	h3_7	Velde	-37.4508	6	kept	4096
+KL	recent4096	h3_7	0.015958
+LOGIT	recent4096	h3_8	Varnex Group	-10.1659	8	kept	4096
+LOGIT	recent4096	h3_8	Kelbrin	-6.4308	7	kept	4096
+LOGIT	recent4096	h3_8	Ostra	-32.5820	6	kept	4096
+LOGIT	recent4096	h3_8	Velde	-38.0624	6	kept	4096
+KL	recent4096	h3_8	0.220814
+LOGIT	recent4096	h3_9	Varnex Group	-16.9110	8	kept	4096
+LOGIT	recent4096	h3_9	Kelbrin	-8.4288	7	kept	4096
+LOGIT	recent4096	h3_9	Ostra	-27.5320	6	kept	4096
+LOGIT	recent4096	h3_9	Velde	-35.1711	6	kept	4096
+KL	recent4096	h3_9	0.096379
+LOGIT	recent4096	h4_0	Varnex Group	-12.4227	8	kept	4096
+LOGIT	recent4096	h4_0	Kelbrin	-8.3444	7	kept	4096
+LOGIT	recent4096	h4_0	Ostra	-26.9361	6	kept	4096
+LOGIT	recent4096	h4_0	Velde	-31.8889	6	kept	4096
+KL	recent4096	h4_0	0.001768
+LOGIT	recent4096	h4_1	Varnex Group	-12.0665	8	kept	4096
+LOGIT	recent4096	h4_1	Kelbrin	-11.6042	7	kept	4096
+LOGIT	recent4096	h4_1	Ostra	-30.6897	6	kept	4096
+LOGIT	recent4096	h4_1	Velde	-36.0033	6	kept	4096
+KL	recent4096	h4_1	0.017588
+LOGIT	recent4096	h4_2	Varnex Group	-13.9522	8	kept	4096
+LOGIT	recent4096	h4_2	Kelbrin	-6.7004	7	kept	4096
+LOGIT	recent4096	h4_2	Ostra	-23.9795	6	kept	4096
+LOGIT	recent4096	h4_2	Velde	-33.0260	6	kept	4096
+KL	recent4096	h4_2	0.502163
+LOGIT	recent4096	h4_3	Varnex Group	-16.0263	8	kept	4096
+LOGIT	recent4096	h4_3	Kelbrin	-7.8937	7	kept	4096
+LOGIT	recent4096	h4_3	Ostra	-31.8687	6	kept	4096
+LOGIT	recent4096	h4_3	Velde	-36.5724	6	kept	4096
+KL	recent4096	h4_3	0.137933
+LOGIT	recent4096	h4_4	Varnex Group	-9.7975	8	kept	4096
+LOGIT	recent4096	h4_4	Kelbrin	-7.6471	7	kept	4096
+LOGIT	recent4096	h4_4	Ostra	-31.3884	6	kept	4096
+LOGIT	recent4096	h4_4	Velde	-34.2213	6	kept	4096
+KL	recent4096	h4_4	0.026576
+LOGIT	recent4096	h4_5	Varnex Group	-18.3338	8	kept	4096
+LOGIT	recent4096	h4_5	Kelbrin	-7.2123	7	kept	4096
+LOGIT	recent4096	h4_5	Ostra	-33.0330	6	kept	4096
+LOGIT	recent4096	h4_5	Velde	-32.5895	6	kept	4096
+KL	recent4096	h4_5	1.115280
+LOGIT	recent4096	h4_6	Varnex Group	-15.0059	8	kept	4096
+LOGIT	recent4096	h4_6	Kelbrin	-8.9622	7	kept	4096
+LOGIT	recent4096	h4_6	Ostra	-32.2928	6	kept	4096
+LOGIT	recent4096	h4_6	Velde	-45.2435	6	kept	4096
+KL	recent4096	h4_6	0.011088
+LOGIT	recent4096	h4_7	Varnex Group	-16.9443	8	kept	4096
+LOGIT	recent4096	h4_7	Kelbrin	-9.4442	7	kept	4096
+LOGIT	recent4096	h4_7	Ostra	-23.4040	6	kept	4096
+LOGIT	recent4096	h4_7	Velde	-28.4275	6	kept	4096
+KL	recent4096	h4_7	0.041648
+LOGIT	recent4096	h4_8	Varnex Group	-14.3872	8	kept	4096
+LOGIT	recent4096	h4_8	Kelbrin	-6.6521	7	kept	4096
+LOGIT	recent4096	h4_8	Ostra	-37.8847	6	kept	4096
+LOGIT	recent4096	h4_8	Velde	-33.4837	6	kept	4096
+KL	recent4096	h4_8	0.096127
+LOGIT	recent4096	h4_9	Varnex Group	-16.5979	8	kept	4096
+LOGIT	recent4096	h4_9	Kelbrin	-9.6217	7	kept	4096
+LOGIT	recent4096	h4_9	Ostra	-30.0843	6	kept	4096
+LOGIT	recent4096	h4_9	Velde	-31.4995	6	kept	4096
+KL	recent4096	h4_9	0.173105
+LOGIT	recurrent_only	h1_0	Varnex Group	-45.5254	8	kept	0
+LOGIT	recurrent_only	h1_0	Kelbrin	-24.8494	7	kept	0
+LOGIT	recurrent_only	h1_0	Ostra	-35.4960	6	kept	0
+LOGIT	recurrent_only	h1_0	Velde	-37.6389	6	kept	0
+KL	recurrent_only	h1_0	0.020815
+LOGIT	recurrent_only	h1_1	Varnex Group	-48.1091	8	kept	0
+LOGIT	recurrent_only	h1_1	Kelbrin	-29.2211	7	kept	0
+LOGIT	recurrent_only	h1_1	Ostra	-34.4599	6	kept	0
+LOGIT	recurrent_only	h1_1	Velde	-32.4314	6	kept	0
+KL	recurrent_only	h1_1	0.038591
+LOGIT	recurrent_only	h1_2	Varnex Group	-44.7250	8	kept	0
+LOGIT	recurrent_only	h1_2	Kelbrin	-41.9591	7	kept	0
+LOGIT	recurrent_only	h1_2	Ostra	-34.1869	6	kept	0
+LOGIT	recurrent_only	h1_2	Velde	-35.9827	6	kept	0
+KL	recurrent_only	h1_2	0.024749
+LOGIT	recurrent_only	h1_3	Varnex Group	-50.1730	8	kept	0
+LOGIT	recurrent_only	h1_3	Kelbrin	-27.3496	7	kept	0
+LOGIT	recurrent_only	h1_3	Ostra	-29.4647	6	kept	0
+LOGIT	recurrent_only	h1_3	Velde	-32.3468	6	kept	0
+KL	recurrent_only	h1_3	0.036280
+LOGIT	recurrent_only	h1_4	Varnex Group	-50.5716	8	kept	0
+LOGIT	recurrent_only	h1_4	Kelbrin	-34.5362	7	kept	0
+LOGIT	recurrent_only	h1_4	Ostra	-28.5568	6	kept	0
+LOGIT	recurrent_only	h1_4	Velde	-37.7925	6	kept	0
+KL	recurrent_only	h1_4	0.134713
+LOGIT	recurrent_only	h1_5	Varnex Group	-49.0389	8	kept	0
+LOGIT	recurrent_only	h1_5	Kelbrin	-30.1444	7	kept	0
+LOGIT	recurrent_only	h1_5	Ostra	-32.2305	6	kept	0
+LOGIT	recurrent_only	h1_5	Velde	-33.9099	6	kept	0
+KL	recurrent_only	h1_5	0.138173
+LOGIT	recurrent_only	h1_6	Varnex Group	-49.5816	8	kept	0
+LOGIT	recurrent_only	h1_6	Kelbrin	-36.5827	7	kept	0
+LOGIT	recurrent_only	h1_6	Ostra	-35.5213	6	kept	0
+LOGIT	recurrent_only	h1_6	Velde	-31.1714	6	kept	0
+KL	recurrent_only	h1_6	0.033511
+LOGIT	recurrent_only	h1_7	Varnex Group	-50.2867	8	kept	0
+LOGIT	recurrent_only	h1_7	Kelbrin	-28.6104	7	kept	0
+LOGIT	recurrent_only	h1_7	Ostra	-27.8359	6	kept	0
+LOGIT	recurrent_only	h1_7	Velde	-28.0824	6	kept	0
+KL	recurrent_only	h1_7	0.038602
+LOGIT	recurrent_only	h1_8	Varnex Group	-34.2291	8	kept	0
+LOGIT	recurrent_only	h1_8	Kelbrin	-32.3687	7	kept	0
+LOGIT	recurrent_only	h1_8	Ostra	-30.3133	6	kept	0
+LOGIT	recurrent_only	h1_8	Velde	-29.3023	6	kept	0
+KL	recurrent_only	h1_8	0.013083
+LOGIT	recurrent_only	h1_9	Varnex Group	-45.9241	8	kept	0
+LOGIT	recurrent_only	h1_9	Kelbrin	-29.6539	7	kept	0
+LOGIT	recurrent_only	h1_9	Ostra	-35.4596	6	kept	0
+LOGIT	recurrent_only	h1_9	Velde	-39.5359	6	kept	0
+KL	recurrent_only	h1_9	0.052134
+LOGIT	recurrent_only	h2_0	Varnex Group	-49.1870	8	kept	0
+LOGIT	recurrent_only	h2_0	Kelbrin	-31.3615	7	kept	0
+LOGIT	recurrent_only	h2_0	Ostra	-25.3334	6	kept	0
+LOGIT	recurrent_only	h2_0	Velde	-32.3783	6	kept	0
+KL	recurrent_only	h2_0	0.028192
+LOGIT	recurrent_only	h2_1	Varnex Group	-48.6575	8	kept	0
+LOGIT	recurrent_only	h2_1	Kelbrin	-29.1350	7	kept	0
+LOGIT	recurrent_only	h2_1	Ostra	-25.8278	6	kept	0
+LOGIT	recurrent_only	h2_1	Velde	-32.5812	6	kept	0
+KL	recurrent_only	h2_1	0.041374
+LOGIT	recurrent_only	h2_2	Varnex Group	-57.1859	8	kept	0
+LOGIT	recurrent_only	h2_2	Kelbrin	-41.6309	7	kept	0
+LOGIT	recurrent_only	h2_2	Ostra	-28.8646	6	kept	0
+LOGIT	recurrent_only	h2_2	Velde	-33.4953	6	kept	0
+KL	recurrent_only	h2_2	0.054383
+LOGIT	recurrent_only	h2_3	Varnex Group	-42.9809	8	kept	0
+LOGIT	recurrent_only	h2_3	Kelbrin	-27.2778	7	kept	0
+LOGIT	recurrent_only	h2_3	Ostra	-22.9056	6	kept	0
+LOGIT	recurrent_only	h2_3	Velde	-28.9949	6	kept	0
+KL	recurrent_only	h2_3	0.026739
+LOGIT	recurrent_only	h2_4	Varnex Group	-46.9316	8	kept	0
+LOGIT	recurrent_only	h2_4	Kelbrin	-26.7329	7	kept	0
+LOGIT	recurrent_only	h2_4	Ostra	-24.6598	6	kept	0
+LOGIT	recurrent_only	h2_4	Velde	-30.4545	6	kept	0
+KL	recurrent_only	h2_4	0.382355
+LOGIT	recurrent_only	h2_5	Varnex Group	-50.2279	8	kept	0
+LOGIT	recurrent_only	h2_5	Kelbrin	-30.0831	7	kept	0
+LOGIT	recurrent_only	h2_5	Ostra	-23.4602	6	kept	0
+LOGIT	recurrent_only	h2_5	Velde	-40.1820	6	kept	0
+KL	recurrent_only	h2_5	0.046225
+LOGIT	recurrent_only	h2_6	Varnex Group	-44.4275	8	kept	0
+LOGIT	recurrent_only	h2_6	Kelbrin	-27.5313	7	kept	0
+LOGIT	recurrent_only	h2_6	Ostra	-21.4741	6	kept	0
+LOGIT	recurrent_only	h2_6	Velde	-32.9087	6	kept	0
+KL	recurrent_only	h2_6	0.003765
+LOGIT	recurrent_only	h2_7	Varnex Group	-42.0857	8	kept	0
+LOGIT	recurrent_only	h2_7	Kelbrin	-39.2469	7	kept	0
+LOGIT	recurrent_only	h2_7	Ostra	-27.8286	6	kept	0
+LOGIT	recurrent_only	h2_7	Velde	-35.7533	6	kept	0
+KL	recurrent_only	h2_7	0.256998
+LOGIT	recurrent_only	h2_8	Varnex Group	-56.9181	8	kept	0
+LOGIT	recurrent_only	h2_8	Kelbrin	-31.6538	7	kept	0
+LOGIT	recurrent_only	h2_8	Ostra	-31.0974	6	kept	0
+LOGIT	recurrent_only	h2_8	Velde	-33.0897	6	kept	0
+KL	recurrent_only	h2_8	0.060963
+LOGIT	recurrent_only	h2_9	Varnex Group	-53.7195	8	kept	0
+LOGIT	recurrent_only	h2_9	Kelbrin	-36.4138	7	kept	0
+LOGIT	recurrent_only	h2_9	Ostra	-27.7679	6	kept	0
+LOGIT	recurrent_only	h2_9	Velde	-33.9237	6	kept	0
+KL	recurrent_only	h2_9	0.048719
+LOGIT	recurrent_only	h3_0	Varnex Group	-51.7734	8	kept	0
+LOGIT	recurrent_only	h3_0	Kelbrin	-29.8113	7	kept	0
+LOGIT	recurrent_only	h3_0	Ostra	-24.2141	6	kept	0
+LOGIT	recurrent_only	h3_0	Velde	-34.6154	6	kept	0
+KL	recurrent_only	h3_0	0.006400
+LOGIT	recurrent_only	h3_1	Varnex Group	-44.3943	8	kept	0
+LOGIT	recurrent_only	h3_1	Kelbrin	-37.2483	7	kept	0
+LOGIT	recurrent_only	h3_1	Ostra	-30.8360	6	kept	0
+LOGIT	recurrent_only	h3_1	Velde	-35.0581	6	kept	0
+KL	recurrent_only	h3_1	0.009407
+LOGIT	recurrent_only	h3_2	Varnex Group	-46.8937	8	kept	0
+LOGIT	recurrent_only	h3_2	Kelbrin	-35.3666	7	kept	0
+LOGIT	recurrent_only	h3_2	Ostra	-36.0902	6	kept	0
+LOGIT	recurrent_only	h3_2	Velde	-40.4704	6	kept	0
+KL	recurrent_only	h3_2	0.036503
+LOGIT	recurrent_only	h3_3	Varnex Group	-53.5096	8	kept	0
+LOGIT	recurrent_only	h3_3	Kelbrin	-41.5564	7	kept	0
+LOGIT	recurrent_only	h3_3	Ostra	-32.0107	6	kept	0
+LOGIT	recurrent_only	h3_3	Velde	-40.9066	6	kept	0
+KL	recurrent_only	h3_3	0.029759
+LOGIT	recurrent_only	h3_4	Varnex Group	-41.9364	8	kept	0
+LOGIT	recurrent_only	h3_4	Kelbrin	-30.1273	7	kept	0
+LOGIT	recurrent_only	h3_4	Ostra	-25.5810	6	kept	0
+LOGIT	recurrent_only	h3_4	Velde	-38.3906	6	kept	0
+KL	recurrent_only	h3_4	0.359119
+LOGIT	recurrent_only	h3_5	Varnex Group	-51.0389	8	kept	0
+LOGIT	recurrent_only	h3_5	Kelbrin	-37.9924	7	kept	0
+LOGIT	recurrent_only	h3_5	Ostra	-31.1102	6	kept	0
+LOGIT	recurrent_only	h3_5	Velde	-38.6042	6	kept	0
+KL	recurrent_only	h3_5	0.002293
+LOGIT	recurrent_only	h3_6	Varnex Group	-47.2285	8	kept	0
+LOGIT	recurrent_only	h3_6	Kelbrin	-31.3410	7	kept	0
+LOGIT	recurrent_only	h3_6	Ostra	-25.2021	6	kept	0
+LOGIT	recurrent_only	h3_6	Velde	-36.9307	6	kept	0
+KL	recurrent_only	h3_6	0.016051
+LOGIT	recurrent_only	h3_7	Varnex Group	-51.5066	8	kept	0
+LOGIT	recurrent_only	h3_7	Kelbrin	-37.8929	7	kept	0
+LOGIT	recurrent_only	h3_7	Ostra	-27.6277	6	kept	0
+LOGIT	recurrent_only	h3_7	Velde	-37.8408	6	kept	0
+KL	recurrent_only	h3_7	0.015959
+LOGIT	recurrent_only	h3_8	Varnex Group	-51.3464	8	kept	0
+LOGIT	recurrent_only	h3_8	Kelbrin	-27.7456	7	kept	0
+LOGIT	recurrent_only	h3_8	Ostra	-30.6526	6	kept	0
+LOGIT	recurrent_only	h3_8	Velde	-29.6659	6	kept	0
+KL	recurrent_only	h3_8	0.038917
+LOGIT	recurrent_only	h3_9	Varnex Group	-50.3649	8	kept	0
+LOGIT	recurrent_only	h3_9	Kelbrin	-33.4593	7	kept	0
+LOGIT	recurrent_only	h3_9	Ostra	-27.8736	6	kept	0
+LOGIT	recurrent_only	h3_9	Velde	-36.4865	6	kept	0
+KL	recurrent_only	h3_9	0.051196
+LOGIT	recurrent_only	h4_0	Varnex Group	-57.0024	8	kept	0
+LOGIT	recurrent_only	h4_0	Kelbrin	-35.4313	7	kept	0
+LOGIT	recurrent_only	h4_0	Ostra	-26.8832	6	kept	0
+LOGIT	recurrent_only	h4_0	Velde	-40.7174	6	kept	0
+KL	recurrent_only	h4_0	0.078623
+LOGIT	recurrent_only	h4_1	Varnex Group	-46.3342	8	kept	0
+LOGIT	recurrent_only	h4_1	Kelbrin	-29.7922	7	kept	0
+LOGIT	recurrent_only	h4_1	Ostra	-25.8988	6	kept	0
+LOGIT	recurrent_only	h4_1	Velde	-39.9035	6	kept	0
+KL	recurrent_only	h4_1	0.018868
+LOGIT	recurrent_only	h4_2	Varnex Group	-59.3276	8	kept	0
+LOGIT	recurrent_only	h4_2	Kelbrin	-41.1342	7	kept	0
+LOGIT	recurrent_only	h4_2	Ostra	-23.6135	6	kept	0
+LOGIT	recurrent_only	h4_2	Velde	-38.6364	6	kept	0
+KL	recurrent_only	h4_2	0.520034
+LOGIT	recurrent_only	h4_3	Varnex Group	-49.3162	8	kept	0
+LOGIT	recurrent_only	h4_3	Kelbrin	-28.3973	7	kept	0
+LOGIT	recurrent_only	h4_3	Ostra	-23.2683	6	kept	0
+LOGIT	recurrent_only	h4_3	Velde	-28.8199	6	kept	0
+KL	recurrent_only	h4_3	0.034707
+LOGIT	recurrent_only	h4_4	Varnex Group	-51.3279	8	kept	0
+LOGIT	recurrent_only	h4_4	Kelbrin	-32.2669	7	kept	0
+LOGIT	recurrent_only	h4_4	Ostra	-24.5848	6	kept	0
+LOGIT	recurrent_only	h4_4	Velde	-40.5447	6	kept	0
+KL	recurrent_only	h4_4	0.032017
+LOGIT	recurrent_only	h4_5	Varnex Group	-53.6711	8	kept	0
+LOGIT	recurrent_only	h4_5	Kelbrin	-30.1303	7	kept	0
+LOGIT	recurrent_only	h4_5	Ostra	-17.5342	6	kept	0
+LOGIT	recurrent_only	h4_5	Velde	-36.0742	6	kept	0
+KL	recurrent_only	h4_5	0.185398
+LOGIT	recurrent_only	h4_6	Varnex Group	-51.5101	8	kept	0
+LOGIT	recurrent_only	h4_6	Kelbrin	-30.7292	7	kept	0
+LOGIT	recurrent_only	h4_6	Ostra	-18.7559	6	kept	0
+LOGIT	recurrent_only	h4_6	Velde	-30.9314	6	kept	0
+KL	recurrent_only	h4_6	0.011626
+LOGIT	recurrent_only	h4_7	Varnex Group	-51.3564	8	kept	0
+LOGIT	recurrent_only	h4_7	Kelbrin	-36.4694	7	kept	0
+LOGIT	recurrent_only	h4_7	Ostra	-28.5862	6	kept	0
+LOGIT	recurrent_only	h4_7	Velde	-30.6059	6	kept	0
+KL	recurrent_only	h4_7	0.109550
+LOGIT	recurrent_only	h4_8	Varnex Group	-59.3527	8	kept	0
+LOGIT	recurrent_only	h4_8	Kelbrin	-35.5706	7	kept	0
+LOGIT	recurrent_only	h4_8	Ostra	-28.9255	6	kept	0
+LOGIT	recurrent_only	h4_8	Velde	-34.0232	6	kept	0
+KL	recurrent_only	h4_8	0.037924
+LOGIT	recurrent_only	h4_9	Varnex Group	-50.0952	8	kept	0
+LOGIT	recurrent_only	h4_9	Kelbrin	-32.6508	7	kept	0
+LOGIT	recurrent_only	h4_9	Ostra	-26.3911	6	kept	0
+LOGIT	recurrent_only	h4_9	Velde	-41.4372	6	kept	0
+KL	recurrent_only	h4_9	0.393126
+LOGIT_DONE

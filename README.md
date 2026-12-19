@@ -215,3 +215,43 @@ Measured on the same llama.cpp Q4 configuration; prefill runs at about 270 token
 together), the recurrent-state ablations and compression, 128K contexts, decode and VRAM per context, Oracle selective
 budgets, context-independent K/V, Engramer address prediction, and K/V quantization. The Qwen4 answers used for the
 identity test contain reasoning text, so accuracy on the unknown set needs corrected stop-token scoring before it can be reported.
+
+---
+
+## Update: selective KV memory on Qwen4 (corrected evaluation)
+
+Details: `results/selective_kv/RESULTS_selective_kv.md`. Code: `experiment/selective_kv/`. llama.cpp research patch:
+`experiment/selective_kv/llamacpp_research_patch.diff`.
+
+**Corrections.** Qwen4's sparse indexer cache must be evicted together with the attention cache; evicting only the
+attention cells made the logits identical across conditions and triggered an assertion. This is fixed. Earlier substring
+scoring and sentence answers are replaced by exact match on the final `ANSWER:` line. Generation stops on any EOG token
+(checked by token id). The fact token positions are recomputed with the evaluation tokenizer. Earlier numbers from
+before these fixes are invalid.
+
+**Smoke test (256 tokens, one question): PASS** for tokenization, fact spans, selective eviction, attention and indexer
+cell consistency, recurrent checksum, EOG stop by token id, answer extraction and exact match.
+
+**Selective KV on the scattered-fact document (v5, 8,672 tokens, 40 unseen questions, 1 to 4 hops):**
+
+![Selective KV and static page selection](figures/fig_selective_kv_and_pages.png)
+
+| Condition | KV tokens | Accuracy |
+|---|---|---|
+| Full KV | 8,672 | 1.00 |
+| Oracle: the fact tokens only | 100 | 1.00 (all hops) |
+| Random, same count | 100 | 0.00 |
+| Most recent 4,096 | 4,096 | 0.50 (1 and 2 hops only) |
+| Recurrent state only | 0 | 0.00 |
+
+The logit-based evaluation agrees: the Oracle 100-token cache keeps the correct candidate on top with a margin of 10.9
+(full: 14.2) and a first-token KL of 0.02 from the full cache. Random and recency selections do not.
+
+**Engramer-style static page selection (budgets 32 to 256 tokens, v5):** the Oracle reaches 1.00 at 64 tokens. The
+Engramer-style address table reaches 0.90 at 128 tokens, and the unweighted n-gram baseline reaches 0.88. Engramer is
+lower at 64 tokens (0.60 against 0.82). **The advantage of Engramer over n-gram is not shown by these results.**
+
+**Not done:** attention-query selection, dynamic page loading during decoding (blocked by the lack of a cell insertion
+API), 32K and 128K contexts, the GPU-resident and external memory measurements (VRAM, TTFT, decode speed, page transfer).
+Logical eviction does not shrink the allocated GPU KV buffer. The serialization discrepancy between direct eviction and
+eviction after save and restore is open and is tracked separately.

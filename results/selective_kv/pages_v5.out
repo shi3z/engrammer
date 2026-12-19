@@ -1,0 +1,802 @@
+PREFILL	T	8672	state_bytes	288579220
+ANS	recency@32	h1_0	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_0	ANSWER: Vantor	kept	32
+ANS	ngram@32	h1_0	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_0	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_0	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_1	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_1	ANSWER: Mira Sollen employs herself.	kept	32
+ANS	ngram@32	h1_1	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_1	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_1	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_2	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_2	ANSWER: The organization is not specified in the provided context.	kept	32
+ANS	ngram@32	h1_2	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_2	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_2	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_3	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_3	ANSWER: Ostra	kept	32
+ANS	ngram@32	h1_3	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_3	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_3	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_4	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_4	ANSWER: Sollen	kept	32
+ANS	ngram@32	h1_4	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_4	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_4	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_5	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_5	ANSWER: Sollen	kept	32
+ANS	ngram@32	h1_5	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_5	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_5	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_6	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_6	ANSWER: Sollen	kept	32
+ANS	ngram@32	h1_6	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_6	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_6	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_7	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_7	ANSWER: Mira Sollen's employer is not identified in the provided information. The only person mentioned with an employer relationship is Mira Sollen, but no employer name is given.	kept	32
+ANS	ngram@32	h1_7	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_7	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_7	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_8	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_8	ANSWER: Sollen	kept	32
+ANS	ngram@32	h1_8	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_8	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_8	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h1_9	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h1_9	ANSWER: The data is not sufficient to answer — no information about Mira Sollen's business is provided.	kept	32
+ANS	ngram@32	h1_9	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h1_9	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h1_9	ANSWER: Varnex Group	kept	11
+ANS	recency@32	h2_0	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h2_0	ANSWER: The information provided does not include any details about the employer of Mira Sollen or where they are headquartered.	kept	32
+ANS	ngram@32	h2_0	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_0	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_0	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_1	ANSWER: Mira Sollen's employer is TostosSel Labs, which runs the project "Tarsel-128" — but no city is specified anywhere in the available information for T	kept	32
+ANS	random@32	h2_1	ANSWER: Mira Sollen	kept	32
+ANS	ngram@32	h2_1	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_1	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_1	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_2	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h2_2	ANSWER: Mira Sollen	kept	32
+ANS	ngram@32	h2_2	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_2	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_2	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_3	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h2_3	ANSWER: Kel Roset	kept	32
+ANS	ngram@32	h2_3	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_3	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_3	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_4	ANSWER: Los Angeles	kept	32
+ANS	random@32	h2_4	ANSWER: Kelbrin	kept	32
+ANS	ngram@32	h2_4	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_4	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_4	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_5	ANSWER: I cannot find a city in the provided text.	kept	32
+ANS	random@32	h2_5	ANSWER: Sollen	kept	32
+ANS	ngram@32	h2_5	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_5	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_5	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_6	ANSWER: Mira Sollen	kept	32
+ANS	random@32	h2_6	ANSWER: Mira Sollen	kept	32
+ANS	ngram@32	h2_6	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_6	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_6	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_7	ANSWER: The data does not specify the headquarters location of Mira Sollen's employer. The only company mentioned in connection with TostosSel Labs is TostosSel Labs itself, and no headquarters city	kept	32
+ANS	random@32	h2_7	ANSWER: I cannot find any information about this in the provided context.	kept	32
+ANS	ngram@32	h2_7	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_7	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_7	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_8	ANSWER: The company Mira Sollen works for is headquartered in what city?	kept	32
+ANS	random@32	h2_8	ANSWER: I cannot identify a specific city, as no city name is provided in the information given.	kept	32
+ANS	ngram@32	h2_8	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_8	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_8	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h2_9	The question cannot be answered from the information provided. No headquarters location is mentioned anywhere in the given text for Mira Sollen's employer (or any other employer).  ANSWER: Not determinable from	kept	32
+ANS	random@32	h2_9	ANSWER: I cannot determine this from the information provided. The text contains no details about company locations or headquarters addresses.	kept	32
+ANS	ngram@32	h2_9	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h2_9	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h2_9	ANSWER: Kelbrin	kept	22
+ANS	recency@32	h3_0	ANSWER: Mira Sollen	kept	32
+ANS	random@32	h3_0	ANSWER: Kel Maris	kept	32
+ANS	ngram@32	h3_0	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h3_0	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h3_0	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_1	ANSWER: <value>	kept	32
+ANS	random@32	h3_1	ANSWER: <value>	kept	32
+ANS	ngram@32	h3_1	ANSWER: I cannot determine this from the information provided.	kept	32
+ANS	engramer@32	h3_1	ANSWER: I cannot determine this from the information provided.	kept	32
+ANS	oracle@32	h3_1	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_2	ANSWER: United States	kept	32
+ANS	random@32	h3_2	ANSWER: I don't know. The provided text contains no information about the country associated with Mira Sollen or any company employing her. There is no basis to determine a value.	kept	32
+ANS	ngram@32	h3_2	ANSWER: The information provided does not specify a country. Only the city of Kelbrin is mentioned as the location of the Varnex Group office that Mira Sollen manages, but no country	kept	32
+ANS	engramer@32	h3_2	ANSWER: The information provided does not specify a country. Only the city of Kelbrin is mentioned as the location of the Varnex Group office that Mira Sollen manages, but no country	kept	32
+ANS	oracle@32	h3_2	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_3	ANSWER: I cannot determine a value for this question. No information about "Mira Sollen" or their employer's country is provided in the context above.	kept	32
+ANS	random@32	h3_3	ANSWER: The provided text does not contain information about which country Sollen's employer is headquartered in.	kept	32
+ANS	ngram@32	h3_3	I don't have enough information to answer this question. The context provided doesn't contain details about Mira Sollen's employer or its headquarters location.  If you have a specific document or source you'd	kept	32
+ANS	engramer@32	h3_3	I don't have enough information to answer this question. The context provided doesn't contain details about Mira Sollen's employer or its headquarters location.  If you have a specific document or source you'd	kept	32
+ANS	oracle@32	h3_3	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_4	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h3_4	ANSWER: Muji-602	kept	32
+ANS	ngram@32	h3_4	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h3_4	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h3_4	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_5	ANSWER: 7856	kept	32
+ANS	random@32	h3_5	ANSWER: The company's headquarters location is not specified in the provided information.	kept	32
+ANS	ngram@32	h3_5	ANSWER: Varnex Group	kept	32
+ANS	engramer@32	h3_5	ANSWER: Varnex Group	kept	32
+ANS	oracle@32	h3_5	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_6	ANSWER: The company Mira Sollen works for is in an unspecified country — no country information is provided in the text.	kept	32
+ANS	random@32	h3_6	ANSWER: The company Mira Sollen works for is in an unspecified country — no country information is provided in the text.	kept	32
+ANS	ngram@32	h3_6	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h3_6	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h3_6	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_7	ANSWER: I don't know. The provided documents contain no information about the headquarters location of Mira Sollen's employer. There is no mention of Mira Sollen or any associated employer in the text	kept	32
+ANS	random@32	h3_7	ANSWER: I don't have enough information to determine this. The provided text does not contain any details about the headquarters location of Mira Sollen's employer, nor any information about Mira Sollen or	kept	32
+ANS	ngram@32	h3_7	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h3_7	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h3_7	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_8	ANSWER: 7856	kept	32
+ANS	random@32	h3_8	ANSWER: Mira Sollen is the founder of Mira Sollen Labs.	kept	32
+ANS	ngram@32	h3_8	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h3_8	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h3_8	ANSWER: Ostra	kept	32
+ANS	recency@32	h3_9	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h3_9	ANSWER: The information provided does not contain any details about an employer of Mira Sollen (or any of its name variations). There is no basis to answer this question from the given text.	kept	32
+ANS	ngram@32	h3_9	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h3_9	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h3_9	ANSWER: Ostra	kept	32
+ANS	recency@32	h4_0	ANSWER: Vorel	kept	32
+ANS	random@32	h4_0	This question, like the previous ones, contains no information about Mira Sollen's employer or where it is headquartered. There is no data provided to determine the answer.  I cannot provide a factual answer	kept	32
+ANS	ngram@32	h4_0	ANSWER: Varnex Group is headquartered in Kelbrin, which is a city — no capital information is available from the given data.	kept	32
+ANS	engramer@32	h4_0	ANSWER: Varnex Group is headquartered in Kelbrin, which is a city — no capital information is available from the given data.	kept	32
+ANS	oracle@32	h4_0	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_1	ANSWER: TostosSel Labs	kept	32
+ANS	random@32	h4_1	ANSWER: I don't know — the question doesn't provide enough information to determine a specific city.	kept	32
+ANS	ngram@32	h4_1	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_1	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_1	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_2	ANSWER: 4	kept	32
+ANS	random@32	h4_2	ANSWER: There is no information provided about Mira Sollen or their employer, so this question cannot be answered from the given context.	kept	32
+ANS	ngram@32	h4_2	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_2	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_2	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_3	ANSWER: 7856	kept	32
+ANS	random@32	h4_3	ANSWER: I cannot determine the capital from the information provided — no employer, headquarters, or city is specified in the prompt.	kept	32
+ANS	ngram@32	h4_3	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_3	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_3	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_4	ANSWER: Helsinki	kept	32
+ANS	random@32	h4_4	ANSWER: Paris	kept	32
+ANS	ngram@32	h4_4	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_4	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_4	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_5	ANSWER: I cannot determine a specific value from the information provided. The text contains no data linking any of the mentioned entities to a particular capital city, so there is no factual answer to extract.	kept	32
+ANS	random@32	h4_5	ANSWER: Ostra	kept	32
+ANS	ngram@32	h4_5	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_5	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_5	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_6	ANSWER: Kelvix	kept	32
+ANS	random@32	h4_6	ANSWER: Paris	kept	32
+ANS	ngram@32	h4_6	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_6	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_6	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_7	ANSWER: Virensport	kept	32
+ANS	random@32	h4_7	ANSWER: I cannot determine this — the provided text does not specify which country Mira Sollen's company is headquartered in, so I have no basis for naming a capital.	kept	32
+ANS	ngram@32	h4_7	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_7	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_7	ANSWER: Ostra	kept	32
+ANS	recency@32	h4_8	ANSWER: 7856	kept	32
+ANS	random@32	h4_8	ANSWER: I cannot determine this. The question refers to "Mira Sollen's employer" and where it is "headquartered," but no information about Mira Sollen or their employer is provided	kept	32
+ANS	ngram@32	h4_8	ANSWER: I don't know — the provided information doesn't specify which country Varnex Group is headquartered in, so I can't determine its capital.	kept	32
+ANS	engramer@32	h4_8	ANSWER: I don't know — the provided information doesn't specify which country Varnex Group is headquartered in, so I can't determine its capital.	kept	32
+ANS	oracle@32	h4_8	ANSWER: Kelbrin	kept	32
+ANS	recency@32	h4_9	ANSWER: Canberra	kept	32
+ANS	random@32	h4_9	ANSWER: There is no such information in the provided text — none of the passages mention Mira Sollen, her employer, or any headquarters location, so the seat of government cannot be determined.	kept	32
+ANS	ngram@32	h4_9	ANSWER: Kelbrin	kept	32
+ANS	engramer@32	h4_9	ANSWER: Kelbrin	kept	32
+ANS	oracle@32	h4_9	ANSWER: Kelbrin	kept	32
+ANS	recency@64	h1_0	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_0	ANSWER: The company is not specified in the question.	kept	64
+ANS	ngram@64	h1_0	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_0	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_0	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_1	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_1	ANSWER: TostosSel Labs	kept	64
+ANS	ngram@64	h1_1	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_1	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_1	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_2	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_2	ANSWER: The provided text does not contain any information about Mira Sollen or their employer. No organization name is mentioned anywhere in the passage.	kept	64
+ANS	ngram@64	h1_2	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_2	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_2	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_3	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_3	ANSWER: VopaJi Labs	kept	64
+ANS	ngram@64	h1_3	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_3	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_3	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_4	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_4	ANSWER: Sollen Labs	kept	64
+ANS	ngram@64	h1_4	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_4	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_4	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_5	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_5	ANSWER: Sollen	kept	64
+ANS	ngram@64	h1_5	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_5	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_5	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_6	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_6	ANSWER: Sollen	kept	64
+ANS	ngram@64	h1_6	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_6	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_6	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_7	ANSWER: Mira Sollen's employer is Sollen.	kept	64
+ANS	random@64	h1_7	ANSWER: Sollen	kept	64
+ANS	ngram@64	h1_7	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_7	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_7	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_8	ANSWER: Sollen	kept	64
+ANS	random@64	h1_8	ANSWER: I don't have enough information to answer this question. The provided context only contains details about projects (e.g., Remel-483, Lorsel-359,	kept	64
+ANS	ngram@64	h1_8	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_8	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_8	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h1_9	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h1_9	ANSWER: I don't have enough information to answer this question. The prompt asks about a specific person ("Mira Sollen") and their workplace, but no context, background information, or source	kept	64
+ANS	ngram@64	h1_9	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h1_9	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h1_9	ANSWER: Varnex Group	kept	11
+ANS	recency@64	h2_0	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h2_0	ANSWER: 2019	kept	64
+ANS	ngram@64	h2_0	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_0	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_0	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_1	ANSWER: <value>	kept	64
+ANS	random@64	h2_1	ANSWER: <value>	kept	64
+ANS	ngram@64	h2_1	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_1	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_1	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_2	ANSWER: The company that employs Mira Sollen is run by the company TostosSel Labs.	kept	64
+ANS	random@64	h2_2	ANSWER: Based on the provided context, there is no information about a company that employs Mira Sollen.	kept	64
+ANS	ngram@64	h2_2	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_2	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_2	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_3	ANSWER: None	kept	64
+ANS	random@64	h2_3	ANSWER: Brotar	kept	64
+ANS	ngram@64	h2_3	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_3	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_3	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_4	ANSWER: Kel Vall Shar	kept	64
+ANS	random@64	h2_4	ANSWER: I don't have enough information to answer this. None of the provided context mentions any firm, company, or organization that Mira Sollen (or anyone else) works for, nor any	kept	64
+ANS	ngram@64	h2_4	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_4	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_4	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_5	ANSWER: <value>	kept	64
+ANS	random@64	h2_5	ANSWER: The provided text does not contain information about any city. It only lists employer names (e.g., Sollen, Sollen's, Sollen's employer) without specifying their locations or	kept	64
+ANS	ngram@64	h2_5	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_5	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_5	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_6	ANSWER: Mira Sollen's company is based in San Francisco.	kept	64
+ANS	random@64	h2_6	ANSWER: Sollen	kept	64
+ANS	ngram@64	h2_6	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_6	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_6	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_7	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h2_7	ANSWER: Rasel Jira	kept	64
+ANS	ngram@64	h2_7	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_7	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_7	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_8	ANSWER: I cannot determine the city from the information provided. The documents contain details about companies and projects but no city or headquarters location data.	kept	64
+ANS	random@64	h2_8	ANSWER: 0	kept	64
+ANS	ngram@64	h2_8	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_8	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_8	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h2_9	ANSWER: The provided documents do not contain any information about the headquarters location of Mira Sollen's employer. The documents only list project names, API endpoints, and associated companies (such as Tostos	kept	64
+ANS	random@64	h2_9	ANSWER: Kelbrin	kept	64
+ANS	ngram@64	h2_9	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h2_9	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h2_9	ANSWER: Kelbrin	kept	22
+ANS	recency@64	h3_0	ANSWER: 4	kept	64
+ANS	random@64	h3_0	ANSWER: None	kept	64
+ANS	ngram@64	h3_0	ANSWER: Ostra	kept	64
+ANS	engramer@64	h3_0	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h3_0	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_1	ANSWER: The provided sources do not contain any information about Mira Sollen or their employer, so this question cannot be answered from the given data.	kept	64
+ANS	random@64	h3_1	ANSWER: 100000000000000000000000000000000000	kept	64
+ANS	ngram@64	h3_1	ANSWER: Ostra	kept	64
+ANS	engramer@64	h3_1	ANSWER: I cannot determine this from the information provided. The text only states that Mira Sollen works for Varnex Group and that the office she manages is in the old district of Kelbr	kept	64
+ANS	oracle@64	h3_1	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_2	ANSWER: The provided text does not contain any information about a country for Mira Sollen or any other individual. No country is mentioned anywhere in the document.	kept	64
+ANS	random@64	h3_2	ANSWER: I cannot determine this from the information provided.	kept	64
+ANS	ngram@64	h3_2	ANSWER: The provided text does not contain enough information to determine the country. It only mentions that Mira Sollen works at Varnex Group, whose office is in the old district of Kelbr	kept	64
+ANS	engramer@64	h3_2	ANSWER: The provided text does not contain enough information to determine the country. It only mentions that Mira Sollen works at Varnex Group, whose office is in the old district of Kelbr	kept	64
+ANS	oracle@64	h3_2	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_3	ANSWER: 42	kept	64
+ANS	random@64	h3_3	ANSWER: <value>	kept	64
+ANS	ngram@64	h3_3	ANSWER: Ostra	kept	64
+ANS	engramer@64	h3_3	I need to determine Mira Sollen's employer and where it's headquartered.  From the text: - "Varnex Group is headquartered in Kelbrin." - "Mira S	kept	64
+ANS	oracle@64	h3_3	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_4	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h3_4	ANSWER: Velaria	kept	64
+ANS	ngram@64	h3_4	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h3_4	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h3_4	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_5	ANSWER: The headquarters location is not specified in the provided data.	kept	64
+ANS	random@64	h3_5	ANSWER: I cannot determine a specific value from the information provided. The text contains no data about Mira Sollen, her employer, or any headquarters location. Without that information, I have nothing to	kept	64
+ANS	ngram@64	h3_5	ANSWER: Ostra	kept	64
+ANS	engramer@64	h3_5	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h3_5	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_6	ANSWER: The company Mira Sollen works for is in which country?	kept	64
+ANS	random@64	h3_6	ANSWER: The company Mira Sollen works for is not described in the provided text — no country information is available.	kept	64
+ANS	ngram@64	h3_6	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h3_6	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h3_6	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_7	ANSWER: <value>	kept	64
+ANS	random@64	h3_7	ANSWER: <value>	kept	64
+ANS	ngram@64	h3_7	ANSWER: Ostra	kept	64
+ANS	engramer@64	h3_7	ANSWER: <value>	kept	64
+ANS	oracle@64	h3_7	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_8	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h3_8	ANSWER: 12	kept	64
+ANS	ngram@64	h3_8	ANSWER: Varnex Group	kept	64
+ANS	engramer@64	h3_8	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h3_8	ANSWER: Ostra	kept	33
+ANS	recency@64	h3_9	ANSWER: TostosSel Labs	kept	64
+ANS	random@64	h3_9	ANSWER: 0	kept	64
+ANS	ngram@64	h3_9	ANSWER: Ostra	kept	64
+ANS	engramer@64	h3_9	ANSWER: Varnex Group is headquartered in Kelbrin (old district office).  However, I should note that the provided text does not explicitly state the country where Varnex Group is	kept	64
+ANS	oracle@64	h3_9	ANSWER: Ostra	kept	33
+ANS	recency@64	h4_0	ANSWER: London	kept	64
+ANS	random@64	h4_0	ANSWER: None	kept	64
+ANS	ngram@64	h4_0	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_0	ANSWER: Velde	kept	64
+ANS	oracle@64	h4_0	ANSWER: Velde	kept	42
+ANS	recency@64	h4_1	ANSWER: I do not have enough information to determine this. The provided data contains no details about Mira Sollen, their employer, or any country/capital relationships, so no answer can be	kept	64
+ANS	random@64	h4_1	ANSWER: I don't have enough information to answer this. The provided text contains no data about Mira Sollen, her employer, or any country/capital relationships. Without knowing which employer is	kept	64
+ANS	ngram@64	h4_1	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_1	ANSWER: Velde	kept	64
+ANS	oracle@64	h4_1	ANSWER: Velde	kept	42
+ANS	recency@64	h4_2	ANSWER: 4	kept	64
+ANS	random@64	h4_2	ANSWER: None	kept	64
+ANS	ngram@64	h4_2	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_2	ANSWER: Varnex Group	kept	64
+ANS	oracle@64	h4_2	ANSWER: Velde	kept	42
+ANS	recency@64	h4_3	ANSWER: I don't have enough information to answer this. The question asks about a specific employer of "Mira Sollen" and the capital of the nation containing its headquarters, but no context	kept	64
+ANS	random@64	h4_3	ANSWER: The provided sources do not contain any information identifying the capital city of the nation in question. No employer, headquarters, or capital is specified for Mira Sollen or any of the other names	kept	64
+ANS	ngram@64	h4_3	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_3	ANSWER: Velde	kept	64
+ANS	oracle@64	h4_3	ANSWER: Velde	kept	42
+ANS	recency@64	h4_4	ANSWER: Kelvo	kept	64
+ANS	random@64	h4_4	ANSWER: I cannot determine the capital city because the provided information does not specify the country where Varnex Group (the firm Mira Sollen works for) is based. No country or location is	kept	64
+ANS	ngram@64	h4_4	ANSWER: None	kept	64
+ANS	engramer@64	h4_4	ANSWER: None	kept	64
+ANS	oracle@64	h4_4	ANSWER: Velde	kept	42
+ANS	recency@64	h4_5	ANSWER: 7856	kept	64
+ANS	random@64	h4_5	ANSWER: I don't know which country is being referred to, since no specific country is identified in the question. If you could clarify which country you mean, I'd be happy to tell you	kept	64
+ANS	ngram@64	h4_5	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_5	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h4_5	ANSWER: Velde	kept	42
+ANS	recency@64	h4_6	ANSWER: 7856	kept	64
+ANS	random@64	h4_6	ANSWER: Paris	kept	64
+ANS	ngram@64	h4_6	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_6	ANSWER: Ostra	kept	64
+ANS	oracle@64	h4_6	ANSWER: Velde	kept	42
+ANS	recency@64	h4_7	ANSWER: London	kept	64
+ANS	random@64	h4_7	ANSWER: Washington, D.C.	kept	64
+ANS	ngram@64	h4_7	ANSWER: Kelbrin	kept	64
+ANS	engramer@64	h4_7	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h4_7	ANSWER: Velde	kept	42
+ANS	recency@64	h4_8	ANSWER: None	kept	64
+ANS	random@64	h4_8	ANSWER: Radex Lorpa	kept	64
+ANS	ngram@64	h4_8	ANSWER: Velde	kept	64
+ANS	engramer@64	h4_8	ANSWER: Velde	kept	64
+ANS	oracle@64	h4_8	ANSWER: Velde	kept	42
+ANS	recency@64	h4_9	ANSWER: Baghdad	kept	64
+ANS	random@64	h4_9	ANSWER: Kelvichford	kept	64
+ANS	ngram@64	h4_9	ANSWER: Ostra	kept	64
+ANS	engramer@64	h4_9	ANSWER: Kelbrin	kept	64
+ANS	oracle@64	h4_9	ANSWER: Velde	kept	42
+ANS	recency@128	h1_0	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_0	ANSWER: None of the provided information mentions Mira Sollen or her employer.	kept	128
+ANS	ngram@128	h1_0	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_0	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_0	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_1	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_1	ANSWER: PalorJi Labs	kept	128
+ANS	ngram@128	h1_1	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_1	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_1	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_2	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_2	ANSWER: Sollen	kept	128
+ANS	ngram@128	h1_2	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_2	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_2	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_3	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_3	ANSWER: The company where Mira Sollen works is not identified in the provided information. The text only contains a question asking for that information, but no answer is given.	kept	128
+ANS	ngram@128	h1_3	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_3	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_3	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_4	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_4	ANSWER: Sollen	kept	128
+ANS	ngram@128	h1_4	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_4	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_4	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_5	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_5	ANSWER: I don't have enough information to answer this. The provided context contains details about projects (ports, budgets, leads) and a firm called "PaltarRem Labs," but it does	kept	128
+ANS	ngram@128	h1_5	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_5	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_5	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_6	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_6	ANSWER: HalfenKi Labs	kept	128
+ANS	ngram@128	h1_6	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_6	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_6	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_7	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_7	ANSWER: MuraDex Labs	kept	128
+ANS	ngram@128	h1_7	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_7	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_7	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_8	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h1_8	ANSWER: Sollen	kept	128
+ANS	ngram@128	h1_8	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_8	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_8	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h1_9	ANSVivoER: TostosSel Labs	kept	128
+ANS	random@128	h1_9	ANSWER: I don't know. The provided text does not contain any information about a person named Mira Sollen or which business they work at.	kept	128
+ANS	ngram@128	h1_9	ANSWER: Varnex Group	kept	128
+ANS	engramer@128	h1_9	ANSWER: Varnex Group	kept	128
+ANS	oracle@128	h1_9	ANSWER: Varnex Group	kept	11
+ANS	recency@128	h2_0	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h2_0	ANSWER: MuraDex Labs	kept	128
+ANS	ngram@128	h2_0	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_0	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_0	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_1	ANSWER: Mira Sollen	kept	128
+ANS	random@128	h2_1	ANSWER: <value>	kept	128
+ANS	ngram@128	h2_1	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_1	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_1	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_2	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h2_2	ANSWER: The company that employs Mira Sollen is not mentioned in the provided data.	kept	128
+ANS	ngram@128	h2_2	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_2	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_2	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_3	ANSWER: Kel Maris	kept	128
+ANS	random@128	h2_3	ANSWER: None	kept	128
+ANS	ngram@128	h2_3	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_3	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_3	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_4	ANSWER: The data provided does not contain any information about the headquarters city of the firm Mira Sollen works for. No such firm or person appears in the given context.	kept	128
+ANS	random@128	h2_4	ANSWER: The data provided contains no information about any city, headquarters, or firm — only a list of project attributes (APIs, budgets, review quarters) with no geographic details whatsoever. I	kept	128
+ANS	ngram@128	h2_4	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_4	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_4	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_5	ANSWER: The headquarters city is not specified in the provided information.	kept	128
+ANS	random@128	h2_5	ANSWER: the provided text does not contain this information	kept	128
+ANS	ngram@128	h2_5	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_5	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_5	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_6	ANSWER: Mira Sollen's company is TostosSel Labs, and no city is associated with it in the provided information.	kept	128
+ANS	random@128	h2_6	ANSWER: 4621	kept	128
+ANS	ngram@128	h2_6	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_6	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_6	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_7	ANSWER: I don't have enough information to answer this. The provided text contains no details about Mira Sollen or their employer's headquarters location.	kept	128
+ANS	random@128	h2_7	ANSWER: The Varnex Group	kept	128
+ANS	ngram@128	h2_7	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_7	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_7	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_8	ANSWER: The company Mira Sollen works for is headquartered in the city mentioned in the provided text. However, the provided text does not specify the name of the city. Therefore, I cannot provide	kept	128
+ANS	random@128	h2_8	ANSWER: None	kept	128
+ANS	ngram@128	h2_8	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_8	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_8	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h2_9	ANSWER: The provided documents contain no information about the headquarters of Mira Sollen's employer. The only location-related facts given are that Mira Sollen is associated with Velen (a city in the	kept	128
+ANS	random@128	h2_9	ANSWER: Velghast City	kept	128
+ANS	ngram@128	h2_9	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h2_9	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h2_9	ANSWER: Kelbrin	kept	22
+ANS	recency@128	h3_0	ANSWER: 3	kept	128
+ANS	random@128	h3_0	I'm not able to answer this. The information provided contains no details about Mira Sollen's employer, its headquarters, or any country. The text only includes facts about project budgets, companies, and	kept	128
+ANS	ngram@128	h3_0	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_0	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_0	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_1	ANSWER: Country Sollen	kept	128
+ANS	random@128	h3_1	ANSWER: 0	kept	128
+ANS	ngram@128	h3_1	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_1	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_1	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_2	ANSWER: I don't have enough information to answer this question. The provided context contains no data about companies, countries, or individuals named Mira Sollen. There is no basis to determine a country	kept	128
+ANS	random@128	h3_2	ANSWER: United States	kept	128
+ANS	ngram@128	h3_2	ANSWER: The provided text does not contain enough information to determine the country. It only mentions that Mira Sollen works at Varnex Group, whose office is in the old district of Kelbr	kept	128
+ANS	engramer@128	h3_2	ANSWER: I cannot determine the country from the information provided. The text states that Mira Sollen works for Varnex Group and that her office is in the old district of Kelbrin,	kept	128
+ANS	oracle@128	h3_2	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_3	ANSWER: <value>	kept	128
+ANS	random@128	h3_3	ANSWER: The provided information does not specify a country. Mira Sollen's employer is Varnex Group, but no country of headquarters is mentioned in the text.	kept	128
+ANS	ngram@128	h3_3	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_3	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_3	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_4	ANSWER: None	kept	128
+ANS	random@128	h3_4	ANSWER: Kel Var Nom	kept	128
+ANS	ngram@128	h3_4	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_4	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_4	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_5	ANSWER: <value>	kept	128
+ANS	random@128	h3_5	ANSWER: Kelbrin	kept	128
+ANS	ngram@128	h3_5	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_5	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_5	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_6	ANSWER: The company Mira Sollen works for is in the same country as the company TostosSel Labs, which runs the company Tarsel-128.	kept	128
+ANS	random@128	h3_6	ANSWER: Ostra	kept	128
+ANS	ngram@128	h3_6	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h3_6	ANSWER: Kelbrin	kept	128
+ANS	oracle@128	h3_6	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_7	ANSWER: <value>	kept	128
+ANS	random@128	h3_7	ANSWER: 10.10.10.10	kept	128
+ANS	ngram@128	h3_7	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_7	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_7	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_8	ANSWER: 7856	kept	128
+ANS	random@128	h3_8	ANSWER: 3147	kept	128
+ANS	ngram@128	h3_8	ANSWER: The provided text does not specify a nation; it only states that Varnex Group's headquarters is in Kelbrin.	kept	128
+ANS	engramer@128	h3_8	ANSWER: The provided text does not specify a nation; it only states that Varnex Group's headquarters is in Kelbrin.	kept	128
+ANS	oracle@128	h3_8	ANSWER: Ostra	kept	33
+ANS	recency@128	h3_9	ANSWER: TostosSel Labs	kept	128
+ANS	random@128	h3_9	ANSWER: DexbroTar Labs	kept	128
+ANS	ngram@128	h3_9	ANSWER: Ostra	kept	128
+ANS	engramer@128	h3_9	ANSWER: Ostra	kept	128
+ANS	oracle@128	h3_9	ANSWER: Ostra	kept	33
+ANS	recency@128	h4_0	ANSWER: Kelvix	kept	128
+ANS	random@128	h4_0	ANSWER: I cannot determine this — the provided text contains no information about Mira Sollen, her employer, or any capital city.	kept	128
+ANS	ngram@128	h4_0	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_0	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_0	ANSWER: Velde	kept	42
+ANS	recency@128	h4_1	ANSWER: <value>	kept	128
+ANS	random@128	h4_1	ANSWER: I cannot determine this from the information provided.	kept	128
+ANS	ngram@128	h4_1	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_1	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_1	ANSWER: Velde	kept	42
+ANS	recency@128	h4_2	ANSWER: Valeria	kept	128
+ANS	random@128	h4_2	ANSWER: Kelbrin	kept	128
+ANS	ngram@128	h4_2	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_2	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_2	ANSWER: Velde	kept	42
+ANS	recency@128	h4_3	ANSWER: The provided context contains no information about the capital of any nation.	kept	128
+ANS	random@128	h4_3	ANSWER: The question cannot be answered — no information about Mira Sollen's employer's headquarters location or any associated capital city is provided in the given text.	kept	128
+ANS	ngram@128	h4_3	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_3	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_3	ANSWER: Velde	kept	42
+ANS	recency@128	h4_4	ANSWER: London	kept	128
+ANS	random@128	h4_4	ANSWER: None	kept	128
+ANS	ngram@128	h4_4	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_4	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_4	ANSWER: Velde	kept	42
+ANS	recency@128	h4_5	ANSWER: 7856	kept	128
+ANS	random@128	h4_5	ANSWER: 5713	kept	128
+ANS	ngram@128	h4_5	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_5	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_5	ANSWER: Velde	kept	42
+ANS	recency@128	h4_6	ANSWER: Vorellia	kept	128
+ANS	random@128	h4_6	ANSWER: Paris	kept	128
+ANS	ngram@128	h4_6	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_6	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_6	ANSWER: Velde	kept	42
+ANS	recency@128	h4_7	ANSWER: London	kept	128
+ANS	random@128	h4_7	ANSWER: Paris	kept	128
+ANS	ngram@128	h4_7	ANSWER: Kelbrin	kept	128
+ANS	engramer@128	h4_7	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_7	ANSWER: Velde	kept	42
+ANS	recency@128	h4_8	ANSWER: 100000000000000000000000000000000000	kept	128
+ANS	random@128	h4_8	ANSWER: Velde	kept	128
+ANS	ngram@128	h4_8	ANSWER: Velde	kept	128
+ANS	engramer@128	h4_8	ANSWER: Velde	kept	128
+ANS	oracle@128	h4_8	ANSWER: Velde	kept	42
+ANS	recency@128	h4_9	ANSWER: Vellara City	kept	128
+ANS	random@128	h4_9	ANSWER: The seat of government cannot be determined — the provided information does not identify Mira Sollen's employer, the location of its headquarters, or the country involved.	kept	128
+ANS	ngram@128	h4_9	ANSWER: Ostra	kept	128
+ANS	engramer@128	h4_9	ANSWER: Ostra	kept	128
+ANS	oracle@128	h4_9	ANSWER: Velde	kept	42
+ANS	recency@256	h1_0	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_0	ANSWER: I'm sorry, but there is no information about Mira Sollen in the provided data.	kept	256
+ANS	ngram@256	h1_0	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_0	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_0	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_1	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_1	ANSWER: I don't have enough information to answer this. The provided context contains details about projects (e.g., Remsel-782, Lorsel-359, Tosnim	kept	256
+ANS	ngram@256	h1_1	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_1	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_1	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_2	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_2	ANSWER: Sellor-207	kept	256
+ANS	ngram@256	h1_2	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_2	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_2	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_3	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_3	ANSWER: Varnex Group	kept	256
+ANS	ngram@256	h1_3	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_3	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_3	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_4	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_4	ANSWER: The information about Mira Sollen is not provided in the given data.	kept	256
+ANS	ngram@256	h1_4	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_4	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_4	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_5	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_5	ANSWER: RempaMu Labs	kept	256
+ANS	ngram@256	h1_5	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_5	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_5	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_6	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_6	ANSWER: 0	kept	256
+ANS	ngram@256	h1_6	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_6	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_6	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_7	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_7	ANSWER: 0	kept	256
+ANS	ngram@256	h1_7	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_7	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_7	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_8	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_8	ANSWER: ZunbroTos Labs	kept	256
+ANS	ngram@256	h1_8	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_8	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_8	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h1_9	ANSWER: Varnex Group	kept	256
+ANS	random@256	h1_9	ANSWER: The provided text does not contain any information about Mira Sollen or the business they work at.	kept	256
+ANS	ngram@256	h1_9	ANSWER: Varnex Group	kept	256
+ANS	engramer@256	h1_9	ANSWER: Varnex Group	kept	256
+ANS	oracle@256	h1_9	ANSWER: Varnex Group	kept	11
+ANS	recency@256	h2_0	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_0	ANSWER: I don't know	kept	256
+ANS	ngram@256	h2_0	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_0	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_0	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_1	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_1	I'm not able to answer this question. The information provided contains many details about projects, TCP ports, leaders, and companies, but there is no mention of anyone named **Mira Sollen**,	kept	256
+ANS	ngram@256	h2_1	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_1	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_1	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_2	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_2	ANSWER: The provided data contains no information about a company that employs Mira Sollen, so its location cannot be determined.	kept	256
+ANS	ngram@256	h2_2	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_2	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_2	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_3	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_3	ANSWER: Kel Maris	kept	256
+ANS	ngram@256	h2_3	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_3	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_3	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_4	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_4	ANSWER: Sollenborough	kept	256
+ANS	ngram@256	h2_4	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_4	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_4	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_5	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_5	ANSWER: Velareis	kept	256
+ANS	ngram@256	h2_5	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_5	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_5	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_6	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_6	ANSWER: 0	kept	256
+ANS	ngram@256	h2_6	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_6	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_6	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_7	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_7	ANSWER: Lorsel-359	kept	256
+ANS	ngram@256	h2_7	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_7	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_7	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_8	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_8	ANSWER: <value>	kept	256
+ANS	ngram@256	h2_8	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_8	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_8	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h2_9	ANSWER: Kelbrin	kept	256
+ANS	random@256	h2_9	ANSWER: <value>	kept	256
+ANS	ngram@256	h2_9	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h2_9	ANSWER: Kelbrin	kept	256
+ANS	oracle@256	h2_9	ANSWER: Kelbrin	kept	22
+ANS	recency@256	h3_0	ANSWER: Kelbrin	kept	256
+ANS	random@256	h3_0	ANSWER: 0	kept	256
+ANS	ngram@256	h3_0	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_0	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_0	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_1	ANSWER: Kelbrin	kept	256
+ANS	random@256	h3_1	ANSWER: <value>	kept	256
+ANS	ngram@256	h3_1	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_1	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_1	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_2	ANSWER: Varnex Group	kept	256
+ANS	random@256	h3_2	ANSWER: Velaria	kept	256
+ANS	ngram@256	h3_2	ANSWER: None	kept	256
+ANS	engramer@256	h3_2	ANSWER: I cannot determine this from the information provided. The text states that Mira Sollen works for Varnex Group and that the office she manages is in the old district of Kelbrin	kept	256
+ANS	oracle@256	h3_2	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_3	ANSWER: Varnex Group	kept	256
+ANS	random@256	h3_3	ANSWER: I don't have enough information to answer this. The provided text contains no details about Mira Sollen, her employer, or any country associated with them. If you can share the relevant	kept	256
+ANS	ngram@256	h3_3	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_3	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_3	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_4	ANSWER: Kelbrin	kept	256
+ANS	random@256	h3_4	ANSWER: Ostrinia	kept	256
+ANS	ngram@256	h3_4	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_4	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_4	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_5	ANSWER: Kelbrin	kept	256
+ANS	random@256	h3_5	ANSWER: <value>	kept	256
+ANS	ngram@256	h3_5	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_5	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_5	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_6	ANSWER: The provided text does not contain information about any country. It only mentions Varnex Group, the city of Kelbrin, and numerous project companies — but no country is ever named	kept	256
+ANS	random@256	h3_6	ANSWER: I don't have sufficient information to determine the country. The provided text does not contain any details about the country where "Mira Sollen" is located.	kept	256
+ANS	ngram@256	h3_6	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h3_6	I need to determine the country where Varnex Group is located.  From the text, I know: - Mira Sollen works for Varnex Group. - The Varnex	kept	256
+ANS	oracle@256	h3_6	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_7	ANSWER: Varnex Group	kept	256
+ANS	random@256	h3_7	I don't have enough information to answer this. The provided text contains only project names, TCP ports, company names, budget figures, and review quarters — it includes no data about employees (such as	kept	256
+ANS	ngram@256	h3_7	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_7	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_7	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_8	ANSWER: Kelbrin	kept	256
+ANS	random@256	h3_8	ANSWER: 359	kept	256
+ANS	ngram@256	h3_8	The provided information states that Mira Sollen works for Varnex Group, whose headquarters is in Kelbrin (the old district of Kelbrin). However, no country or nation is mentioned anywhere	kept	256
+ANS	engramer@256	h3_8	The provided information states that Mira Sollen works for Varnex Group, whose headquarters is in Kelbrin (the old district of Kelbrin). However, no country or nation is mentioned anywhere	kept	256
+ANS	oracle@256	h3_8	ANSWER: Ostra	kept	33
+ANS	recency@256	h3_9	ANSWER: Kelbrin	kept	256
+ANS	random@256	h3_9	ANSWER: The provided context contains no information about Mira Sollen or her employer — it only lists project details (companies, budgets, labs) and a few unrelated names (Mira Sollen is	kept	256
+ANS	ngram@256	h3_9	ANSWER: Ostra	kept	256
+ANS	engramer@256	h3_9	ANSWER: Ostra	kept	256
+ANS	oracle@256	h3_9	ANSWER: Ostra	kept	33
+ANS	recency@256	h4_0	ANSWER: None	kept	256
+ANS	random@256	h4_0	ANSWER: Kelbrin	kept	256
+ANS	ngram@256	h4_0	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_0	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_0	ANSWER: Velde	kept	42
+ANS	recency@256	h4_1	ANSWER: Kelbrin	kept	256
+ANS	random@256	h4_1	ANSWER: I cannot determine this — the provided information contains no data about Mira Sollen, her employer, or any associated country or capital city.	kept	256
+ANS	ngram@256	h4_1	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_1	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_1	ANSWER: Velde	kept	42
+ANS	recency@256	h4_2	ANSWER: I cannot determine the capital from the information provided. The text states that Varnex Group is headquartered in Kelbrin, but it does not specify what country Kelbrin is in	kept	256
+ANS	random@256	h4_2	ANSWER: Kelvick	kept	256
+ANS	ngram@256	h4_2	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_2	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_2	ANSWER: Velde	kept	42
+ANS	recency@256	h4_3	ANSWER: Kelbrin	kept	256
+ANS	random@256	h4_3	ANSWER: Vorensburg	kept	256
+ANS	ngram@256	h4_3	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_3	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_3	ANSWER: Velde	kept	42
+ANS	recency@256	h4_4	ANSWER: Kelbrin	kept	256
+ANS	random@256	h4_4	ANSWER: London	kept	256
+ANS	ngram@256	h4_4	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_4	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_4	ANSWER: Velde	kept	42
+ANS	recency@256	h4_5	ANSWER: Kelbrin	kept	256
+ANS	random@256	h4_5	ANSWER: The question cannot be answered from the information provided. All the supplied text only describes various fictional employees' employers being "based in a country whose capital is what?" — it never actually specifies	kept	256
+ANS	ngram@256	h4_5	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_5	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_5	ANSWER: Velde	kept	42
+ANS	recency@256	h4_6	ANSWER: I cannot determine this from the information given. The provided text identifies Mira Sollen's employer as Varnex Group and places it in Kelbrin, but it never states what country	kept	256
+ANS	random@256	h4_6	ANSWER: Kel  Wait — I need to reconsider. Let me re-examine the question.  The question asks about "Mira Sollen's employer" and what capital city belongs to the	kept	256
+ANS	ngram@256	h4_6	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_6	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_6	ANSWER: Velde	kept	42
+ANS	recency@256	h4_7	ANSWER: Washington, D.C.	kept	256
+ANS	random@256	h4_7	ANSWER: I cannot determine this — the provided information does not specify where any of these companies are headquartered, so the capital cannot be identified.	kept	256
+ANS	ngram@256	h4_7	ANSWER: Kelbrin	kept	256
+ANS	engramer@256	h4_7	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_7	ANSWER: Velde	kept	42
+ANS	recency@256	h4_8	ANSWER: Helsinki	kept	256
+ANS	random@256	h4_8	ANSWER: Washington, D.C.	kept	256
+ANS	ngram@256	h4_8	ANSWER: Velde	kept	256
+ANS	engramer@256	h4_8	ANSWER: Velde	kept	256
+ANS	oracle@256	h4_8	ANSWER: Velde	kept	42
+ANS	recency@256	h4_9	ANSWER: Kelbrin	kept	256
+ANS	random@256	h4_9	ANSWER: Kelvix	kept	256
+ANS	ngram@256	h4_9	ANSWER: Ostra	kept	256
+ANS	engramer@256	h4_9	ANSWER: Ostra	kept	256
+ANS	oracle@256	h4_9	ANSWER: Velde	kept	42
+PAGES_DONE

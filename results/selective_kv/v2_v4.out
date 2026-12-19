@@ -1,0 +1,247 @@
+PREFILL	T	8484	state_bytes	283757396
+ANS	v4_full	h1_0	ANSWER: Varnex Group
+ANS	v4_full	h1_1	ANSWER: Varnex Group
+ANS	v4_full	h1_2	ANSWER: Varnex Group
+ANS	v4_full	h1_3	ANSWER: Varnex Group
+ANS	v4_full	h1_4	ANSWER: Varnex Group
+ANS	v4_full	h1_5	ANSWER: Varnex Group
+ANS	v4_full	h1_6	ANSWER: Varnex Group
+ANS	v4_full	h1_7	ANSWER: Varnex Group
+ANS	v4_full	h1_8	ANSWER: Varnex Group
+ANS	v4_full	h1_9	ANSWER: Varnex Group
+ANS	v4_full	h2_0	ANSWER: Kelbrin
+ANS	v4_full	h2_1	ANSWER: Kelbrin
+ANS	v4_full	h2_2	ANSWER: Kelbrin
+ANS	v4_full	h2_3	ANSWER: Kelbrin
+ANS	v4_full	h2_4	ANSWER: Kelbrin
+ANS	v4_full	h2_5	ANSWER: Kelbrin
+ANS	v4_full	h2_6	ANSWER: Kelbrin
+ANS	v4_full	h2_7	ANSWER: Kelbrin
+ANS	v4_full	h2_8	ANSWER: Kelbrin
+ANS	v4_full	h2_9	ANSWER: Kelbrin
+ANS	v4_full	h3_0	ANSWER: Ostra
+ANS	v4_full	h3_1	ANSWER: Ostra
+ANS	v4_full	h3_2	ANSWER: Ostra
+ANS	v4_full	h3_3	ANSWER: Ostra
+ANS	v4_full	h3_4	ANSWER: Ostra
+ANS	v4_full	h3_5	ANSWER: Ostra
+ANS	v4_full	h3_6	ANSWER: Ostra
+ANS	v4_full	h3_7	ANSWER: Ostra
+ANS	v4_full	h3_8	ANSWER: Ostra
+ANS	v4_full	h3_9	ANSWER: Ostra
+ANS	v4_full	h4_0	ANSWER: Velde
+ANS	v4_full	h4_1	ANSWER: Velde
+ANS	v4_full	h4_2	ANSWER: Velde
+ANS	v4_full	h4_3	ANSWER: Velde
+ANS	v4_full	h4_4	ANSWER: Velde
+ANS	v4_full	h4_5	ANSWER: Velde
+ANS	v4_full	h4_6	ANSWER: Velde
+ANS	v4_full	h4_7	ANSWER: Velde
+ANS	v4_full	h4_8	ANSWER: Velde
+ANS	v4_full	h4_9	ANSWER: Velde
+CONDITION	v4_full	kept_tokens	8484
+ANS	v4_sink64_recent512	h1_0	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_1	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_2	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_3	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_4	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_5	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_6	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_7	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_8	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h1_9	ANSWER: Varnex Group
+ANS	v4_sink64_recent512	h2_0	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_1	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_2	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_3	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_4	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_5	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_6	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_7	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_8	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h2_9	ANSWER: Kelbrin
+ANS	v4_sink64_recent512	h3_0	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_1	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_2	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_3	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_4	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_5	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_6	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_7	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_8	ANSWER: Ostra
+ANS	v4_sink64_recent512	h3_9	ANSWER: Ostra
+ANS	v4_sink64_recent512	h4_0	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_1	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_2	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_3	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_4	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_5	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_6	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_7	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_8	ANSWER: Velde
+ANS	v4_sink64_recent512	h4_9	ANSWER: Velde
+CONDITION	v4_sink64_recent512	kept_tokens	576
+ANS	v4_sink128_recent512	h1_0	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_1	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_2	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_3	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_4	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_5	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_6	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_7	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_8	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h1_9	ANSWER: Varnex Group
+ANS	v4_sink128_recent512	h2_0	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_1	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_2	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_3	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_4	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_5	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_6	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_7	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_8	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h2_9	ANSWER: Kelbrin
+ANS	v4_sink128_recent512	h3_0	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_1	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_2	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_3	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_4	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_5	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_6	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_7	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_8	ANSWER: Ostra
+ANS	v4_sink128_recent512	h3_9	ANSWER: Ostra
+ANS	v4_sink128_recent512	h4_0	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_1	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_2	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_3	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_4	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_5	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_6	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_7	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_8	ANSWER: Velde
+ANS	v4_sink128_recent512	h4_9	ANSWER: Velde
+CONDITION	v4_sink128_recent512	kept_tokens	640
+ANS	v4_facts_only	h1_0	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_1	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_2	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_3	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_4	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_5	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_6	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_7	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_8	ANSWER: Varnex Group
+ANS	v4_facts_only	h1_9	ANSWER: Varnex Group
+ANS	v4_facts_only	h2_0	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_1	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_2	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_3	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_4	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_5	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_6	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_7	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_8	ANSWER: Kelbrin
+ANS	v4_facts_only	h2_9	ANSWER: Kelbrin
+ANS	v4_facts_only	h3_0	ANSWER: Ostra
+ANS	v4_facts_only	h3_1	ANSWER: Ostra
+ANS	v4_facts_only	h3_2	ANSWER: Ostra
+ANS	v4_facts_only	h3_3	ANSWER: Ostra
+ANS	v4_facts_only	h3_4	ANSWER: Ostra
+ANS	v4_facts_only	h3_5	ANSWER: Ostra
+ANS	v4_facts_only	h3_6	ANSWER: Ostra
+ANS	v4_facts_only	h3_7	ANSWER: Ostra
+ANS	v4_facts_only	h3_8	ANSWER: Ostra
+ANS	v4_facts_only	h3_9	ANSWER: Ostra
+ANS	v4_facts_only	h4_0	ANSWER: Velde
+ANS	v4_facts_only	h4_1	ANSWER: Velde
+ANS	v4_facts_only	h4_2	ANSWER: Velde
+ANS	v4_facts_only	h4_3	ANSWER: Velde
+ANS	v4_facts_only	h4_4	ANSWER: Velde
+ANS	v4_facts_only	h4_5	ANSWER: Velde
+ANS	v4_facts_only	h4_6	ANSWER: Velde
+ANS	v4_facts_only	h4_7	ANSWER: Velde
+ANS	v4_facts_only	h4_8	ANSWER: Velde
+ANS	v4_facts_only	h4_9	ANSWER: Velde
+CONDITION	v4_facts_only	kept_tokens	100
+ANS	v4_recent4096	h1_0	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_1	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_2	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_3	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_4	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_5	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_6	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_7	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_8	ANSWER: Varnex Group
+ANS	v4_recent4096	h1_9	ANSWER: Varnex Group
+ANS	v4_recent4096	h2_0	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_1	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_2	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_3	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_4	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_5	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_6	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_7	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_8	ANSWER: Kelbrin
+ANS	v4_recent4096	h2_9	ANSWER: Kelbrin
+ANS	v4_recent4096	h3_0	ANSWER: Ostrava
+ANS	v4_recent4096	h3_1	ANSWER: Ostrava
+ANS	v4_recent4096	h3_2	ANSWER: Ostrich
+ANS	v4_recent4096	h3_3	ANSWER: Orenburg
+ANS	v4_recent4096	h3_4	ANSWER: Ostrich
+ANS	v4_recent4096	h3_5	ANSWER: Ostrava
+ANS	v4_recent4096	h3_6	ANSWER: I cannot determine the country from the information provided. The text only mentions that Mira Sollen works for Varnex Group, which is headquartered in Kelbrin, but no country is
+ANS	v4_recent4096	h3_7	ANSWER: Ostrich
+ANS	v4_recent4096	h3_8	ANSWER: Ostrava
+ANS	v4_recent4096	h3_9	ANSWER: Ostrava
+ANS	v4_recent4096	h4_0	ANSWER: Helsinki
+ANS	v4_recent4096	h4_1	ANSWER: Velgrin
+ANS	v4_recent4096	h4_2	ANSWER: I cannot determine this from the information provided. The text states that Varnex Group is headquartered in Kelbrin, in the country of Ostronia, but it never specifies what
+ANS	v4_recent4096	h4_3	ANSWER: Kelbrin
+ANS	v4_recent4096	h4_4	ANSWER: Vellore
+ANS	v4_recent4096	h4_5	ANSWER: Kelbrin
+ANS	v4_recent4096	h4_6	ANSWER: Kelbrin
+ANS	v4_recent4096	h4_7	ANSWER: Kelbrin
+ANS	v4_recent4096	h4_8	ANSWER: Kelbrin
+ANS	v4_recent4096	h4_9	ANSWER: Velvetta
+CONDITION	v4_recent4096	kept_tokens	4096
+ANS	v4_recurrent_only	h1_0	ANSWER: The company Mira Sollen works for is not mentioned in any of the provided texts — none of them contain information about her or her employer.
+ANS	v4_recurrent_only	h1_1	ANSWER: Sollen
+ANS	v4_recurrent_only	h1_2	ANSWER: Mira Sollen is employed by the same organization that employs each of the other people named above (the project's other personnel). No specific organization name is provided in the information given.
+ANS	v4_recurrent_only	h1_3	ANSWER: Mira Sollen works at the same company.
+ANS	v4_recurrent_only	h1_4	ANSWER: Sollen Works
+ANS	v4_recurrent_only	h1_5	ANSWER: Sollen
+ANS	v4_recurrent_only	h1_6	ANSWER: Sollen
+ANS	v4_recurrent_only	h1_7	ANSWER: Sollen
+ANS	v4_recurrent_only	h1_8	ANSWER: Sollen
+ANS	v4_recurrent_only	h1_9	ANSWER: Mira Sollen works at Sollen.
+ANS	v4_recurrent_only	h2_0	ANSWER: Sollen
+ANS	v4_recurrent_only	h2_1	ANSWER: Sollen's employer is not identified in the provided text. The passage contains only names (Mira Sollen, Sollen's employer) with no information about any city or headquarters location
+ANS	v4_recurrent_only	h2_2	ANSWER: Sollen
+ANS	v4_recurrent_only	h2_3	ANSWER: Mira Sollen's employer is Sollen, and the city that hosts the headquarters of Sollen is not specified in the given information.
+ANS	v4_recurrent_only	h2_4	ANSWER: Mira Sollen works for the firm Sollen.
+ANS	v4_recurrent_only	h2_5	ANSWER: I don't have enough information to answer this. The question asks about a specific city related to "Mira Sollen's employer," but no context, text, or data was provided
+ANS	v4_recurrent_only	h2_6	ANSWER: Sollen
+ANS	v4_recurrent_only	h2_7	ANSWER: Sollen
+ANS	v4_recurrent_only	h2_8	ANSWER: The company Mira Sollen
+ANS	v4_recurrent_only	h2_9	ANSWER: The question cannot be answered — no information about Mira Sollen or the location of her employer's headquarters was provided in the context.
+ANS	v4_recurrent_only	h3_0	ANSWER: The provided text does not contain any information about Mira Sollen or her employer's headquarters.
+ANS	v4_recurrent_only	h3_1	ANSWER: Vellen
+ANS	v4_recurrent_only	h3_2	ANSWER: United States
+ANS	v4_recurrent_only	h3_3	ANSWER: Sollen
+ANS	v4_recurrent_only	h3_4	ANSWER: Sollen
+ANS	v4_recurrent_only	h3_5	ANSWER: Mira Sollen's employer has its headquarters in the same country as Mira Sollen.
+ANS	v4_recurrent_only	h3_6	ANSWER: The company Mira Sollen works for is in which country?
+ANS	v4_recurrent_only	h3_7	ANSWER: country
+ANS	v4_recurrent_only	h3_8	ANSWER: Kel Dor
+ANS	v4_recurrent_only	h3_9	ANSWER: The provided context does not contain any information about Mira Sollen or her employer.
+ANS	v4_recurrent_only	h4_0	ANSWER: I cannot determine this from the information provided. The question asks about Mira Sollen's employer and its headquarters, but no details about Mira Sollen or their employer were given in our conversation
+ANS	v4_recurrent_only	h4_1	ANSWER: Paris
+ANS	v4_recurrent_only	h4_2	ANSWER: The capital is not specified in the provided text.
+ANS	v4_recurrent_only	h4_3	ANSWER: Kelvira
+ANS	v4_recurrent_only	h4_4	ANSWER: Washington, D.C.
+ANS	v4_recurrent_only	h4_5	ANSWER: London
+ANS	v4_recurrent_only	h4_6	ANSWER: Paris
+ANS	v4_recurrent_only	h4_7	ANSWER: Washington, D.C.
+ANS	v4_recurrent_only	h4_8	ANSWER: Helsinki
+ANS	v4_recurrent_only	h4_9	ANSWER: Mira Sollen's employer's headquarters is located in a country whose seat of government cannot be determined from the information provided.
+CONDITION	v4_recurrent_only	kept_tokens	0
