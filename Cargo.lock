@@ -23,6 +23,10 @@ name = "engrammer-gguf"
 version = "0.1.0"
 
 [[package]]
+name = "engrammer-ops"
+version = "0.1.0"
+
+[[package]]
 name = "engrammer-quantization"
 version = "0.1.0"
 dependencies = [
