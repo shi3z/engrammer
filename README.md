@@ -158,3 +158,33 @@ retrieved by prompt/entity keys comes from **Engramer** by Summer110622 (https:/
 whose `EngramAdapter`, `PromptIndex` and `ConfidenceGate` are the reference design. Our residual construction (teacher
 minus short-context student, hidden-state capture and injection through llama.cpp) is separate code and was not
 taken from Engramer's package.
+
+---
+
+## Update: unknown multi-hop questions from a question-independent hidden-state memory (negative result)
+
+Setup: an 8,146-token document with fictional names. The four facts (Mira Sollen works for Varnex Group; Varnex Group
+is headquartered in Kelbrin; Kelbrin is in the country of Ostra; the capital of Ostra is Velde) are at the start, outside
+the 512-token student window. Later passages mention Mira, Varnex and Kelbrin. The memory is built from the document alone
+(hidden-state residual, teacher minus 512-token student, layers 10/20/30/39). Questions are 1- to 4-hop with 10 unseen
+phrasings per hop; gold answers are used only for scoring. Details: `results/multihop/RESULTS_multihop.md`.
+
+![Multi-hop results](figures/fig_v4_multihop.png)
+
+| Condition | 1-hop | 2-hop | 3-hop | 4-hop |
+|---|---|---|---|---|
+| Teacher 8K | 1.0 | 1.0 | 1.0 | 1.0 |
+| Keyword RAG | 1.0 | 1.0 | 1.0 | 0.9 |
+| Student 512 (no memory) | 0.0 | 0.0 | 0.0 | 0.0 |
+| Question-independent hidden residual (all variants tested) | 0.0 | 0.0 | 0.0 | 0.0 |
+
+Failure analysis: injection at the later mention positions changes the text (57 to 100% of answers at alpha 0.5 to 2 with
+8 positions summed), but the changed answers are garbled or generic, and a non-entity control produces the same disruption.
+Single positions at small alpha change nothing. The residual encodes the document's continuation at that position, not the
+fact chain, so summed residuals do not compose a multi-hop answer.
+
+The Oracle (same-question teacher residual at the final layer) answers all four sample questions correctly, which confirms
+that the injection path works; it is a ceiling, not compression.
+
+Not yet done: external K/V memory, quantization, low-rank compression, Engramer-style address prediction, the temporal
+update test, automatic retrieval, 200+ questions per condition, and multiple seeds.

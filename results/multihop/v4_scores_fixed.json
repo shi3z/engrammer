@@ -1,0 +1,222 @@
+{
+ "inj_L10_a1_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.975
+ },
+ "inj_L20_a1_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.725
+ },
+ "inj_L30_a1_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 1.0
+ },
+ "inj_L39_a0.5_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.575
+ },
+ "inj_L39_a1_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 1.0
+ },
+ "inj_L39_a1_allsteps": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 1.0
+ },
+ "inj_L39_a1_mira_only": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.675
+ },
+ "inj_L39_a2_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 1.0
+ },
+ "inj_control_nonentity": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 1.0
+ },
+ "inj_multilayer_a1_all": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 1.0
+ },
+ "norm_L39_single6492_a0.1": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "norm_L39_single6492_a0.25": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "norm_L39_single6492_a0.5": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "norm_L39_single6492_a1.0": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "raw_L20_single6492_a0.5": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "raw_L30_single6492_a0.1": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "raw_L30_single6492_a0.25": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "raw_L39_single6492_a0.1": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "raw_L39_single6492_a0.25": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "raw_L39_single6492_a0.5": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "student": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0
+  },
+  "changed_vs_student": 0.0
+ },
+ "teacher": {
+  "n": 40,
+  "acc_by_hop": {
+   "1": 1.0,
+   "2": 1.0,
+   "3": 1.0,
+   "4": 1.0
+  },
+  "changed_vs_student": 1.0
+ }
+}

@@ -320,10 +320,96 @@ static int run_oracle(int argc, char** argv) {
     return 0;
 }
 
+// ---- batch: many questions and conditions in one process (prefix states saved once) ------------------------
+// batch model prefix_teacher.txt prefix_student.txt jobs.tsv memory_prefix max_new layers(csv)
+// jobs.tsv lines: qid <TAB> cond <TAB> suffix_text (\n escaped) <TAB> spec
+//   cond = teacher | student | inj ; spec = "j:L:p:alpha,..." (step j, layer L, memory position p, strength alpha)
+// Memory deltas come from <memory_prefix>.<L>.f16 (question-independent, built from the document alone).
+static int run_batch(int argc, char** argv) {
+    const char* mpath = argv[2];
+    std::string tp = slurp(argv[3]), sp = slurp(argv[4]), jobs = slurp(argv[5]);
+    std::string mprefix = argv[6];
+    const int N = atoi(argv[7]);
+    std::vector<int> layers; { std::stringstream ss(argv[8]); std::string t; while (std::getline(ss, t, ',')) layers.push_back(atoi(t.c_str())); }
+    g_want_layers = {};   // no capture needed in batch mode
+    llama_model* model = load_model(mpath);
+    if (!model) return 1;
+    llama_context* ctx = make_ctx(model, true);
+    const llama_vocab* vocab = llama_model_get_vocab(model);
+    const int E = llama_model_n_embd(model), NL = llama_model_n_layer(model);
+    llama_memory_t mem = llama_get_memory(ctx);
+    auto T0 = tokz(vocab, tp), S0 = tokz(vocab, sp);
+    const llama_token eos = llama_vocab_eot(vocab) >= 0 ? llama_vocab_eot(vocab) : llama_vocab_eos(vocab);
+    const int LT = (int) T0.size(), LS = (int) S0.size();
+    // memory deltas per layer
+    std::map<int, std::vector<float>> mem_d;
+    for (int L : layers) {
+        std::string s = slurp((mprefix + "." + std::to_string(L) + ".f16").c_str());
+        std::vector<uint16_t> h(s.size() / 2); memcpy(h.data(), s.data(), s.size());
+        std::vector<float> f(h.size()); for (size_t i = 0; i < h.size(); ++i) f[i] = ggml_fp16_to_fp32(h[i]);
+        mem_d[L] = f;
+    }
+    llama_memory_clear(mem, true);
+    decode_tokens(ctx, 0, T0, 0, false);
+    size_t sz0 = llama_state_seq_get_size(ctx, 0); std::vector<uint8_t> st0(sz0); llama_state_seq_get_data(ctx, st0.data(), sz0, 0);
+    llama_memory_clear(mem, true);
+    decode_tokens(ctx, 1, S0, 0, false);
+    size_t sz1 = llama_state_seq_get_size(ctx, 1); std::vector<uint8_t> st1(sz1); llama_state_seq_get_data(ctx, st1.data(), sz1, 1);
+    auto restore = [&](int which) {
+        llama_memory_clear(mem, true);
+        if (which == 0) llama_state_seq_set_data(ctx, st0.data(), sz0, 0);
+        else llama_state_seq_set_data(ctx, st1.data(), sz1, 1);
+    };
+    std::stringstream all(jobs); std::string line;
+    while (std::getline(all, line)) {
+        if (line.empty()) continue;
+        std::vector<std::string> f; { std::stringstream ls(line); std::string x; while (std::getline(ls, x, '\t')) f.push_back(x); }
+        if (f.size() < 3) continue;
+        std::string qid = f[0], cond = f[1], suf = f[2]; std::string spec = f.size() > 3 ? f[3] : "";
+        for (size_t k = 0; k + 1 < suf.size(); ++k) if (suf[k] == '\\' && suf[k + 1] == 'n') { suf.replace(k, 2, "\n"); }
+        auto SF = tokz(vocab, suf);
+        const int ns = (int) SF.size();
+        // injection: deltas[j][L] = sum of alpha * D_L[p]
+        std::map<int, std::map<int, std::vector<float>>> deltas;
+        if (cond.compare(0, 3, "inj") == 0 && spec != "-") {
+            std::stringstream ss(spec); std::string item;
+            while (std::getline(ss, item, ',')) {
+                int j, L, pp; float a;
+                if (sscanf(item.c_str(), "%d:%d:%d:%f", &j, &L, &pp, &a) != 4) continue;
+                auto& v = deltas[j][L]; if (v.empty()) v.assign(E, 0.0f);
+                for (int e = 0; e < E; ++e) v[e] += a * mem_d[L][(size_t) pp * E + e];
+            }
+        }
+        int base = (cond == "teacher") ? 0 : 1;
+        restore(base);
+        const int L0 = (cond == "teacher") ? LT : LS;
+        decode_tokens(ctx, base, SF, L0, false);
+        std::vector<llama_token> out; int lastpos = L0 + ns - 1; llama_token last = SF.back();
+        for (int j = 0; j < N; ++j) {
+            auto it = deltas.find(j);
+            if (it != deltas.end()) set_cvec(ctx, it->second, E, NL); else llama_set_adapter_cvec(ctx, nullptr, 0, E, 0, 0);
+            decode_tokens(ctx, base, std::vector<llama_token>{last}, lastpos + 1, true);
+            lastpos += 1;
+            const float* lg = llama_get_logits_ith(ctx, 0);
+            int best = 0; int nv = llama_vocab_n_tokens(vocab); for (int v = 1; v < nv; ++v) if (lg[v] > lg[best]) best = v;
+            if (best == eos) break;
+            out.push_back(best); last = best;
+        }
+        llama_set_adapter_cvec(ctx, nullptr, 0, E, 0, 0);
+        std::string text = detok(vocab, out);
+        for (auto& c : text) if (c == '\n' || c == '\t') c = ' ';
+        printf("%s\t%s\t%s\n", qid.c_str(), cond.c_str(), text.c_str());
+        fflush(stdout);
+    }
+    llama_free(ctx); llama_model_free(model);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc >= 2 && strcmp(argv[1], "resid") == 0 && argc >= 8) return run_resid(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "gen") == 0 && argc >= 7) return run_gen(argc, argv);
     if (argc >= 2 && strcmp(argv[1], "oracle") == 0 && argc >= 9) return run_oracle(argc, argv);
+    if (argc >= 2 && strcmp(argv[1], "batch") == 0 && argc >= 9) return run_batch(argc, argv);
     fprintf(stderr, "usage:\n  %s resid model.gguf doc.txt out_prefix WIN BLOCK layers\n  %s gen model.gguf memory_prefix prompt.txt inject.txt max_new\n", argv[0], argv[0]);
     return 1;
 }

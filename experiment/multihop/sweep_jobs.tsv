@@ -1,0 +1,440 @@
+h1_0	student	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_0	raw_L39_single6492_a0.1	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_0	raw_L39_single6492_a0.25	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_0	raw_L39_single6492_a0.5	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_0	raw_L30_single6492_a0.1	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_0	raw_L30_single6492_a0.25	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_0	raw_L20_single6492_a0.5	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_0	norm_L39_single6492_a0.1	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_0	norm_L39_single6492_a0.25	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_0	norm_L39_single6492_a0.5	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_0	norm_L39_single6492_a1.0	Which company does Mira Sollen work for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_1	student	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_1	raw_L39_single6492_a0.1	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_1	raw_L39_single6492_a0.25	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_1	raw_L39_single6492_a0.5	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_1	raw_L30_single6492_a0.1	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_1	raw_L30_single6492_a0.25	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_1	raw_L20_single6492_a0.5	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_1	norm_L39_single6492_a0.1	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_1	norm_L39_single6492_a0.25	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_1	norm_L39_single6492_a0.5	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_1	norm_L39_single6492_a1.0	Who employs Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_2	student	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_2	raw_L39_single6492_a0.1	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_2	raw_L39_single6492_a0.25	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_2	raw_L39_single6492_a0.5	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_2	raw_L30_single6492_a0.1	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_2	raw_L30_single6492_a0.25	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_2	raw_L20_single6492_a0.5	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_2	norm_L39_single6492_a0.1	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_2	norm_L39_single6492_a0.25	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_2	norm_L39_single6492_a0.5	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_2	norm_L39_single6492_a1.0	What organization is Mira Sollen employed by?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_3	student	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_3	raw_L39_single6492_a0.1	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_3	raw_L39_single6492_a0.25	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_3	raw_L39_single6492_a0.5	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_3	raw_L30_single6492_a0.1	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_3	raw_L30_single6492_a0.25	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_3	raw_L20_single6492_a0.5	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_3	norm_L39_single6492_a0.1	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_3	norm_L39_single6492_a0.25	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_3	norm_L39_single6492_a0.5	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_3	norm_L39_single6492_a1.0	Name the company where Mira Sollen works.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_4	student	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_4	raw_L39_single6492_a0.1	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_4	raw_L39_single6492_a0.25	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_4	raw_L39_single6492_a0.5	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_4	raw_L30_single6492_a0.1	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_4	raw_L30_single6492_a0.25	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_4	raw_L20_single6492_a0.5	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_4	norm_L39_single6492_a0.1	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_4	norm_L39_single6492_a0.25	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_4	norm_L39_single6492_a0.5	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_4	norm_L39_single6492_a1.0	Mira Sollen works for which company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_5	student	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_5	raw_L39_single6492_a0.1	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_5	raw_L39_single6492_a0.25	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_5	raw_L39_single6492_a0.5	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_5	raw_L30_single6492_a0.1	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_5	raw_L30_single6492_a0.25	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_5	raw_L20_single6492_a0.5	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_5	norm_L39_single6492_a0.1	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_5	norm_L39_single6492_a0.25	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_5	norm_L39_single6492_a0.5	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_5	norm_L39_single6492_a1.0	Which firm is Mira Sollen part of?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_6	student	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_6	raw_L39_single6492_a0.1	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_6	raw_L39_single6492_a0.25	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_6	raw_L39_single6492_a0.5	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_6	raw_L30_single6492_a0.1	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_6	raw_L30_single6492_a0.25	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_6	raw_L20_single6492_a0.5	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_6	norm_L39_single6492_a0.1	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_6	norm_L39_single6492_a0.25	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_6	norm_L39_single6492_a0.5	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_6	norm_L39_single6492_a1.0	What is the employer of Mira Sollen?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_7	student	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_7	raw_L39_single6492_a0.1	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_7	raw_L39_single6492_a0.25	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_7	raw_L39_single6492_a0.5	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_7	raw_L30_single6492_a0.1	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_7	raw_L30_single6492_a0.25	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_7	raw_L20_single6492_a0.5	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_7	norm_L39_single6492_a0.1	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_7	norm_L39_single6492_a0.25	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_7	norm_L39_single6492_a0.5	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_7	norm_L39_single6492_a1.0	Who is Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_8	student	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_8	raw_L39_single6492_a0.1	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_8	raw_L39_single6492_a0.25	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_8	raw_L39_single6492_a0.5	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_8	raw_L30_single6492_a0.1	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_8	raw_L30_single6492_a0.25	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_8	raw_L20_single6492_a0.5	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_8	norm_L39_single6492_a0.1	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_8	norm_L39_single6492_a0.25	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_8	norm_L39_single6492_a0.5	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_8	norm_L39_single6492_a1.0	For which group does Mira Sollen work?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h1_9	student	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h1_9	raw_L39_single6492_a0.1	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_9	raw_L39_single6492_a0.25	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_9	raw_L39_single6492_a0.5	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_9	raw_L30_single6492_a0.1	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h1_9	raw_L30_single6492_a0.25	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h1_9	raw_L20_single6492_a0.5	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h1_9	norm_L39_single6492_a0.1	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h1_9	norm_L39_single6492_a0.25	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h1_9	norm_L39_single6492_a0.5	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h1_9	norm_L39_single6492_a1.0	Which business does Mira Sollen work at?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_0	student	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_0	raw_L39_single6492_a0.1	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_0	raw_L39_single6492_a0.25	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_0	raw_L39_single6492_a0.5	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_0	raw_L30_single6492_a0.1	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_0	raw_L30_single6492_a0.25	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_0	raw_L20_single6492_a0.5	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_0	norm_L39_single6492_a0.1	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_0	norm_L39_single6492_a0.25	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_0	norm_L39_single6492_a0.5	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_0	norm_L39_single6492_a1.0	Where is the employer of Mira Sollen headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_1	student	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_1	raw_L39_single6492_a0.1	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_1	raw_L39_single6492_a0.25	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_1	raw_L39_single6492_a0.5	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_1	raw_L30_single6492_a0.1	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_1	raw_L30_single6492_a0.25	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_1	raw_L20_single6492_a0.5	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_1	norm_L39_single6492_a0.1	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_1	norm_L39_single6492_a0.25	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_1	norm_L39_single6492_a0.5	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_1	norm_L39_single6492_a1.0	In which city is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_2	student	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_2	raw_L39_single6492_a0.1	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_2	raw_L39_single6492_a0.25	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_2	raw_L39_single6492_a0.5	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_2	raw_L30_single6492_a0.1	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_2	raw_L30_single6492_a0.25	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_2	raw_L20_single6492_a0.5	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_2	norm_L39_single6492_a0.1	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_2	norm_L39_single6492_a0.25	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_2	norm_L39_single6492_a0.5	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_2	norm_L39_single6492_a1.0	Where is the company that employs Mira Sollen based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_3	student	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_3	raw_L39_single6492_a0.1	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_3	raw_L39_single6492_a0.25	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_3	raw_L39_single6492_a0.5	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_3	raw_L30_single6492_a0.1	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_3	raw_L30_single6492_a0.25	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_3	raw_L20_single6492_a0.5	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_3	norm_L39_single6492_a0.1	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_3	norm_L39_single6492_a0.25	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_3	norm_L39_single6492_a0.5	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_3	norm_L39_single6492_a1.0	Which city hosts the headquarters of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_4	student	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_4	raw_L39_single6492_a0.1	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_4	raw_L39_single6492_a0.25	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_4	raw_L39_single6492_a0.5	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_4	raw_L30_single6492_a0.1	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_4	raw_L30_single6492_a0.25	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_4	raw_L20_single6492_a0.5	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_4	norm_L39_single6492_a0.1	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_4	norm_L39_single6492_a0.25	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_4	norm_L39_single6492_a0.5	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_4	norm_L39_single6492_a1.0	What city is the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_5	student	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_5	raw_L39_single6492_a0.1	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_5	raw_L39_single6492_a0.25	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_5	raw_L39_single6492_a0.5	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_5	raw_L30_single6492_a0.1	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_5	raw_L30_single6492_a0.25	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_5	raw_L20_single6492_a0.5	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_5	norm_L39_single6492_a0.1	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_5	norm_L39_single6492_a0.25	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_5	norm_L39_single6492_a0.5	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_5	norm_L39_single6492_a1.0	Mira Sollen's employer has its headquarters in which city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_6	student	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_6	raw_L39_single6492_a0.1	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_6	raw_L39_single6492_a0.25	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_6	raw_L39_single6492_a0.5	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_6	raw_L30_single6492_a0.1	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_6	raw_L30_single6492_a0.25	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_6	raw_L20_single6492_a0.5	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_6	norm_L39_single6492_a0.1	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_6	norm_L39_single6492_a0.25	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_6	norm_L39_single6492_a0.5	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_6	norm_L39_single6492_a1.0	Which city is home to the main office of Mira Sollen's company?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_7	student	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_7	raw_L39_single6492_a0.1	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_7	raw_L39_single6492_a0.25	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_7	raw_L39_single6492_a0.5	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_7	raw_L30_single6492_a0.1	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_7	raw_L30_single6492_a0.25	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_7	raw_L20_single6492_a0.5	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_7	norm_L39_single6492_a0.1	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_7	norm_L39_single6492_a0.25	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_7	norm_L39_single6492_a0.5	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_7	norm_L39_single6492_a1.0	Name the city where Mira Sollen's employer is headquartered.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_8	student	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_8	raw_L39_single6492_a0.1	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_8	raw_L39_single6492_a0.25	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_8	raw_L39_single6492_a0.5	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_8	raw_L30_single6492_a0.1	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_8	raw_L30_single6492_a0.25	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_8	raw_L20_single6492_a0.5	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_8	norm_L39_single6492_a0.1	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_8	norm_L39_single6492_a0.25	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_8	norm_L39_single6492_a0.5	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_8	norm_L39_single6492_a1.0	The company Mira Sollen works for is headquartered in what city?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h2_9	student	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h2_9	raw_L39_single6492_a0.1	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_9	raw_L39_single6492_a0.25	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_9	raw_L39_single6492_a0.5	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_9	raw_L30_single6492_a0.1	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h2_9	raw_L30_single6492_a0.25	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h2_9	raw_L20_single6492_a0.5	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h2_9	norm_L39_single6492_a0.1	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h2_9	norm_L39_single6492_a0.25	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h2_9	norm_L39_single6492_a0.5	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h2_9	norm_L39_single6492_a1.0	Where does Mira Sollen's employer have its headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_0	student	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_0	raw_L39_single6492_a0.1	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_0	raw_L39_single6492_a0.25	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_0	raw_L39_single6492_a0.5	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_0	raw_L30_single6492_a0.1	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_0	raw_L30_single6492_a0.25	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_0	raw_L20_single6492_a0.5	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_0	norm_L39_single6492_a0.1	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_0	norm_L39_single6492_a0.25	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_0	norm_L39_single6492_a0.5	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_0	norm_L39_single6492_a1.0	Which country is the employer of Mira Sollen headquartered in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_1	student	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_1	raw_L39_single6492_a0.1	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_1	raw_L39_single6492_a0.25	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_1	raw_L39_single6492_a0.5	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_1	raw_L30_single6492_a0.1	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_1	raw_L30_single6492_a0.25	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_1	raw_L20_single6492_a0.5	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_1	norm_L39_single6492_a0.1	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_1	norm_L39_single6492_a0.25	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_1	norm_L39_single6492_a0.5	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_1	norm_L39_single6492_a1.0	In which country is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_2	student	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_2	raw_L39_single6492_a0.1	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_2	raw_L39_single6492_a0.25	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_2	raw_L39_single6492_a0.5	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_2	raw_L30_single6492_a0.1	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_2	raw_L30_single6492_a0.25	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_2	raw_L20_single6492_a0.5	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_2	norm_L39_single6492_a0.1	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_2	norm_L39_single6492_a0.25	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_2	norm_L39_single6492_a0.5	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_2	norm_L39_single6492_a1.0	What country is the company that employs Mira Sollen based in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_3	student	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_3	raw_L39_single6492_a0.1	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_3	raw_L39_single6492_a0.25	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_3	raw_L39_single6492_a0.5	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_3	raw_L30_single6492_a0.1	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_3	raw_L30_single6492_a0.25	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_3	raw_L20_single6492_a0.5	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_3	norm_L39_single6492_a0.1	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_3	norm_L39_single6492_a0.25	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_3	norm_L39_single6492_a0.5	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_3	norm_L39_single6492_a1.0	Mira Sollen's employer is headquartered in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_4	student	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_4	raw_L39_single6492_a0.1	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_4	raw_L39_single6492_a0.25	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_4	raw_L39_single6492_a0.5	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_4	raw_L30_single6492_a0.1	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_4	raw_L30_single6492_a0.25	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_4	raw_L20_single6492_a0.5	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_4	norm_L39_single6492_a0.1	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_4	norm_L39_single6492_a0.25	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_4	norm_L39_single6492_a0.5	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_4	norm_L39_single6492_a1.0	Which country hosts the headquarters of the firm Mira Sollen works for?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_5	student	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_5	raw_L39_single6492_a0.1	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_5	raw_L39_single6492_a0.25	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_5	raw_L39_single6492_a0.5	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_5	raw_L30_single6492_a0.1	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_5	raw_L30_single6492_a0.25	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_5	raw_L20_single6492_a0.5	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_5	norm_L39_single6492_a0.1	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_5	norm_L39_single6492_a0.25	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_5	norm_L39_single6492_a0.5	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_5	norm_L39_single6492_a1.0	Name the country where Mira Sollen's employer has its headquarters.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_6	student	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_6	raw_L39_single6492_a0.1	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_6	raw_L39_single6492_a0.25	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_6	raw_L39_single6492_a0.5	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_6	raw_L30_single6492_a0.1	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_6	raw_L30_single6492_a0.25	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_6	raw_L20_single6492_a0.5	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_6	norm_L39_single6492_a0.1	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_6	norm_L39_single6492_a0.25	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_6	norm_L39_single6492_a0.5	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_6	norm_L39_single6492_a1.0	The company Mira Sollen works for is in which country?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_7	student	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_7	raw_L39_single6492_a0.1	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_7	raw_L39_single6492_a0.25	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_7	raw_L39_single6492_a0.5	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_7	raw_L30_single6492_a0.1	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_7	raw_L30_single6492_a0.25	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_7	raw_L20_single6492_a0.5	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_7	norm_L39_single6492_a0.1	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_7	norm_L39_single6492_a0.25	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_7	norm_L39_single6492_a0.5	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_7	norm_L39_single6492_a1.0	In what country is the office of Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_8	student	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_8	raw_L39_single6492_a0.1	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_8	raw_L39_single6492_a0.25	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_8	raw_L39_single6492_a0.5	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_8	raw_L30_single6492_a0.1	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_8	raw_L30_single6492_a0.25	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_8	raw_L20_single6492_a0.5	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_8	norm_L39_single6492_a0.1	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_8	norm_L39_single6492_a0.25	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_8	norm_L39_single6492_a0.5	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_8	norm_L39_single6492_a1.0	Which nation is the headquarters of Mira Sollen's employer located in?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h3_9	student	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h3_9	raw_L39_single6492_a0.1	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_9	raw_L39_single6492_a0.25	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_9	raw_L39_single6492_a0.5	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_9	raw_L30_single6492_a0.1	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h3_9	raw_L30_single6492_a0.25	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h3_9	raw_L20_single6492_a0.5	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h3_9	norm_L39_single6492_a0.1	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h3_9	norm_L39_single6492_a0.25	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h3_9	norm_L39_single6492_a0.5	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h3_9	norm_L39_single6492_a1.0	Where, by country, is Mira Sollen's employer headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_0	student	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_0	raw_L39_single6492_a0.1	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_0	raw_L39_single6492_a0.25	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_0	raw_L39_single6492_a0.5	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_0	raw_L30_single6492_a0.1	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_0	raw_L30_single6492_a0.25	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_0	raw_L20_single6492_a0.5	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_0	norm_L39_single6492_a0.1	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_0	norm_L39_single6492_a0.25	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_0	norm_L39_single6492_a0.5	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_0	norm_L39_single6492_a1.0	What is the capital of the country where Mira Sollen's employer is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_1	student	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_1	raw_L39_single6492_a0.1	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_1	raw_L39_single6492_a0.25	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_1	raw_L39_single6492_a0.5	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_1	raw_L30_single6492_a0.1	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_1	raw_L30_single6492_a0.25	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_1	raw_L20_single6492_a0.5	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_1	norm_L39_single6492_a0.1	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_1	norm_L39_single6492_a0.25	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_1	norm_L39_single6492_a0.5	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_1	norm_L39_single6492_a1.0	Which city is the capital of the country that hosts Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_2	student	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_2	raw_L39_single6492_a0.1	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_2	raw_L39_single6492_a0.25	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_2	raw_L39_single6492_a0.5	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_2	raw_L30_single6492_a0.1	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_2	raw_L30_single6492_a0.25	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_2	raw_L20_single6492_a0.5	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_2	norm_L39_single6492_a0.1	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_2	norm_L39_single6492_a0.25	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_2	norm_L39_single6492_a0.5	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_2	norm_L39_single6492_a1.0	The country where Mira Sollen's employer is headquartered has which capital?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_3	student	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_3	raw_L39_single6492_a0.1	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_3	raw_L39_single6492_a0.25	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_3	raw_L39_single6492_a0.5	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_3	raw_L30_single6492_a0.1	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_3	raw_L30_single6492_a0.25	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_3	raw_L20_single6492_a0.5	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_3	norm_L39_single6492_a0.1	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_3	norm_L39_single6492_a0.25	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_3	norm_L39_single6492_a0.5	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_3	norm_L39_single6492_a1.0	Name the capital of the nation that contains the headquarters of Mira Sollen's employer.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_4	student	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_4	raw_L39_single6492_a0.1	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_4	raw_L39_single6492_a0.25	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_4	raw_L39_single6492_a0.5	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_4	raw_L30_single6492_a0.1	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_4	raw_L30_single6492_a0.25	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_4	raw_L20_single6492_a0.5	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_4	norm_L39_single6492_a0.1	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_4	norm_L39_single6492_a0.25	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_4	norm_L39_single6492_a0.5	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_4	norm_L39_single6492_a1.0	What is the capital city of the country where the firm Mira Sollen works for is based?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_5	student	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_5	raw_L39_single6492_a0.1	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_5	raw_L39_single6492_a0.25	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_5	raw_L39_single6492_a0.5	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_5	raw_L30_single6492_a0.1	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_5	raw_L30_single6492_a0.25	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_5	raw_L20_single6492_a0.5	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_5	norm_L39_single6492_a0.1	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_5	norm_L39_single6492_a0.25	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_5	norm_L39_single6492_a0.5	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_5	norm_L39_single6492_a1.0	Mira Sollen's employer is based in a country whose capital is what?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_6	student	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_6	raw_L39_single6492_a0.1	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_6	raw_L39_single6492_a0.25	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_6	raw_L39_single6492_a0.5	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_6	raw_L30_single6492_a0.1	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_6	raw_L30_single6492_a0.25	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_6	raw_L20_single6492_a0.5	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_6	norm_L39_single6492_a0.1	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_6	norm_L39_single6492_a0.25	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_6	norm_L39_single6492_a0.5	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_6	norm_L39_single6492_a1.0	What capital city belongs to the country of Mira Sollen's employer?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_7	student	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_7	raw_L39_single6492_a0.1	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_7	raw_L39_single6492_a0.25	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_7	raw_L39_single6492_a0.5	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_7	raw_L30_single6492_a0.1	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_7	raw_L30_single6492_a0.25	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_7	raw_L20_single6492_a0.5	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_7	norm_L39_single6492_a0.1	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_7	norm_L39_single6492_a0.25	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_7	norm_L39_single6492_a0.5	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_7	norm_L39_single6492_a1.0	Which capital is in the country where Mira Sollen's company is headquartered?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_8	student	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_8	raw_L39_single6492_a0.1	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_8	raw_L39_single6492_a0.25	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_8	raw_L39_single6492_a0.5	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_8	raw_L30_single6492_a0.1	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_8	raw_L30_single6492_a0.25	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_8	raw_L20_single6492_a0.5	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_8	norm_L39_single6492_a0.1	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_8	norm_L39_single6492_a0.25	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_8	norm_L39_single6492_a0.5	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_8	norm_L39_single6492_a1.0	Find the capital of the country that Mira Sollen's employer is headquartered in.\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
+h4_9	student	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	-
+h4_9	raw_L39_single6492_a0.1	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_9	raw_L39_single6492_a0.25	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_9	raw_L39_single6492_a0.5	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_9	raw_L30_single6492_a0.1	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.1
+h4_9	raw_L30_single6492_a0.25	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:30:6492:0.25
+h4_9	raw_L20_single6492_a0.5	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:20:6492:0.5
+h4_9	norm_L39_single6492_a0.1	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.1
+h4_9	norm_L39_single6492_a0.25	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.25
+h4_9	norm_L39_single6492_a0.5	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:0.5
+h4_9	norm_L39_single6492_a1.0	What is the seat of government of the country hosting Mira Sollen's employer's headquarters?\nAnswer with the value only.<|im_end|>\n<|im_start|>assistant\n<think></think>	0:39:6492:1.0
