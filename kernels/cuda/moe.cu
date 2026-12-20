@@ -229,3 +229,6 @@ extern "C" __global__ void moe_combine(const float* __restrict__ down, const flo
     }
 }
 
+
+// Grouped per-expert GEMM (tensor cores): kernels/cuda/gemm.cu, registered with this module.
+#include "gemm.cu"

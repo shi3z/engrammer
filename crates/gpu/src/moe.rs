@@ -19,6 +19,10 @@ use engrammer_model::hparams::Hparams;
 use crate::gemv::{gemv, WKind};
 use crate::mem::{upload_tensor, DeviceTensor};
 
+/// Grouped per-expert GEMM launches (kernels/cuda/gemm.cu).
+#[path = "gemm.rs"]
+pub mod gemm;
+
 /// Device tensors of one layer's MoE block, uploaded in GGUF block format.
 pub struct MoeLayer {
     pub n_embd: usize,
@@ -189,6 +193,16 @@ pub struct MoeScratch {
     pub sh_hid: DeviceBuf,
     pub sh_out: DeviceBuf,
     pub sh_logit: DeviceBuf,
+    /// grouped path: f16 activations [max_t, n_embd] and their per-token f32 scale [max_t]
+    pub xh: DeviceBuf,
+    pub xs: DeviceBuf,
+    /// grouped path: f16 hidden per pair [max_t * n_used, n_ff] and per-pair f32 scale [max_t * n_used]
+    pub hq: DeviceBuf,
+    pub hs: DeviceBuf,
+    /// grouped path: experts' pair counts [256], exclusive offsets [257], pair lists [max_t * n_used] (i32)
+    pub counts: DeviceBuf,
+    pub offs: DeviceBuf,
+    pub list: DeviceBuf,
 }
 
 impl MoeScratch {
@@ -209,12 +223,20 @@ impl MoeScratch {
             sh_hid: f(max_t * l.n_ff_shexp)?,
             sh_out: f(max_t * l.n_embd)?,
             sh_logit: f(max_t)?,
+            xh: gpu.alloc(max_t * l.n_embd * 2)?,
+            xs: f(max_t)?,
+            hq: gpu.alloc(np * l.n_ff * 2)?,
+            hs: f(np)?,
+            counts: gpu.alloc(256 * 4)?,
+            offs: gpu.alloc(257 * 4)?,
+            list: f(np)?,
         })
     }
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
         for b in [self.logits, self.ids, self.wts, self.gate, self.up, self.hid, self.down, self.sh_gate, self.sh_up,
-                  self.sh_hid, self.sh_out, self.sh_logit] {
+                  self.sh_hid, self.sh_out, self.sh_logit, self.xh, self.xs, self.hq, self.hs, self.counts,
+                  self.offs, self.list] {
             gpu.free(b)?;
         }
         Ok(())
@@ -227,7 +249,7 @@ pub fn moe_forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out
     if t == 0 || t > sc.max_t {
         return Err(format!("moe_forward: t = {t} outside 1..={}", sc.max_t));
     }
-    let (d, ff, ffs, ne, nu) = (l.n_embd, l.n_ff, l.n_ff_shexp, l.n_expert, l.n_used);
+    let (d, ff, ne, nu) = (l.n_embd, l.n_ff, l.n_expert, l.n_used);
     let np = t * nu;
     let f = 4u64; // bytes per f32
 
@@ -253,21 +275,64 @@ pub fn moe_forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out
     swiglu(sc.gate.ptr, sc.up.ptr, sc.hid.ptr, np * ff)?;
     gemv_sel(gpu, l.down_kind, l.down_exps.ptr(), sc.hid.ptr, sc.down.ptr, sc.ids.ptr, d, ff, np, nu, true, down_eb, s)?;
 
-    // 4. shared expert (Q8_0 GEMVs, per token) and its sigmoid gate
+    shared_and_combine(gpu, l, sc, x, out, t, s)
+}
+
+/// Steps 4-5 of the MoE block, common to both routed paths: shared expert (Q8_0 GEMVs, per token) with its sigmoid
+/// gate, then out = sum_k w_k * expert_k + sigmoid(gate) * shared. Expects sc.down to hold the routed outputs.
+fn shared_and_combine(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out: CUdeviceptr, t: usize, s: &Stream)
+    -> Result<(), String> {
+    let (d, ffs, nu) = (l.n_embd, l.n_ff_shexp, l.n_used);
+    let f = 4u64;
     for i in 0..t {
         let xi = x + i as u64 * d as u64 * f;
         gemv(gpu, WKind::Q8_0, l.gate_shexp.ptr(), xi, sc.sh_gate.ptr + i as u64 * ffs as u64 * f, ffs, d, s)?;
         gemv(gpu, WKind::Q8_0, l.up_shexp.ptr(), xi, sc.sh_up.ptr + i as u64 * ffs as u64 * f, ffs, d, s)?;
         gemv(gpu, WKind::F32, l.gate_inp_shexp.ptr(), xi, sc.sh_logit.ptr + i as u64 * f, 1, d, s)?;
     }
-    swiglu(sc.sh_gate.ptr, sc.sh_up.ptr, sc.sh_hid.ptr, t * ffs)?;
+    let swiglu_n = t * ffs;
+    gpu.launch("moe", "moe_swiglu", [(swiglu_n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
+               &[Arg::Ptr(sc.sh_gate.ptr), Arg::Ptr(sc.sh_up.ptr), Arg::Ptr(sc.sh_hid.ptr), Arg::I32(swiglu_n as i32)])?;
     for i in 0..t {
         gemv(gpu, WKind::Q8_0, l.down_shexp.ptr(), sc.sh_hid.ptr + i as u64 * ffs as u64 * f,
              sc.sh_out.ptr + i as u64 * d as u64 * f, d, ffs, s)?;
     }
-
-    // 5. out = sum_k w_k * expert_k + sigmoid(gate) * shared
     gpu.launch("moe", "moe_combine", [t as u32, 1, 1], [256, 1, 1], 0, s,
                &[Arg::Ptr(sc.down.ptr), Arg::Ptr(sc.wts.ptr), Arg::Ptr(sc.sh_out.ptr), Arg::Ptr(sc.sh_logit.ptr),
                  Arg::Ptr(out), Arg::I32(d as i32), Arg::I32(nu as i32)])
+}
+
+/// Same contract as `moe_forward`, but the routed experts run as grouped GEMMs: every expert's weights are read once
+/// per call (per block of 64 rows) and reused for all tokens routed to it. Requires t <= 64 (build kernel limit).
+/// Activations are rounded to f16 with one f32 scale per row before the tensor-core products; see kernels/cuda/gemm.cu.
+pub fn moe_forward_grouped(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out: CUdeviceptr, t: usize,
+                           s: &Stream) -> Result<(), String> {
+    if t == 0 || t > sc.max_t || t > gemm::MAX_PAIRS / l.n_used {
+        return Err(format!("moe_forward_grouped: t = {t} outside 1..={}", sc.max_t.min(gemm::MAX_PAIRS / l.n_used)));
+    }
+    let (d, ff, ne, nu) = (l.n_embd, l.n_ff, l.n_expert, l.n_used);
+    let np = t * nu;
+    let f = 4u64;
+    // 1. router logits and top-8 (as in moe_forward)
+    for i in 0..t {
+        gemv(gpu, WKind::F32, l.router.ptr(), x + i as u64 * d as u64 * f, sc.logits.ptr + i as u64 * ne as u64 * f,
+             ne, d, s)?;
+    }
+    gpu.launch("moe", "moe_route_top8", [t as u32, 1, 1], [ne as u32, 1, 1], 0, s,
+               &[Arg::Ptr(sc.logits.ptr), Arg::Ptr(sc.ids.ptr), Arg::Ptr(sc.wts.ptr)])?;
+    // 2. group the pairs by expert (device only)
+    gemm::build_groups(gpu, sc.ids.ptr, np, sc.counts.ptr, sc.offs.ptr, sc.list.ptr, s)?;
+    // 3. gate/up over the tokens of each expert, SwiGLU in the epilogue -> sc.hid [np, ff]
+    gemm::quant_rows(gpu, x, sc.xh.ptr, sc.xs.ptr, t, d, s)?;
+    let gate_eb = (ff * l.gate_kind.row_bytes(d)) as u64;
+    let up_eb = (ff * l.up_kind.row_bytes(d)) as u64;
+    let down_eb = (d * l.down_kind.row_bytes(ff)) as u64;
+    gemm::gate_up(gpu, l.gate_exps.ptr(), l.gate_kind, gate_eb, l.up_exps.ptr(), l.up_kind, up_eb, sc.xh.ptr, sc.xs.ptr,
+                  sc.counts.ptr, sc.offs.ptr, sc.list.ptr, ff, d, sc.hid.ptr, s)?;
+    // 4. down projection over the hidden rows of each expert -> sc.down [np, d]
+    gemm::quant_rows(gpu, sc.hid.ptr, sc.hq.ptr, sc.hs.ptr, np, ff, s)?;
+    gemm::down(gpu, l.down_exps.ptr(), l.down_kind, down_eb, sc.hq.ptr, sc.hs.ptr, sc.counts.ptr, sc.offs.ptr,
+               sc.list.ptr, d, ff, sc.down.ptr, s)?;
+    // 5. shared expert and combine
+    shared_and_combine(gpu, l, sc, x, out, t, s)
 }
