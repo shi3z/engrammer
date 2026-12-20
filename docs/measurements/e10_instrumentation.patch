@@ -1,5 +1,5 @@
-diff -ruN /tmp/e10_head_tmp/crates/gpu/examples/e10_counters.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e10_counters.rs
---- /tmp/e10_head_tmp/crates/gpu/examples/e10_counters.rs	1970-01-01 09:00:00.000000000 +0900
+diff -ruN /tmp/e11_head_tmp/crates/gpu/examples/e10_counters.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e10_counters.rs
+--- /tmp/e11_head_tmp/crates/gpu/examples/e10_counters.rs	1970-01-01 09:00:00.000000000 +0900
 +++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e10_counters.rs	2026-12-20 15:08:42.339217494 +0900
 @@ -0,0 +1,161 @@
 +//! E10 counters (mapped-10). Per B: 16 warm-up steps; OFF pass (16 timed steps, instrumentation off); ON pass (16 timed
@@ -163,10 +163,136 @@ diff -ruN /tmp/e10_head_tmp/crates/gpu/examples/e10_counters.rs /home/shi3z/.cla
 +        }
 +    }
 +}
-diff -ruN /tmp/e10_head_tmp/crates/gpu/src/e10.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/e10.rs
---- /tmp/e10_head_tmp/crates/gpu/src/e10.rs	1970-01-01 09:00:00.000000000 +0900
-+++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/e10.rs	2026-12-20 15:03:32.969267692 +0900
-@@ -0,0 +1,144 @@
+diff -ruN /tmp/e11_head_tmp/crates/gpu/examples/e11_stages.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e11_stages.rs
+--- /tmp/e11_head_tmp/crates/gpu/examples/e11_stages.rs	1970-01-01 09:00:00.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e11_stages.rs	2026-12-20 15:15:52.911239238 +0900
+@@ -0,0 +1,122 @@
++//! Stage critical path on the compute stream (mapped-10, forward_b). For each B: 16 warm-up steps; then 3 repetitions of
++//! [plain block: 16 timed steps, stage recorder off] and [stage block: 16 steps with a CUDA event and a host timestamp at
++//! every forward_b stage boundary, read after the block]. Output: `E11 {json}` per (B, repetition).
++//! Usage: e11_stages <mapped> [B,..]
++use std::path::PathBuf;
++use std::time::Instant;
++
++use engrammer_gpu::e10;
++use engrammer_gpu::forward::{GpuModel, Limits, Sequence};
++
++const CTX: usize = 64;
++const WARM: usize = 16;
++const STEPS: usize = 16;
++const REPS: usize = 3;
++
++fn argmax(v: &[f32]) -> u32 {
++    let mut best = 0usize;
++    for (i, &x) in v.iter().enumerate() {
++        if x > v[best] {
++            best = i;
++        }
++    }
++    best as u32
++}
++
++fn prefill(m: &mut GpuModel, j: usize) -> Result<(Sequence, u32), String> {
++    let p: Vec<u32> = (0..CTX).map(|k| ((j * 7919 + k * 104729) % 200_000 + 100) as u32).collect();
++    let mut s = m.new_sequence()?;
++    let l = m.forward(&mut s, &p)?;
++    Ok((s, argmax(&l)))
++}
++
++fn main() {
++    let args: Vec<String> = std::env::args().collect();
++    let mapped: usize = args.get(1).expect("usage: e11_stages <mapped> [B,..]").parse().unwrap();
++    let bs: Vec<usize> = args.get(2).map(|s| s.split(',').map(|x| x.parse().unwrap()).collect())
++        .unwrap_or(vec![8, 16, 24, 32]);
++    let dir = std::env::var("ENGRAMMER_GGUF_DIR")
++        .unwrap_or_else(|_| "/home/shi3z/.claude/jobs/f3672067/tmp/engram_exp/models/qwen4_gguf/UD-Q4_K_XL".into());
++    let shards = vec![
++        PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")),
++        PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf")),
++    ];
++    let limits = Limits { max_tokens: 512, page_size: 128, kv_pages: 80, mapped_expert_layers: mapped };
++    let mut m = GpuModel::open(&shards, 0, limits).expect("open");
++    m.prepare_batched(32).expect("prepare_batched");
++    println!("CFG {{\"mapped\":{mapped},\"ctx\":{CTX},\"warm\":{WARM},\"steps\":{STEPS},\"reps\":{REPS}}}");
++
++    for &b in &bs {
++        let mut seqs: Vec<Sequence> = Vec::new();
++        let mut toks: Vec<u32> = Vec::new();
++        for j in 0..b {
++            let (s, t) = prefill(&mut m, j).expect("prefill");
++            seqs.push(s);
++            toks.push(t);
++        }
++        let res: Result<(), String> = (|| {
++            let step = |m: &mut GpuModel, seqs: &mut Vec<Sequence>, toks: &mut Vec<u32>| -> Result<(), String> {
++                let mut refs: Vec<&mut Sequence> = seqs.iter_mut().collect();
++                *toks = m.decode_step_batched(&mut refs, toks, None)?;
++                Ok(())
++            };
++            for _ in 0..WARM {
++                step(&mut m, &mut seqs, &mut toks)?;
++            }
++            for rep in 0..REPS {
++                // plain block (recorder off)
++                e10::set_stage(false);
++                let t0 = Instant::now();
++                for _ in 0..STEPS {
++                    step(&mut m, &mut seqs, &mut toks)?;
++                }
++                let plain_ms = t0.elapsed().as_secs_f64() * 1000.0 / STEPS as f64;
++                // stage block (recorder on)
++                e10::set_stage(true);
++                let t1 = Instant::now();
++                for _ in 0..STEPS {
++                    step(&mut m, &mut seqs, &mut toks)?;
++                }
++                let stage_ms = t1.elapsed().as_secs_f64() * 1000.0 / STEPS as f64;
++                e10::set_stage(false);
++                let marks = e10::stage_take();
++                // split into steps at "step_start"; deltas between consecutive marks inside a step
++                let mut steps_json: Vec<String> = Vec::new();
++                let mut cur: Vec<(&'static str, engrammer_backend_cuda::runtime::Event, Instant)> = Vec::new();
++                let mut flush = |cur: &mut Vec<(&'static str, engrammer_backend_cuda::runtime::Event, Instant)>| -> Result<(), String> {
++                    if cur.len() < 2 { cur.clear(); return Ok(()); }
++                    cur.last().unwrap().1.synchronize()?;
++                    let mut per: std::collections::BTreeMap<&'static str, (f64, f64, usize)> = Default::default();
++                    for i in 1..cur.len() {
++                        let gpu = cur[i].1.elapsed_ms(&cur[i - 1].1)? as f64;
++                        let host = (cur[i].2 - cur[i - 1].2).as_secs_f64() * 1e3;
++                        let e = per.entry(cur[i].0).or_insert((0.0, 0.0, 0));
++                        e.0 += gpu;
++                        e.1 += host;
++                        e.2 += 1;
++                    }
++                    let step_gpu = cur.last().unwrap().1.elapsed_ms(&cur[0].1)? as f64;
++                    let items: Vec<String> = per.iter().map(|(k, v)| format!("\"{k}\":[{:.4},{:.4},{}]", v.0, v.1, v.2)).collect();
++                    steps_json.push(format!("{{\"step_gpu_ms\":{step_gpu:.4},\"stages\":{{{}}}}}", items.join(",")));
++                    cur.clear();
++                    Ok(())
++                };
++                for (name, ev, t) in marks {
++                    if name == "step_start" {
++                        flush(&mut cur)?;
++                    }
++                    cur.push((name, ev, t));
++                }
++                flush(&mut cur)?;
++                println!("E11 {{\"B\":{b},\"rep\":{rep},\"plain_step_ms\":{plain_ms:.4},\"stage_step_ms\":{stage_ms:.4},\"steps\":[{}]}}", steps_json.join(","));
++            }
++            Ok(())
++        })();
++        if let Err(e) = res {
++            println!("ERR {{\"B\":{b},\"msg\":{:?}}}", e);
++        }
++        for s in seqs.drain(..) {
++            m.release_sequence(s).expect("release");
++        }
++    }
++}
+diff -ruN /tmp/e11_head_tmp/crates/gpu/src/e10.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/e10.rs
+--- /tmp/e11_head_tmp/crates/gpu/src/e10.rs	1970-01-01 09:00:00.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/e10.rs	2026-12-20 15:15:38.815390014 +0900
+@@ -0,0 +1,171 @@
 +//! E10 measurement-only recorder (off unless switched on). Records CUDA events and asynchronous device-to-host copies
 +//! of the expert-cache miss count and of the unique-expert count per mapped layer call, plus host dispatch timers.
 +//! Nothing here synchronises the host during a step; events are read after the run by the example.
@@ -311,8 +437,35 @@ diff -ruN /tmp/e10_head_tmp/crates/gpu/src/e10.rs /home/shi3z/.claude/jobs/f3672
 +pub fn now() -> Instant {
 +    Instant::now()
 +}
-diff -ruN /tmp/e10_head_tmp/crates/gpu/src/expert_cache.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/expert_cache.rs
---- /tmp/e10_head_tmp/crates/gpu/src/expert_cache.rs	2026-12-20 14:57:23.000000000 +0900
++
++// ---- stage recorder: one CUDA event and one host timestamp per forward_b stage boundary (no host sync) ----
++thread_local! {
++    static STAGE_ON: Cell<bool> = const { Cell::new(false) };
++    static STAGES: RefCell<Vec<(&'static str, Event, Instant)>> = const { RefCell::new(Vec::new()) };
++}
++
++pub fn stage_on() -> bool {
++    STAGE_ON.with(|c| c.get())
++}
++
++pub fn set_stage(v: bool) {
++    STAGE_ON.with(|c| c.set(v));
++}
++
++/// Records a stage boundary on the compute stream `s` (event) and the host time (no synchronisation).
++pub fn stage_mark(s: &Stream, name: &'static str) -> Result<(), String> {
++    let e = Event::new()?;
++    e.record(s)?;
++    let t = Instant::now();
++    STAGES.with(|v| v.borrow_mut().push((name, e, t)));
++    Ok(())
++}
++
++pub fn stage_take() -> Vec<(&'static str, Event, Instant)> {
++    STAGES.with(|v| std::mem::take(&mut *v.borrow_mut()))
++}
+diff -ruN /tmp/e11_head_tmp/crates/gpu/src/expert_cache.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/expert_cache.rs
+--- /tmp/e11_head_tmp/crates/gpu/src/expert_cache.rs	2026-12-20 15:13:17.000000000 +0900
 +++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/expert_cache.rs	2026-12-20 15:03:16.851100730 +0900
 @@ -333,12 +333,23 @@
          wait(&self.copy, &self.lookup_done)?;
@@ -338,8 +491,41 @@ diff -ruN /tmp/e10_head_tmp/crates/gpu/src/expert_cache.rs /home/shi3z/.claude/j
      /// `compute` waits (device side) for the last fill of `layer`.
      pub fn wait_fill(&self, compute: &Stream, layer: usize) -> Result<(), String> {
          wait(compute, &self.layers[layer].fill_done)
-diff -ruN /tmp/e10_head_tmp/crates/gpu/src/lib.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/lib.rs
---- /tmp/e10_head_tmp/crates/gpu/src/lib.rs	2026-12-20 14:57:23.000000000 +0900
+diff -ruN /tmp/e11_head_tmp/crates/gpu/src/forward_b.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/forward_b.rs
+--- /tmp/e11_head_tmp/crates/gpu/src/forward_b.rs	2026-12-20 15:13:17.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/forward_b.rs	2026-12-20 15:15:38.828389873 +0900
+@@ -96,6 +96,9 @@
+ 
+ /// Stage timing: when profiling is on, syncs the stream and adds the time since the previous mark to `name`.
+ pub(crate) fn mark(prof: &mut Option<Vec<(&'static str, f64)>>, last: &mut Instant, s: &Stream, name: &'static str) -> Result<(), String> {
++    if crate::e10::stage_on() {
++        crate::e10::stage_mark(s, name)?; // E10 measurement only: event, no sync
++    }
+     if let Some(p) = prof.as_mut() {
+         s.sync()?;
+         let now = Instant::now();
+@@ -280,6 +283,9 @@
+         if st.prof.is_some() {
+             st.prof_last = Instant::now();
+         }
++        if crate::e10::stage_on() {
++            crate::e10::stage_mark(&self.s, "step_start")?; // E10 measurement only
++        }
+ 
+         // 1. page reservation for the new positions, then the device tables (one H2D copy each)
+         let mut lens = Vec::with_capacity(b);
+@@ -423,6 +429,9 @@
+                                         &self.s)?,
+         }
+         mark(&mut st.prof, &mut st.prof_last, &self.s, "sample")?;
++        if crate::e10::stage_on() {
++            crate::e10::stage_mark(&self.s, "step_end")?; // E10 measurement only
++        }
+         // 5. the only synchronisation of the step: the token ids (and, for tests, the logits)
+         self.gpu.d2h_async(st.ids_host.as_mut_slice().as_mut_ptr(), st.ids.ptr, b * 4, &self.s)?;
+         if logits {
+diff -ruN /tmp/e11_head_tmp/crates/gpu/src/lib.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/lib.rs
+--- /tmp/e11_head_tmp/crates/gpu/src/lib.rs	2026-12-20 15:13:17.000000000 +0900
 +++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/lib.rs	2026-12-20 15:03:16.851100730 +0900
 @@ -1,6 +1,7 @@
  //! GPU path of the Rust engine. Every module is owned by one kernel family and has its own CPU-vs-GPU test.
@@ -349,8 +535,8 @@ diff -ruN /tmp/e10_head_tmp/crates/gpu/src/lib.rs /home/shi3z/.claude/jobs/f3672
  pub mod expert_cache;
  pub mod fullattn;
  pub mod fullattn_b;
-diff -ruN /tmp/e10_head_tmp/crates/gpu/src/moe_b.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/moe_b.rs
---- /tmp/e10_head_tmp/crates/gpu/src/moe_b.rs	2026-12-20 14:57:23.000000000 +0900
+diff -ruN /tmp/e11_head_tmp/crates/gpu/src/moe_b.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/moe_b.rs
+--- /tmp/e11_head_tmp/crates/gpu/src/moe_b.rs	2026-12-20 15:13:17.000000000 +0900
 +++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/moe_b.rs	2026-12-20 15:03:27.982216203 +0900
 @@ -199,6 +199,7 @@
              }

@@ -1,0 +1,418 @@
+{
+ "experiment": "E11 stage critical path on the compute stream (mapped-10, forward_b, HEAD c2f726c engine)",
+ "cfg": {
+  "mapped": 10,
+  "ctx": 64,
+  "warm": 16,
+  "steps": 16,
+  "reps": 3
+ },
+ "method": "CUDA event at each forward_b stage boundary on the compute stream (single stream: no overlap inside the chain). Stage time = event(i) - event(i-1), attributed to the stage that ends at event(i). Sums over the chain = step critical path, no double counting. Host time = host timestamp difference (enqueue time, no sync); CPU-limited time per class = max(0, host - GPU). Copy-stream fills are not in the chain; their overlap is seen only through fill_wait (stall).",
+ "classes": {
+  "prologue": [
+   "reserve+tables",
+   "ptr_tables",
+   "embed_cpu",
+   "prologue"
+  ],
+  "PLE": [
+   "ple_stage",
+   "ple_apply"
+  ],
+  "linear attention": [
+   "lin_attn"
+  ],
+  "full attention": [
+   "full_attn",
+   "attn_combine"
+  ],
+  "hyper-connections": [
+   "hc_mix",
+   "moe_combine"
+  ],
+  "MoE (mapped, cache)": [
+   "router",
+   "top8",
+   "group",
+   "ptab",
+   "issue",
+   "shared",
+   "fill_wait",
+   "gate_up",
+   "down",
+   "combine",
+   "moe"
+  ],
+  "LM head": [
+   "head"
+  ],
+  "sampling": [
+   "sample",
+   "step_end"
+  ]
+ },
+ "by_B": [
+  {
+   "B": 8,
+   "plain_step_ms_per_rep": [
+    52.0497,
+    53.1247,
+    50.3378
+   ],
+   "plain_step_ms_mean": 51.8374,
+   "plain_step_ms_min": 50.3378,
+   "stage_block_wall_ms_mean": 51.422133333333335,
+   "chain_gpu_ms_mean": 51.393172916666664,
+   "classes": {
+    "prologue": {
+     "gpu_chain_ms": 0.12998958333333333,
+     "share_of_chain": 0.0025293161709262373,
+     "host_enqueue_ms": 0.12539166666666665,
+     "cpu_limited_ms_est": 0.0
+    },
+    "PLE": {
+     "gpu_chain_ms": 0.9414583333333334,
+     "share_of_chain": 0.018318743130724686,
+     "host_enqueue_ms": 0.39843541666666665,
+     "cpu_limited_ms_est": 0.0
+    },
+    "linear attention": {
+     "gpu_chain_ms": 9.180547916666667,
+     "share_of_chain": 0.1786336082333893,
+     "host_enqueue_ms": 0.5316708333333333,
+     "cpu_limited_ms_est": 0.0
+    },
+    "full attention": {
+     "gpu_chain_ms": 3.2672333333333334,
+     "share_of_chain": 0.0635732948154633,
+     "host_enqueue_ms": 1.1458229166666667,
+     "cpu_limited_ms_est": 0.0
+    },
+    "hyper-connections": {
+     "gpu_chain_ms": 5.930158333333333,
+     "share_of_chain": 0.1153880563659497,
+     "host_enqueue_ms": 3.591270833333333,
+     "cpu_limited_ms_est": 0.0
+    },
+    "MoE (mapped, cache)": {
+     "gpu_chain_ms": 29.5295125,
+     "share_of_chain": 0.5745804515296556,
+     "host_enqueue_ms": 15.863527083333333,
+     "cpu_limited_ms_est": 0.0
+    },
+    "LM head": {
+     "gpu_chain_ms": 2.31965625,
+     "share_of_chain": 0.04513549404239531,
+     "host_enqueue_ms": 0.029575,
+     "cpu_limited_ms_est": 0.0
+    },
+    "sampling": {
+     "gpu_chain_ms": 0.094575,
+     "share_of_chain": 0.0018402249682725777,
+     "host_enqueue_ms": 0.012489583333333333,
+     "cpu_limited_ms_est": 0.0
+    }
+   },
+   "moe_parts_gpu_ms": {
+    "issue": 0.32287083333333333,
+    "shared": 10.36064375,
+    "fill_wait": 0.013627083333333333,
+    "gate_up": 3.3892375,
+    "down": 1.6099229166666666,
+    "combine": 0.11734791666666666,
+    "router": 0.11330416666666666,
+    "top8": 0.13185208333333334,
+    "group": 0.04069166666666667,
+    "moe": 13.430014583333334
+   },
+   "budget_ms": 20.0,
+   "budget_factor": 2.59187,
+   "gap_ms": 31.837400000000002,
+   "gap_owner_by_class": "MoE (mapped, cache)",
+   "gap_by_class_ms": {
+    "prologue": 0.07940325991480858,
+    "PLE": 0.5750834707188397,
+    "linear attention": 5.607875751998881,
+    "full attention": 1.9957674370240674,
+    "hyper-connections": 3.622397206014339,
+    "MoE (mapped, cache)": 18.037903469406885,
+    "LM head": 1.4169463691520938,
+    "sampling": 0.05777050063454845
+   }
+  },
+  {
+   "B": 16,
+   "plain_step_ms_per_rep": [
+    85.5072,
+    93.2113,
+    97.4011
+   ],
+   "plain_step_ms_mean": 92.03986666666667,
+   "plain_step_ms_min": 85.5072,
+   "stage_block_wall_ms_mean": 91.88993333333333,
+   "chain_gpu_ms_mean": 91.86046666666667,
+   "classes": {
+    "prologue": {
+     "gpu_chain_ms": 0.16829583333333334,
+     "share_of_chain": 0.0018320811927074905,
+     "host_enqueue_ms": 0.1585875,
+     "cpu_limited_ms_est": 0.0
+    },
+    "PLE": {
+     "gpu_chain_ms": 1.7456354166666666,
+     "share_of_chain": 0.019003119405010642,
+     "host_enqueue_ms": 0.6442291666666666,
+     "cpu_limited_ms_est": 0.0
+    },
+    "linear attention": {
+     "gpu_chain_ms": 14.236639583333334,
+     "share_of_chain": 0.1549811371522171,
+     "host_enqueue_ms": 2.153860416666667,
+     "cpu_limited_ms_est": 0.0
+    },
+    "full attention": {
+     "gpu_chain_ms": 4.029579166666666,
+     "share_of_chain": 0.04386630411196111,
+     "host_enqueue_ms": 3.91069375,
+     "cpu_limited_ms_est": 0.0
+    },
+    "hyper-connections": {
+     "gpu_chain_ms": 10.420891666666666,
+     "share_of_chain": 0.1134426162288166,
+     "host_enqueue_ms": 8.161475,
+     "cpu_limited_ms_est": 0.0
+    },
+    "MoE (mapped, cache)": {
+     "gpu_chain_ms": 58.59390416666667,
+     "share_of_chain": 0.6378576801627396,
+     "host_enqueue_ms": 12.985004166666666,
+     "cpu_limited_ms_est": 0.0
+    },
+    "LM head": {
+     "gpu_chain_ms": 2.569327083333333,
+     "share_of_chain": 0.027969889295866843,
+     "host_enqueue_ms": 0.04180208333333333,
+     "cpu_limited_ms_est": 0.0
+    },
+    "sampling": {
+     "gpu_chain_ms": 0.09615208333333333,
+     "share_of_chain": 0.0010467188641903988,
+     "host_enqueue_ms": 0.006002083333333333,
+     "cpu_limited_ms_est": 0.0
+    }
+   },
+   "moe_parts_gpu_ms": {
+    "issue": 0.5225520833333334,
+    "shared": 30.726072916666666,
+    "fill_wait": 0.013466666666666667,
+    "gate_up": 17.492279166666666,
+    "down": 7.7803604166666664,
+    "combine": 0.47515625,
+    "router": 0.80564375,
+    "top8": 0.5210395833333333,
+    "group": 0.16538541666666667,
+    "ptab": 0.09194791666666667
+   },
+   "budget_ms": 40.0,
+   "budget_factor": 2.300996666666667,
+   "gap_ms": 52.03986666666667,
+   "gap_owner_by_class": "MoE (mapped, cache)",
+   "gap_by_class_ms": {
+    "prologue": 0.09501258562503372,
+    "PLE": 0.9855106404662408,
+    "linear attention": 8.03739409724465,
+    "full attention": 2.274927002188222,
+    "hyper-connections": 5.883187017514002,
+    "MoE (mapped, cache)": 33.07959696015708,
+    "LM head": 1.4505315114986592,
+    "sampling": 0.054283328765717384
+   }
+  },
+  {
+   "B": 24,
+   "plain_step_ms_per_rep": [
+    112.4906,
+    112.4162,
+    118.3725
+   ],
+   "plain_step_ms_mean": 114.42643333333334,
+   "plain_step_ms_min": 112.4162,
+   "stage_block_wall_ms_mean": 113.7163,
+   "chain_gpu_ms_mean": 113.6847625,
+   "classes": {
+    "prologue": {
+     "gpu_chain_ms": 0.23169166666666666,
+     "share_of_chain": 0.002038018654141681,
+     "host_enqueue_ms": 0.21013125,
+     "cpu_limited_ms_est": 0.0
+    },
+    "PLE": {
+     "gpu_chain_ms": 2.56651875,
+     "share_of_chain": 0.02257574976241869,
+     "host_enqueue_ms": 0.9121916666666666,
+     "cpu_limited_ms_est": 0.0
+    },
+    "linear attention": {
+     "gpu_chain_ms": 18.316689583333332,
+     "share_of_chain": 0.1611182464609831,
+     "host_enqueue_ms": 2.3256666666666668,
+     "cpu_limited_ms_est": 0.0
+    },
+    "full attention": {
+     "gpu_chain_ms": 4.698914583333333,
+     "share_of_chain": 0.041332844261633854,
+     "host_enqueue_ms": 3.9981416666666667,
+     "cpu_limited_ms_est": 0.0
+    },
+    "hyper-connections": {
+     "gpu_chain_ms": 11.712697916666666,
+     "share_of_chain": 0.10302786107035819,
+     "host_enqueue_ms": 10.592533333333334,
+     "cpu_limited_ms_est": 0.0
+    },
+    "MoE (mapped, cache)": {
+     "gpu_chain_ms": 73.28954583333334,
+     "share_of_chain": 0.6446734304725608,
+     "host_enqueue_ms": 18.408685416666668,
+     "cpu_limited_ms_est": 0.0
+    },
+    "LM head": {
+     "gpu_chain_ms": 2.7709479166666666,
+     "share_of_chain": 0.02437396055312748,
+     "host_enqueue_ms": 0.6631791666666667,
+     "cpu_limited_ms_est": 0.0
+    },
+    "sampling": {
+     "gpu_chain_ms": 0.0977375,
+     "share_of_chain": 0.000859723835021426,
+     "host_enqueue_ms": 0.013883333333333334,
+     "cpu_limited_ms_est": 0.0
+    }
+   },
+   "moe_parts_gpu_ms": {
+    "issue": 1.2553770833333333,
+    "shared": 41.033366666666666,
+    "fill_wait": 1.06774375,
+    "gate_up": 18.848525,
+    "down": 8.775714583333333,
+    "combine": 0.47936666666666666,
+    "router": 1.0538708333333333,
+    "top8": 0.5178979166666666,
+    "group": 0.16335,
+    "ptab": 0.09433333333333334
+   },
+   "budget_ms": 60.0,
+   "budget_factor": 1.9071072222222223,
+   "gap_ms": 54.426433333333335,
+   "gap_owner_by_class": "MoE (mapped, cache)",
+   "gap_by_class_ms": {
+    "prologue": 0.1094105474181658,
+    "PLE": 1.211973764254879,
+    "linear attention": 8.649594795674346,
+    "full attention": 2.218943927635302,
+    "hyper-connections": 5.531026252445175,
+    "MoE (mapped, cache)": 34.60914000497969,
+    "LM head": 1.3085102834790177,
+    "sampling": 0.04615406989871445
+   }
+  },
+  {
+   "B": 32,
+   "plain_step_ms_per_rep": [
+    166.2822,
+    167.7936,
+    175.2339
+   ],
+   "plain_step_ms_mean": 169.7699,
+   "plain_step_ms_min": 166.2822,
+   "stage_block_wall_ms_mean": 170.02313333333333,
+   "chain_gpu_ms_mean": 169.98845833333334,
+   "classes": {
+    "prologue": {
+     "gpu_chain_ms": 0.28180208333333334,
+     "share_of_chain": 0.001657771863432885,
+     "host_enqueue_ms": 0.25051875,
+     "cpu_limited_ms_est": 0.0
+    },
+    "PLE": {
+     "gpu_chain_ms": 3.401879166666667,
+     "share_of_chain": 0.020012412607424573,
+     "host_enqueue_ms": 1.1822229166666667,
+     "cpu_limited_ms_est": 0.0
+    },
+    "linear attention": {
+     "gpu_chain_ms": 22.421485416666666,
+     "share_of_chain": 0.131900045664865,
+     "host_enqueue_ms": 2.8966520833333336,
+     "cpu_limited_ms_est": 0.0
+    },
+    "full attention": {
+     "gpu_chain_ms": 5.047366666666667,
+     "share_of_chain": 0.02969240803848693,
+     "host_enqueue_ms": 4.5203875,
+     "cpu_limited_ms_est": 0.0
+    },
+    "hyper-connections": {
+     "gpu_chain_ms": 11.962335416666667,
+     "share_of_chain": 0.07037145659153819,
+     "host_enqueue_ms": 12.45595625,
+     "cpu_limited_ms_est": 0.49362083333333295
+    },
+    "MoE (mapped, cache)": {
+     "gpu_chain_ms": 123.96242083333333,
+     "share_of_chain": 0.7292402204757528,
+     "host_enqueue_ms": 21.134847916666665,
+     "cpu_limited_ms_est": 0.0
+    },
+    "LM head": {
+     "gpu_chain_ms": 2.8112125,
+     "share_of_chain": 0.016537666895522073,
+     "host_enqueue_ms": 0.77005625,
+     "cpu_limited_ms_est": 0.0
+    },
+    "sampling": {
+     "gpu_chain_ms": 0.09988958333333334,
+     "share_of_chain": 0.000587625679488534,
+     "host_enqueue_ms": 0.014420833333333334,
+     "cpu_limited_ms_est": 0.0
+    }
+   },
+   "moe_parts_gpu_ms": {
+    "issue": 1.66645,
+    "shared": 86.28381041666667,
+    "fill_wait": 1.0793958333333333,
+    "gate_up": 21.25798125,
+    "down": 10.9692875,
+    "combine": 0.49655,
+    "router": 1.4213645833333333,
+    "top8": 0.5243604166666667,
+    "group": 0.16604375,
+    "ptab": 0.09717708333333333
+   },
+   "budget_ms": 80.0,
+   "budget_factor": 2.12212375,
+   "gap_ms": 89.7699,
+   "gap_owner_by_class": "MoE (mapped, cache)",
+   "gap_by_class_ms": {
+    "prologue": 0.14918033425870253,
+    "PLE": 1.800886158072701,
+    "linear attention": 11.869481763477467,
+    "full attention": 2.6719740235877127,
+    "hyper-connections": 6.332618889343611,
+    "MoE (mapped, cache)": 65.6232031952731,
+    "LM head": 1.488199148358234,
+    "sampling": 0.05287952897425062
+   }
+  }
+ ],
+ "notes": {
+  "moe_critical_path_B24": "MoE chain 73.3 ms = shared 41.0 + gate_up 18.9 + down 8.8 + issue 1.3 + router etc 1.8 + fill_wait 1.1 + combine 0.5; overlap ratio 1 - 1.07/35.7 = 0.970 (fill from E10 run)",
+  "e10_expert_vs_e11": "E10 expert 8.8 ms vs E11 gate_up+down 27.6 ms at B=24 (same code path; not run-to-run noise)",
+  "shared_stage": "mb_q8_rows grid y = b: per-token weight re-read, no cross-token reuse; candidate for a batched GEMM (E8 owns moe_b.cu)",
+  "not_done": [
+   "nsys kernel-time per stage (not run for E11)",
+   "fill duration measured in this run (fill time taken from E10 run)",
+   "DRAM contention between fill and shared expert not separated"
+  ]
+ }
+}
