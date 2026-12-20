@@ -127,7 +127,7 @@ __device__ __forceinline__ void gb_seg16(const uint8_t* __restrict__ row, int k0
 
 // Accumulates acc[b] += dot(row, X[b]) over this lane's share of the row. X is [B][K] f32.
 template <int KIND, int BM>
-__device__ __forceinline__ void gb_small_row(const uint8_t* __restrict__ wr, const float* __restrict__ X, int K, int B,
+__device__ __forceinline__ void gb_small_row(const uint8_t* __restrict__ wr, const float* __restrict__ X, int K, int ldx, int B,
                                              int lane, float* acc) {
     if constexpr (KIND == GB_Q8) {
         const int nb = K / 32;
@@ -143,7 +143,7 @@ __device__ __forceinline__ void gb_small_row(const uint8_t* __restrict__ wr, con
                 #pragma unroll
                 for (int bb = 0; bb < BM; ++bb) {
                     if (bb < B) {
-                        const float4 xv = *reinterpret_cast<const float4*>(X + (size_t)bb * K + b * 32 + 4 * j);
+                        const float4 xv = *reinterpret_cast<const float4*>(X + (size_t)bb * ldx + b * 32 + 4 * j);
                         acc[bb] += d * (w0 * xv.x + w1 * xv.y + w2 * xv.z + w3 * xv.w);
                     }
                 }
@@ -170,7 +170,7 @@ __device__ __forceinline__ void gb_small_row(const uint8_t* __restrict__ wr, con
             #pragma unroll
             for (int bb = 0; bb < BM; ++bb) {
                 if (bb < B) {
-                    const float* xb = X + (size_t)bb * K + b * 256 + 64 * c + l0;
+                    const float* xb = X + (size_t)bb * ldx + b * 256 + 64 * c + l0;
                     #pragma unroll
                     for (int t = 0; t < 4; ++t) {
                         const int byte = (w >> (8 * t)) & 0xff;
@@ -206,7 +206,7 @@ __device__ __forceinline__ void gb_small_row(const uint8_t* __restrict__ wr, con
                     const float dsc = d * sc[h * 8 + 2 * qq + hsc] * q;
                     #pragma unroll
                     for (int bb = 0; bb < BM; ++bb) {
-                        if (bb < B) acc[bb] += dsc * X[(size_t)bb * K + b * 256 + h * 128 + qq * 32 + lane];
+                        if (bb < B) acc[bb] += dsc * X[(size_t)bb * ldx + b * 256 + h * 128 + qq * 32 + lane];
                     }
                 }
             }
@@ -219,7 +219,7 @@ __device__ __forceinline__ void gb_small_row(const uint8_t* __restrict__ wr, con
             else w = __uint_as_float(((uint32_t)reinterpret_cast<const uint16_t*>(wr)[k]) << 16);
             #pragma unroll
             for (int bb = 0; bb < BM; ++bb) {
-                if (bb < B) acc[bb] += w * X[(size_t)bb * K + k];
+                if (bb < B) acc[bb] += w * X[(size_t)bb * ldx + k];
             }
         }
     }
@@ -234,7 +234,7 @@ __device__ __forceinline__ void gb_small(const uint8_t* __restrict__ W, const fl
     float acc[BM];
     #pragma unroll
     for (int bb = 0; bb < BM; ++bb) acc[bb] = 0.f;
-    gb_small_row<KIND, BM>(W + (size_t)row * gb_row_bytes<KIND>(K), X, K, B, lane, acc);
+    gb_small_row<KIND, BM>(W + (size_t)row * gb_row_bytes<KIND>(K), X, K, K, B, lane, acc);
     #pragma unroll
     for (int bb = 0; bb < BM; ++bb) {
         const float v = gb_warp_sum(acc[bb]);
@@ -414,6 +414,95 @@ GB_ALL_ENTRIES(q5_k, GB_Q5)
 GB_ALL_ENTRIES(q6_k, GB_Q6)
 GB_ALL_ENTRIES(f32, GB_F32)
 GB_ALL_ENTRIES(bf16, GB_BF16)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Split-K small path (Q8_0, Q4_K, Q5_K, Q6_K). Part z of ks covers K in [z * K / ks, (z + 1) * K / ks), so each part is
+// a whole number of blocks (32 for Q8_0, 256 for the K-quants; checked by the host). Partial outputs go to
+// Yp + z * B * rows (f32). Three ways to sum them, all with the same partials:
+//   two-stage:   gemm_b_sksmall (grid = (rows / 8, ks)) then gemm_b_splitk_reduce.
+//   persistent:  gemm_b_sksmall with grid < items; block b loops over items b, b + grid, ... (item = part * groups + group).
+//   last-block:  gemm_b_skdone (grid = (rows / 8, ks)). Each warp writes its partial, then one fence and an atomic counter
+//                per row; the warp that brings the counter to ks - 1 sums the ks partials in part order and writes Y, and
+//                sets the counter back to 0. The counters are zero when the module loads and each row's counter is reset
+//                by its last warp, so no per-launch memset is needed.
+// The partial of a row is the same sum as the ks = 1 path over its K range, in the warp-shuffle order of gb_small_row.
+template <int KIND, int BM>
+__device__ __forceinline__ void gb_sk_part(const uint8_t* __restrict__ W, const float* __restrict__ X, int rows, int K,
+                                           int ks, int B, int row, int z, float* acc) {
+    const int kper = K / ks;
+    const int lane = threadIdx.x & 31;
+    #pragma unroll
+    for (int bb = 0; bb < BM; ++bb) acc[bb] = 0.f;
+    gb_small_row<KIND, BM>(W + (size_t)row * gb_row_bytes<KIND>(K) + gb_row_bytes<KIND>(z * kper), X + (size_t)z * kper,
+                           kper, K, B, lane, acc);
+    #pragma unroll
+    for (int bb = 0; bb < BM; ++bb) acc[bb] = gb_warp_sum(acc[bb]);
+}
+
+template <int KIND, int BM>
+__device__ __forceinline__ void gb_sksmall(const uint8_t* __restrict__ W, const float* __restrict__ X, float* __restrict__ Yp,
+                                           int rows, int K, int B, int ks, int ngrp, int nitems) {
+    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    for (int item = blockIdx.x; item < nitems; item += gridDim.x) {
+        const int grp = item % ngrp, z = item / ngrp;
+        const int row = grp * 8 + warp;
+        if (row >= rows) continue;
+        float acc[BM];
+        gb_sk_part<KIND, BM>(W, X, rows, K, ks, B, row, z, acc);
+        float* Yo = Yp + (size_t)z * B * rows;
+        #pragma unroll
+        for (int bb = 0; bb < BM; ++bb)
+            if (lane == 0 && bb < B) Yo[(size_t)bb * rows + row] = acc[bb];
+    }
+}
+
+template <int KIND, int BM>
+__device__ __forceinline__ void gb_skdone(const uint8_t* __restrict__ W, const float* __restrict__ X, float* __restrict__ Yp,
+                                          float* __restrict__ Y, unsigned* __restrict__ cnt, int rows, int K, int B, int ks) {
+    const int lane = threadIdx.x & 31, warp = threadIdx.x >> 5;
+    const int row = blockIdx.x * 8 + warp, z = blockIdx.y;
+    if (row >= rows) return;
+    float acc[BM];
+    gb_sk_part<KIND, BM>(W, X, rows, K, ks, B, row, z, acc);
+    float* Yo = Yp + (size_t)z * B * rows;
+    #pragma unroll
+    for (int bb = 0; bb < BM; ++bb)
+        if (lane == 0 && bb < B) Yo[(size_t)bb * rows + row] = acc[bb];
+    __threadfence();
+    unsigned prev = 0;
+    if (lane == 0) prev = atomicAdd(&cnt[row], 1u);
+    prev = __shfl_sync(0xffffffffu, prev, 0);
+    if (prev != (unsigned)(ks - 1)) return;
+    __threadfence();
+    for (int bb = lane; bb < B; bb += 32) {
+        float s = 0.f;
+        for (int zz = 0; zz < ks; ++zz) s += __ldcg(Yp + (size_t)zz * B * rows + (size_t)bb * rows + row);
+        Y[(size_t)bb * rows + row] = s;
+    }
+    if (lane == 0) cnt[row] = 0u;
+}
+
+#define GB_SK_ENTRIES(NAME, KIND, BM) \
+extern "C" __global__ void __launch_bounds__(256) gemm_b_sksmall##BM##_##NAME(const uint8_t* __restrict__ W, \
+        const float* __restrict__ X, float* __restrict__ Yp, int rows, int K, int B, int ks, int ngrp, int nitems) { \
+    gb_sksmall<KIND, BM>(W, X, Yp, rows, K, B, ks, ngrp, nitems); \
+} \
+extern "C" __global__ void __launch_bounds__(256) gemm_b_skdone##BM##_##NAME(const uint8_t* __restrict__ W, \
+        const float* __restrict__ X, float* __restrict__ Yp, float* __restrict__ Y, unsigned* __restrict__ cnt, \
+        int rows, int K, int B, int ks) { \
+    gb_skdone<KIND, BM>(W, X, Yp, Y, cnt, rows, K, B, ks); \
+}
+
+#define GB_SK_ALL(NAME, KIND) \
+    GB_SK_ENTRIES(NAME, KIND, 1) \
+    GB_SK_ENTRIES(NAME, KIND, 2) \
+    GB_SK_ENTRIES(NAME, KIND, 4) \
+    GB_SK_ENTRIES(NAME, KIND, 8)
+
+GB_SK_ALL(q8_0, GB_Q8)
+GB_SK_ALL(q4_k, GB_Q4)
+GB_SK_ALL(q5_k, GB_Q5)
+GB_SK_ALL(q6_k, GB_Q6)
 
 // =====================================================================================================================
 // mma path: block = 4 warps (128 threads) owns 64 weight rows; warp w owns rows 16w..16w+15 and all BT tokens.

@@ -257,6 +257,27 @@ __device__ __forceinline__ void mbs_cp16(void* dst, const void* src) {
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n" :: "r"(d), "l"(src));
 }
 
+// Stages the 8 rows of one tile of one matrix: row r of the tile is `seg` bytes at src + r * row_stride (the part of the
+// row this split covers) and lands at dst + r * seg. row_stride == seg (ks = 1, the whole row): one contiguous copy, as
+// before. Split parts: 16-byte copies per row when seg is a multiple of 16 (Q4_K, Q5_K); byte copies otherwise (Q6_K
+// superblocks are 210 bytes, so their rows are not 16-byte aligned).
+__device__ __forceinline__ void mbs_tile_copy(uint8_t* dst, const uint8_t* src, int seg, int row_stride, int tid) {
+    if (row_stride == seg) {
+        for (int i = tid; i < 8 * seg / 16; i += 256) mbs_cp16(dst + 16 * i, src + 16 * i);
+    } else if (seg % 16 == 0) {
+        const int c16 = seg / 16;
+        for (int i = tid; i < 8 * c16; i += 256) {
+            const int r = i / c16, c = i - r * c16;
+            mbs_cp16(dst + r * seg + 16 * c, src + (size_t)r * row_stride + 16 * c);
+        }
+    } else {
+        for (int i = tid; i < 8 * seg; i += 256) {
+            const int r = i / seg, c = i - r * seg;
+            dst[i] = src[(size_t)r * row_stride + c];
+        }
+    }
+}
+
 // Block = 8 warps and TILES tiles of 8 rows of one expert (rows [blockIdx.x * 8 * TILES, +8 * TILES)). All the block's
 // weight bytes go to shared memory with cp.async at once (16 bytes per copy), and so does the first chunk of the
 // expert's tokens (ntc tokens per chunk; a later chunk is copied when reached). Each warp dots its row with every token of the chunk, the sums in
@@ -268,7 +289,7 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
                                             float* __restrict__ out, const int* __restrict__ counts,
                                             const int* __restrict__ offs, const int* __restrict__ list,
                                             const int* __restrict__ uniq, const int* __restrict__ nuniq, int rows, int K,
-                                            int th, int k0, int k1, int u_base) {
+                                            int th, int k0, int k1, int u_base, float* __restrict__ out2, size_t zstride) {
     extern __shared__ __align__(16) uint8_t mbs_raw[];
     const int u = u_base + blockIdx.y;
     if (u >= *nuniq) return;
@@ -277,30 +298,33 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
     if (ne > th) return;
     const int off = offs[e];
     const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
-    const int nb = K / 256;
+    // split-K (grid z = ks parts of K): part z covers K in [kbeg, kbeg + Kp). ks = 1: Kp = K, kbeg = 0.
+    const int ks = gridDim.z, Kp = K / ks, kbeg = blockIdx.z * Kp;
+    const int nbf = K / 256;   // superblocks per weight row (row stride)
+    const int nb = Kp / 256;   // superblocks of this part
     const int p0 = list[off];
     const uint8_t* Wm0 = (const uint8_t*)tab[p0 * 3 + proj];
     const uint8_t* Wm1 = NMAT == 2 ? (const uint8_t*)tab[p0 * 3 + proj + 1] : Wm0;
-    const int span0 = mbs_span(k0, K);
-    const int span1 = NMAT == 2 ? mbs_span(k1, K) : 0;
+    const int span0 = mbs_span(k0, Kp);
+    const int span1 = NMAT == 2 ? mbs_span(k1, Kp) : 0;
     const int buf = span0 + span1;   // bytes of one weight tile (both matrices)
     const int row_base = blockIdx.x * MB_ROWS * TILES;
 
     // shared layout: TILES weight tiles (each: matrix 0 span, matrix 1 span), then the input chunk of ntc tokens
     float* xs = reinterpret_cast<float*>(mbs_raw + TILES * buf);
-    int ntc = MB_XS_BYTES / (4 * K);
+    int ntc = MB_XS_BYTES / (4 * Kp);
     if (ntc > 4) ntc = 4;
     if (ntc < 1) ntc = 1;
-    const int q4 = K / 4;   // 16-byte units per input row
+    const int q4 = Kp / 4;  // 16-byte units per input row of this part
 
     // 1. every weight tile of the block and the first input chunk in flight at once (cp.async), one wait
     for (int t = 0; t < TILES; ++t) {
-        const uint8_t* s0 = Wm0 + (size_t)(row_base + t * MB_ROWS) * nb * mb_bb(k0);
+        const uint8_t* s0 = Wm0 + (size_t)(row_base + t * MB_ROWS) * nbf * mb_bb(k0) + (size_t)(kbeg / 256) * mb_bb(k0);
         uint8_t* d0 = mbs_raw + t * buf;
-        for (int i = tid; i < span0 / 16; i += 256) mbs_cp16(d0 + 16 * i, s0 + 16 * i);
+        mbs_tile_copy(d0, s0, nb * mb_bb(k0), nbf * mb_bb(k0), tid);
         if (NMAT == 2) {
-            const uint8_t* s1 = Wm1 + (size_t)(row_base + t * MB_ROWS) * nb * mb_bb(k1);
-            for (int i = tid; i < span1 / 16; i += 256) mbs_cp16(d0 + span0 + 16 * i, s1 + 16 * i);
+            const uint8_t* s1 = Wm1 + (size_t)(row_base + t * MB_ROWS) * nbf * mb_bb(k1) + (size_t)(kbeg / 256) * mb_bb(k1);
+            mbs_tile_copy(d0 + span0, s1, nb * mb_bb(k1), nbf * mb_bb(k1), tid);
         }
     }
     for (int c0 = 0; c0 < ne; c0 += ntc) {
@@ -310,14 +334,14 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
             for (int i = tid; i < nt * q4; i += 256) {
                 const int j = i / q4, k4 = i - j * q4;
                 const int p = list[off + c0 + j];
-                mbs_cp16(xs + j * K + 4 * k4, in + (size_t)(p / IN_DIV) * K + 4 * k4);
+                mbs_cp16(xs + j * Kp + 4 * k4, in + (size_t)(p / IN_DIV) * K + kbeg + 4 * k4);
             }
         }
         if (c0 == 0) {
             for (int i = tid; i < nt * q4; i += 256) {
                 const int j = i / q4, k4 = i - j * q4;
                 const int p = list[off + c0 + j];
-                mbs_cp16(xs + j * K + 4 * k4, in + (size_t)(p / IN_DIV) * K + 4 * k4);
+                mbs_cp16(xs + j * Kp + 4 * k4, in + (size_t)(p / IN_DIV) * K + kbeg + 4 * k4);
             }
         }
         asm volatile("cp.async.commit_group;\n" ::);
@@ -325,7 +349,7 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
         __syncthreads();
         const float* xt[4];
         #pragma unroll
-        for (int tk = 0; tk < 4; ++tk) xt[tk] = xs + (tk < nt ? tk : 0) * K;
+        for (int tk = 0; tk < 4; ++tk) xt[tk] = xs + (tk < nt ? tk : 0) * Kp;
         // 3. each tile: one row of each matrix per warp, all tokens of the chunk, sums in registers
         #pragma unroll 1
         for (int t = 0; t < TILES; ++t) {
@@ -339,11 +363,15 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
             for (int tk = 0; tk < 4; ++tk) {
                 if (tk < nt) {
                     const float v0 = warp_sum(a0[tk]);
+                    const size_t po = (size_t)blockIdx.z * zstride + (size_t)list[off + c0 + tk] * rows + row;
                     if (NMAT == 2) {
                         const float v1 = warp_sum(a1[tk]);
-                        if (lane == 0) out[(size_t)list[off + c0 + tk] * rows + row] = v0 / (1.0f + expf(-v0)) * v1;
+                        if (lane == 0) {
+                            if (ks == 1) out[po] = v0 / (1.0f + expf(-v0)) * v1;   // fused SwiGLU
+                            else { out[po] = v0; out2[po] = v1; }                  // raw partials, see mb_gu_sum
+                        }
                     } else {
-                        if (lane == 0) out[(size_t)list[off + c0 + tk] * rows + row] = v0;
+                        if (lane == 0) out[po] = v0;
                     }
                 }
             }
@@ -355,15 +383,17 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
 extern "C" __global__ void mb_gu_f32(const unsigned long long* __restrict__ tab, const float* __restrict__ X,
                                      float* __restrict__ hid, const int* __restrict__ counts, const int* __restrict__ offs,
                                      const int* __restrict__ list, const int* __restrict__ uniq,
-                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base) {
-    mb_gemv_f32<8, 2, MB_GU_TILES>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base);
+                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base,
+                                     float* __restrict__ hid2, unsigned long long zstride) {
+    mb_gemv_f32<8, 2, MB_GU_TILES>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base, hid2, zstride);
 }
 
 extern "C" __global__ void mb_down_f32(const unsigned long long* __restrict__ tab, const float* __restrict__ hid,
                                        float* __restrict__ dn, const int* __restrict__ counts, const int* __restrict__ offs,
                                        const int* __restrict__ list, const int* __restrict__ uniq,
-                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base) {
-    mb_gemv_f32<1, 1, MB_DN_TILES>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base);
+                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base,
+                                       unsigned long long zstride) {
+    mb_gemv_f32<1, 1, MB_DN_TILES>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base, dn, zstride);
 }
 
 
@@ -376,7 +406,7 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
                                             float* __restrict__ out, const int* __restrict__ counts,
                                             const int* __restrict__ offs, const int* __restrict__ list,
                                             const int* __restrict__ uniq, const int* __restrict__ nuniq, int rows, int K,
-                                            int th, int k0, int k1, int u_base) {
+                                            int th, int k0, int k1, int u_base, float* __restrict__ out2, size_t zstride) {
     __shared__ __align__(16) __half As[NMAT][MB_MT][MB_LD];
     __shared__ __align__(16) __half Xs[MB_NPM][MB_LD];
     const int u = u_base + blockIdx.y;
@@ -402,7 +432,9 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
             #pragma unroll
             for (int c = 0; c < 4; ++c) acc[m][nc][c] = 0.f;
 
-    for (int kc = 0; kc < K; kc += MB_KC) {
+    // split-K: grid z = ks parts; part z covers K in [kbeg, kbeg + Kp) (absolute offsets into the weight rows and X)
+    const int Kp = K / gridDim.z, kbeg = blockIdx.z * Kp;
+    for (int kc = kbeg; kc < kbeg + Kp; kc += MB_KC) {
         __syncthreads();  // previous chunk's mma done with As / Xs
         for (int i = tid; i < MB_NPM * 8; i += 128) {
             const int j = i >> 3, c8 = i & 7;
@@ -454,7 +486,14 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
             for (int ri = 0; ri < 2; ++ri) {
                 const int r = row0 + warp * 16 + g + ri * 8;
                 const float v0 = acc[0][nc][ri * 2 + cn];
-                out[(size_t)p * rows + r] = NMAT == 2 ? v0 / (1.0f + expf(-v0)) * acc[1][nc][ri * 2 + cn] : v0;
+                const size_t po = (size_t)blockIdx.z * zstride + (size_t)p * rows + r;
+                if (NMAT == 2) {
+                    const float v1 = acc[1][nc][ri * 2 + cn];
+                    if (gridDim.z == 1) out[po] = v0 / (1.0f + expf(-v0)) * v1;   // fused SwiGLU
+                    else { out[po] = v0; out2[po] = v1; }                          // raw partials, see mb_gu_sum
+                } else {
+                    out[po] = v0;
+                }
             }
         }
     }
@@ -463,13 +502,57 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
 extern "C" __global__ void mb_gu_mma(const unsigned long long* __restrict__ tab, const float* __restrict__ X,
                                      float* __restrict__ hid, const int* __restrict__ counts, const int* __restrict__ offs,
                                      const int* __restrict__ list, const int* __restrict__ uniq,
-                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base) {
-    mb_gemm_mma<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base);
+                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base,
+                                     float* __restrict__ hid2, unsigned long long zstride) {
+    mb_gemm_mma<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base, hid2, zstride);
 }
 
 extern "C" __global__ void mb_down_mma(const unsigned long long* __restrict__ tab, const float* __restrict__ hid,
                                        float* __restrict__ dn, const int* __restrict__ counts, const int* __restrict__ offs,
                                        const int* __restrict__ list, const int* __restrict__ uniq,
-                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base) {
-    mb_gemm_mma<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base);
+                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base,
+                                       unsigned long long zstride) {
+    mb_gemm_mma<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base, dn, zstride);
+}
+
+// Split-K epilogues (grid z = ks > 1 in gate/up and down). Partials are per part z at z * zstride floats: gate in pg,
+// up in pu (gate/up), down in pg (down). Sum over z in part order, then SwiGLU (gate/up) into hid. Only the pairs of
+// the experts u_base .. u_base + grid.y - 1 are written, the same set the expert kernels touched.
+extern "C" __global__ void __launch_bounds__(256) mb_gu_sum(const float* __restrict__ pg, const float* __restrict__ pu,
+                                                           float* __restrict__ hid, const int* __restrict__ counts,
+                                                           const int* __restrict__ offs, const int* __restrict__ list,
+                                                           const int* __restrict__ uniq, const int* __restrict__ nuniq,
+                                                           int ff, int ks, unsigned long long zstride, int u_base) {
+    const int u = u_base + blockIdx.y;
+    if (u >= *nuniq) return;
+    const int e = uniq[u], ne = counts[e], off = offs[e];
+    const int f = blockIdx.x * 256 + threadIdx.x;
+    if (f >= ff) return;
+    for (int j = 0; j < ne; ++j) {
+        const size_t i = (size_t)list[off + j] * ff + f;
+        float g = 0.f, v = 0.f;
+        for (int z = 0; z < ks; ++z) {
+            g += pg[(size_t)z * zstride + i];
+            v += pu[(size_t)z * zstride + i];
+        }
+        hid[i] = g / (1.0f + expf(-g)) * v;
+    }
+}
+
+extern "C" __global__ void __launch_bounds__(256) mb_dn_sum(const float* __restrict__ pd, float* __restrict__ dn,
+                                                           const int* __restrict__ counts, const int* __restrict__ offs,
+                                                           const int* __restrict__ list, const int* __restrict__ uniq,
+                                                           const int* __restrict__ nuniq, int d, int ks,
+                                                           unsigned long long zstride, int u_base) {
+    const int u = u_base + blockIdx.y;
+    if (u >= *nuniq) return;
+    const int e = uniq[u], ne = counts[e], off = offs[e];
+    const int f = blockIdx.x * 256 + threadIdx.x;
+    if (f >= d) return;
+    for (int j = 0; j < ne; ++j) {
+        const size_t i = (size_t)list[off + j] * d + f;
+        float s = 0.f;
+        for (int z = 0; z < ks; ++z) s += pd[(size_t)z * zstride + i];
+        dn[i] = s;
+    }
 }

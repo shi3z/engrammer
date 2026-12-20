@@ -81,6 +81,7 @@ pub const KERNEL_IMAGES: &[(&str, &[u8])] = &[
     ("gemm_b", include_bytes!("../../../kernels/cuda/gemm_b.cubin")),
     ("moe_b", include_bytes!("../../../kernels/cuda/moe_b.cubin")),
     ("sample", include_bytes!("../../../kernels/cuda/sample.cubin")),
+    ("layout_test", include_bytes!("../../../kernels/cuda/layout_test.cubin")),
 ];
 
 /// A stream handle. Operations queued on it run in order; different streams may overlap.

@@ -345,3 +345,126 @@ pub fn lm_head_argmax(gpu: &Gpu, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, id
 pub fn kind_name(kind: WKind) -> &'static str {
     suffix(kind)
 }
+
+/// Summation variant of the split-K small path (kernels/cuda/gemm_b.cu, "split-K small path"). The partials are the same
+/// in all three; only the second stage differs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SkVariant {
+    /// gemm_b_sksmall (grid = row groups x ks) then gemm_b_splitk_reduce.
+    TwoStage,
+    /// gemm_b_sksmall with this many blocks, each looping over (row group, part) items; then gemm_b_splitk_reduce.
+    Persistent(u32),
+    /// gemm_b_skdone: per-row atomic counter; the last part to finish sums the partials and resets the counter.
+    LastBlock,
+}
+
+/// Static kernel names of the split-K small path (done = gemm_b_skdone, else gemm_b_sksmall).
+fn sk_small_name(kind: WKind, bm: usize, done: bool) -> &'static str {
+    match (kind, bm, done) {
+        (WKind::Q8_0, 1, false) => "gemm_b_sksmall1_q8_0",
+        (WKind::Q8_0, 2, false) => "gemm_b_sksmall2_q8_0",
+        (WKind::Q8_0, 4, false) => "gemm_b_sksmall4_q8_0",
+        (WKind::Q8_0, _, false) => "gemm_b_sksmall8_q8_0",
+        (WKind::Q8_0, 1, true) => "gemm_b_skdone1_q8_0",
+        (WKind::Q8_0, 2, true) => "gemm_b_skdone2_q8_0",
+        (WKind::Q8_0, 4, true) => "gemm_b_skdone4_q8_0",
+        (WKind::Q8_0, _, true) => "gemm_b_skdone8_q8_0",
+        (WKind::Q4K, 1, false) => "gemm_b_sksmall1_q4_k",
+        (WKind::Q4K, 2, false) => "gemm_b_sksmall2_q4_k",
+        (WKind::Q4K, 4, false) => "gemm_b_sksmall4_q4_k",
+        (WKind::Q4K, _, false) => "gemm_b_sksmall8_q4_k",
+        (WKind::Q4K, 1, true) => "gemm_b_skdone1_q4_k",
+        (WKind::Q4K, 2, true) => "gemm_b_skdone2_q4_k",
+        (WKind::Q4K, 4, true) => "gemm_b_skdone4_q4_k",
+        (WKind::Q4K, _, true) => "gemm_b_skdone8_q4_k",
+        (WKind::Q5K, 1, false) => "gemm_b_sksmall1_q5_k",
+        (WKind::Q5K, 2, false) => "gemm_b_sksmall2_q5_k",
+        (WKind::Q5K, 4, false) => "gemm_b_sksmall4_q5_k",
+        (WKind::Q5K, _, false) => "gemm_b_sksmall8_q5_k",
+        (WKind::Q5K, 1, true) => "gemm_b_skdone1_q5_k",
+        (WKind::Q5K, 2, true) => "gemm_b_skdone2_q5_k",
+        (WKind::Q5K, 4, true) => "gemm_b_skdone4_q5_k",
+        (WKind::Q5K, _, true) => "gemm_b_skdone8_q5_k",
+        (WKind::Q6K, 1, false) => "gemm_b_sksmall1_q6_k",
+        (WKind::Q6K, 2, false) => "gemm_b_sksmall2_q6_k",
+        (WKind::Q6K, 4, false) => "gemm_b_sksmall4_q6_k",
+        (WKind::Q6K, _, false) => "gemm_b_sksmall8_q6_k",
+        (WKind::Q6K, 1, true) => "gemm_b_skdone1_q6_k",
+        (WKind::Q6K, 2, true) => "gemm_b_skdone2_q6_k",
+        (WKind::Q6K, 4, true) => "gemm_b_skdone4_q6_k",
+        (WKind::Q6K, _, true) => "gemm_b_skdone8_q6_k",
+        _ => unreachable!("split-K small path: quantized kinds only"),
+    }
+}
+
+/// Split-K on the small path (B <= 8, Q8_0 / Q4_K / Q5_K / Q6_K): Y[b][r] = sum_k X[b][k] W[r][k], with K in `ks` parts.
+/// `part`: ks * batch * rows f32 (`splitk::part_bytes`); `cnt`: rows u32 counters (LastBlock only; zero at open).
+/// Each part is a whole number of blocks (32 values for Q8_0, 256 for the K-quants). Launches allocate nothing.
+#[allow(clippy::too_many_arguments)]
+pub fn gemm_b_small_splitk(gpu: &Gpu, v: SkVariant, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdeviceptr,
+                           part: CUdeviceptr, cnt: CUdeviceptr, rows: usize, k: usize, batch: usize, ks: usize,
+                           s: &Stream) -> Result<(), String> {
+    if matches!(kind, WKind::F32 | WKind::BF16) {
+        return Err(format!("split-K small path: {kind:?} is not split"));
+    }
+    if batch == 0 || batch > SMALL_MAX_B {
+        return Err(format!("split-K small path takes B <= {SMALL_MAX_B}, got {batch}"));
+    }
+    if ks < 2 {
+        return Err("split-K small path needs ks >= 2 (use gemm_b_path for ks = 1)".into());
+    }
+    check_shape_ks(kind, rows, k, batch, ks)?;
+    if part == 0 {
+        return Err("split-K small path needs partial scratch".into());
+    }
+    let bm = batch.next_power_of_two();
+    let ngrp = rows.div_ceil(8);
+    let nitems = ngrp * ks;
+    let n = batch * rows;
+    match v {
+        SkVariant::TwoStage | SkVariant::Persistent(_) => {
+            let grid = match v {
+                SkVariant::Persistent(g) => (g.max(1) as usize).min(nitems),
+                _ => nitems,
+            };
+            gpu.launch("gemm_b", sk_small_name(kind, bm, false), [grid as u32, 1, 1], [256, 1, 1], 0, s, &[
+                Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(part), Arg::I32(rows as i32), Arg::I32(k as i32), Arg::I32(batch as i32),
+                Arg::I32(ks as i32), Arg::I32(ngrp as i32), Arg::I32(nitems as i32)])?;
+            gpu.launch("gemm_b", "gemm_b_splitk_reduce", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
+                       &[Arg::Ptr(part), Arg::Ptr(y), Arg::I32(n as i32), Arg::I32(ks as i32)])
+        }
+        SkVariant::LastBlock => {
+            if cnt == 0 {
+                return Err("split-K last-block variant needs the row counters".into());
+            }
+            gpu.launch("gemm_b", sk_small_name(kind, bm, true), [ngrp as u32, ks as u32, 1], [256, 1, 1], 0, s, &[
+                Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(part), Arg::Ptr(y), Arg::Ptr(cnt), Arg::I32(rows as i32),
+                Arg::I32(k as i32), Arg::I32(batch as i32), Arg::I32(ks as i32)])
+        }
+    }
+}
+
+/// Dense GEMM with the measured split-K plan (`splitk::choose`). `sc` is the scratch allocated once at open; the call fails
+/// if it does not cover (rows, batch, plan.ks). ks = 1 is exactly `gemm_b`. Launches allocate nothing.
+#[allow(clippy::too_many_arguments)]
+pub fn gemm_b_auto(gpu: &Gpu, sc: &crate::splitk::Scratch, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdeviceptr,
+                   rows: usize, k: usize, batch: usize, s: &Stream) -> Result<(), String> {
+    use crate::splitk::{choose, Variant};
+    let plan = choose(kind, rows, k, batch, 0);
+    if plan.ks == 1 {
+        return gemm_b(gpu, kind, w, x, y, rows, k, batch, s);
+    }
+    if rows > sc.max_rows || batch > sc.max_b || plan.ks > sc.max_ks {
+        return Err(format!("gemm_b_auto: scratch ({} rows, {} batch, {} parts) too small for {rows}x{batch}x{}", sc.max_rows, sc.max_b, sc.max_ks, plan.ks));
+    }
+    if batch <= SMALL_MAX_B {
+        let v = match plan.variant {
+            Variant::LastBlock => SkVariant::LastBlock,
+            Variant::Persistent => SkVariant::Persistent((crate::splitk::sm_count(gpu)? * 4).max(1)),
+            _ => SkVariant::TwoStage,
+        };
+        gemm_b_small_splitk(gpu, v, kind, w, x, y, sc.part(), sc.cnt(), rows, k, batch, plan.ks, s)
+    } else {
+        gemm_b_split(gpu, Path::Mma, kind, w, x, y, sc.part(), rows, k, batch, plan.ks, s)
+    }
+}

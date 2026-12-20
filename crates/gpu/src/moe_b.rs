@@ -20,6 +20,7 @@ use engrammer_backend_cuda::{CUdeviceptr, DeviceBuf};
 use crate::expert_cache::{ExpertCache, LayerSpec};
 use crate::gemv::WKind;
 use crate::moe::MoeLayer;
+use crate::splitk::{self, Variant};
 
 /// Largest batch: 64 tokens x 8 slots = 512 pairs, one mma pass of 64 pairs per expert.
 pub const MAX_B: usize = 64;
@@ -85,6 +86,10 @@ pub struct MoeBScratch {
     sh_h: DeviceBuf,
     sh_out: DeviceBuf,
     sh_logit: DeviceBuf,
+    /// split-K partials (kernels: mb_gu_* / mb_down_* with grid z = ks, then mb_gu_sum / mb_dn_sum). Part A: gate partials,
+    /// then the down partials; part B: up partials. Sized for splitk::TABLE_MAX_KS parts (see `new`).
+    part_a: DeviceBuf,
+    part_b: DeviceBuf,
 }
 
 impl MoeBScratch {
@@ -114,12 +119,15 @@ impl MoeBScratch {
             sh_h: f(max_b * l.n_ff_shexp)?,
             sh_out: f(max_b * l.n_embd)?,
             sh_logit: f(max_b)?,
+            part_a: f(splitk::TABLE_MAX_KS * np * l.n_embd.max(l.n_ff))?,
+            part_b: f(splitk::TABLE_MAX_KS * np * l.n_ff)?,
         })
     }
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
         for b in [self.logits, self.ids, self.wts, self.ptab, self.counts, self.offs, self.list, self.uniq, self.nuniq,
-                  self.rank, self.ids_w, self.hid, self.dn, self.sh_g, self.sh_u, self.sh_h, self.sh_out, self.sh_logit] {
+                  self.rank, self.ids_w, self.hid, self.dn, self.sh_g, self.sh_u, self.sh_h, self.sh_out, self.sh_logit,
+                  self.part_a, self.part_b] {
             gpu.free(b)?;
         }
         Ok(())
@@ -130,14 +138,22 @@ impl MoeBScratch {
 /// wherever they are). `x` and `out` are device f32 [b, n_embd].
 pub fn forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, out: CUdeviceptr, b: usize, th: u32,
                s: &Stream) -> Result<(), String> {
-    run(gpu, l, sc, None, x, out, b, th, s, &mut |_| {})
+    run(gpu, l, sc, None, x, out, b, th, s, None, &mut |_| {})
+}
+
+/// `forward` with explicit split-K parts for the gate/up and the down projections (`ks_gu`, `ks_dn` >= 1; 1 = the
+/// expert-parallel path). Used by the sweep and the tests; `forward` takes the parts from `splitk::choose`.
+#[allow(clippy::too_many_arguments)]
+pub fn forward_splitk(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, out: CUdeviceptr, b: usize, th: u32,
+                      ks_gu: usize, ks_dn: usize, s: &Stream) -> Result<(), String> {
+    run(gpu, l, sc, None, x, out, b, th, s, Some((ks_gu, ks_dn)), &mut |_| {})
 }
 
 /// `forward` for a host-mapped layer through the device LRU cache, in waves of `cache.n_slots()` experts (see the module
 /// docs). `cache` layer `layer` must have been built from this layer's expert tensors.
 pub fn forward_cached(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: &mut ExpertCache, layer: usize, x: CUdeviceptr,
                       out: CUdeviceptr, b: usize, th: u32, s: &Stream) -> Result<(), String> {
-    run(gpu, l, sc, Some((cache, layer)), x, out, b, th, s, &mut |_| {})
+    run(gpu, l, sc, Some((cache, layer)), x, out, b, th, s, None, &mut |_| {})
 }
 
 /// Same as `forward` / `forward_cached` (`cache` = None for resident layers), calling `mark(name)` at each stage
@@ -146,12 +162,25 @@ pub fn forward_cached(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: &mut Exp
 pub fn forward_marked(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCache, usize)>, x: CUdeviceptr,
                       out: CUdeviceptr, b: usize, th: u32, s: &Stream, mark: &mut dyn FnMut(&'static str))
     -> Result<(), String> {
-    run(gpu, l, sc, cache, x, out, b, th, s, mark)
+    run(gpu, l, sc, cache, x, out, b, th, s, None, mark)
+}
+
+/// Split-K parts of one projection: `ks` must divide K into whole K-quant superblocks (and the mma chunks of 64).
+fn check_ks(kind: WKind, k: usize, ks: usize) -> Result<(), String> {
+    if ks == 0 || ks > splitk::TABLE_MAX_KS {
+        return Err(format!("moe_b: split-K parts {ks} outside 1..={}", splitk::TABLE_MAX_KS));
+    }
+    let gran = if matches!(kind, WKind::Q4K | WKind::Q5K | WKind::Q6K) { 256 } else { 64 };
+    if k % (gran * ks) != 0 {
+        return Err(format!("moe_b: K = {k} with {ks} parts: each part must be a multiple of {gran} for {kind:?}"));
+    }
+    Ok(())
 }
 
 #[allow(clippy::too_many_arguments)]
 fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCache, usize)>, x: CUdeviceptr,
-       out: CUdeviceptr, b: usize, th: u32, s: &Stream, mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
+       out: CUdeviceptr, b: usize, th: u32, s: &Stream, ks: Option<(usize, usize)>,
+       mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
     if b == 0 || b > sc.max_b {
         return Err(format!("moe_b: b = {b} outside 1..={}", sc.max_b));
     }
@@ -159,6 +188,15 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
     let np = b * NU;
     let moe = "moe_b";
     let n_active = np.min(NE) as u32; // unique experts per call are at most min(256, pairs)
+    // split-K plan: from the measured table (expected pairs per expert = b * 8 / 256 on average; the table is keyed by B)
+    let (ksg, ksd) = match ks {
+        Some(p) => p,
+        None => (splitk::choose_moe(l.gate_kind, ff, d, b).ks, splitk::choose_moe(l.down_kind, d, ff, b).ks),
+    };
+    check_ks(l.gate_kind, d, ksg)?;
+    check_ks(l.up_kind, d, ksg)?;
+    check_ks(l.down_kind, ff, ksd)?;
+    let plan = Plan { ksg, ksd, np, variant: Variant::TwoStage };
 
     // 1. router logits for all tokens (each router row read once)
     gpu.launch(moe, "mb_f32_rows", [(NE as u32).div_ceil(8), b as u32, 1], [256, 1, 1], 0, s,
@@ -186,7 +224,7 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
             mark("ptab");
             shared_stage(gpu, l, sc, x, b, s)?;
             mark("shared");
-            expert_stage(gpu, l, sc, x, th, s, 0, n_active, mark)?;
+            expert_stage(gpu, l, sc, x, th, s, 0, n_active, plan, mark)?;
         }
         Some((c, layer)) => {
             if layer >= c.n_layers() {
@@ -215,7 +253,7 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
                 }
                 c.wait_fill(s, layer)?;
                 mark("fill_wait");
-                expert_stage(gpu, l, sc, x, th, s, u_base, wave_len, mark)?;
+                expert_stage(gpu, l, sc, x, th, s, u_base, wave_len, plan, mark)?;
             }
         }
     }
@@ -227,34 +265,66 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
     Ok(())
 }
 
+/// Split-K plan of one call: parts of gate/up (`ksg`) and down (`ksd`) over K, `np` pairs. The split kernels write raw
+/// partials at z * zstride; the epilogues mb_gu_sum / mb_dn_sum sum them (ks = 1 writes the outputs directly, as before).
+#[derive(Clone, Copy)]
+struct Plan {
+    ksg: usize,
+    ksd: usize,
+    np: usize,
+    #[allow(dead_code)]
+    variant: Variant,
+}
+
 /// Gate/up (SwiGLU -> hid) and down for the unique experts `u_base .. u_base + grid_y` of the current call. The f32 or the
 /// f16 path is chosen per expert by `th` on the device; experts outside the range are not touched.
 #[allow(clippy::too_many_arguments)]
 fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u32, s: &Stream, u_base: usize,
-                grid_y: u32, mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
+                grid_y: u32, plan: Plan, mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
     let (d, ff) = (l.n_embd, l.n_ff);
     let moe = "moe_b";
     let (kg, ku, kd) = (kind_code(l.gate_kind)?, kind_code(l.up_kind)?, kind_code(l.down_kind)?);
     let ub = u_base as i32;
-    // gate/up: f32 GEMV (8 rows per block) and f16 tensor cores (64 rows per block)
-    gpu.launch(moe, "mb_gu_f32", [(ff / (8 * GU_TILES)) as u32, grid_y, 1], [256, 1, 1], f32_smem(2, kg, ku, d, GU_TILES)?, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+    let (ksg, ksd) = (plan.ksg as u32, plan.ksd as u32);
+    // gate/up: outputs are hid (ksg = 1) or the gate partials (part A) with the up partials in part B (ksg > 1)
+    let zs_gu = (plan.np * ff) as u64;
+    let gu_out = if ksg > 1 { sc.part_a.ptr } else { sc.hid.ptr };
+    let gu_zs = if ksg > 1 { zs_gu } else { 0 };
+    gpu.launch(moe, "mb_gu_f32", [(ff / (8 * GU_TILES)) as u32, grid_y, ksg], [256, 1, 1],
+               f32_smem(2, kg, ku, d / plan.ksg, GU_TILES)?, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(gu_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
-        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub)])?;
-    gpu.launch(moe, "mb_gu_mma", [(ff / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub), Arg::Ptr(sc.part_b.ptr), Arg::U64(gu_zs)])?;
+    gpu.launch(moe, "mb_gu_mma", [(ff / 64) as u32, grid_y, ksg], [128, 1, 1], 0, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(gu_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
-        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub)])?;
+        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub), Arg::Ptr(sc.part_b.ptr), Arg::U64(gu_zs)])?;
+    if ksg > 1 {
+        gpu.launch(moe, "mb_gu_sum", [(ff as u32).div_ceil(256), grid_y, 1], [256, 1, 1], 0, s, &[
+            Arg::Ptr(sc.part_a.ptr), Arg::Ptr(sc.part_b.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr),
+            Arg::Ptr(sc.offs.ptr), Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32),
+            Arg::I32(ksg as i32), Arg::U64(zs_gu), Arg::I32(ub)])?;
+    }
     mark("gate_up");
-    // down projection over the hidden rows of each expert -> dn [np, d]
-    gpu.launch(moe, "mb_down_f32", [(d / (8 * DN_TILES)) as u32, grid_y, 1], [256, 1, 1], f32_smem(1, kd, 0, ff, DN_TILES)?, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+    // down projection over the hidden rows of each expert -> dn [np, d] (ksd > 1: partials in part A, then mb_dn_sum)
+    let zs_dn = (plan.np * d) as u64;
+    let dn_out = if ksd > 1 { sc.part_a.ptr } else { sc.dn.ptr };
+    let dn_zs = if ksd > 1 { zs_dn } else { 0 };
+    gpu.launch(moe, "mb_down_f32", [(d / (8 * DN_TILES)) as u32, grid_y, ksd], [256, 1, 1],
+               f32_smem(1, kd, 0, ff / plan.ksd, DN_TILES)?, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(dn_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
-        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])?;
-    gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub), Arg::U64(dn_zs)])?;
+    gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, ksd], [128, 1, 1], 0, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(dn_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
-        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])?;
+        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub), Arg::U64(dn_zs)])?;
+    if ksd > 1 {
+        gpu.launch(moe, "mb_dn_sum", [(d as u32).div_ceil(256), grid_y, 1], [256, 1, 1], 0, s, &[
+            Arg::Ptr(sc.part_a.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+            Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ksd as i32),
+            Arg::U64(zs_dn), Arg::I32(ub)])?;
+    }
     mark("down");
     Ok(())
 }
