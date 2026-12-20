@@ -28,7 +28,7 @@
 //! Attention. `Vce::forward` runs the orchestration of `FullAttnLayer::forward` with the physical page list taken from
 //! the sequence's page table (`fullattn::PageTable` has no way to take externally chosen physical ids, so the list is
 //! uploaded per call). The same kernels in kernels/cuda/fullattn.cu are used; no kernel change is needed.
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::os::raw::{c_int, c_uint, c_void};
 
 use engrammer_backend_cuda::runtime::{Arg, Event, Gpu, PinnedBuf, Stream};
@@ -1026,6 +1026,303 @@ impl<'g> Vce<'g> {
         gpu.free(self.pages_dev)?;
         self.scratch.free(gpu)?;
         self.pool.free(gpu)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Step-boundary residency policies (host only). The choice is made between decode steps from the pages that the
+// indexer selected in earlier steps (the union over full-attention layers, i.e. what the model read). It never runs
+// inside a layer, and it does not touch the device: the caller turns the chosen set into evict/restore calls.
+
+/// Sliding window over the decode steps' selections of one sequence: per logical page, the number of steps in the
+/// window that selected it (`mass`) and the last step that selected it (`last`).
+pub struct SelectionWindow {
+    window: usize,
+    steps: VecDeque<Vec<usize>>,
+    mass: Vec<u32>,
+    last: Vec<Option<u64>>,
+    step: u64,
+}
+
+impl SelectionWindow {
+    pub fn new(window: usize, n_pages: usize) -> Self {
+        assert!(window >= 1);
+        Self { window, steps: VecDeque::new(), mass: vec![0; n_pages], last: vec![None; n_pages], step: 0 }
+    }
+
+    /// Records the logical pages selected by one decode step. Duplicates are ignored.
+    pub fn record(&mut self, pages: &[usize]) {
+        let mut v = pages.to_vec();
+        v.sort_unstable();
+        v.dedup();
+        for &p in &v {
+            if p >= self.mass.len() {
+                self.mass.resize(p + 1, 0);
+                self.last.resize(p + 1, None);
+            }
+            self.mass[p] += 1;
+            self.last[p] = Some(self.step);
+        }
+        self.steps.push_back(v);
+        if self.steps.len() > self.window {
+            for p in self.steps.pop_front().unwrap_or_default() {
+                self.mass[p] -= 1;
+            }
+        }
+        self.step += 1;
+    }
+
+    /// Steps in the window that selected logical page `p`.
+    pub fn mass(&self, p: usize) -> u32 {
+        self.mass.get(p).copied().unwrap_or(0)
+    }
+
+    /// Last step (0-based, absolute) that selected logical page `p`.
+    pub fn last(&self, p: usize) -> Option<u64> {
+        self.last.get(p).copied().flatten()
+    }
+
+    /// Pages selected by the most recent step (the prediction for the next one).
+    pub fn previous(&self) -> &[usize] {
+        self.steps.back().map(|v| v.as_slice()).unwrap_or(&[])
+    }
+
+    pub fn steps_recorded(&self) -> u64 {
+        self.step
+    }
+}
+
+/// Residency policies compared under one GPU page budget (docs/VCE.md, section 9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResidentPolicy {
+    /// Most recently selected pages first (last-access order of the indexer selection).
+    Lru,
+    /// The `sinks` first pages and then the most recent pages by position; access history is ignored.
+    Recency { sinks: usize },
+    /// Highest selection mass over the window first (ties: more recent, then later position).
+    Importance,
+    /// Engramer-style: the previous step's selection is the prediction and is kept first; the rest of the budget is
+    /// filled in importance order. The set is prefetched one step ahead (the transfer overlaps the step).
+    Engram,
+}
+
+impl ResidentPolicy {
+    pub fn name(&self) -> &'static str {
+        match self {
+            ResidentPolicy::Lru => "lru",
+            ResidentPolicy::Recency { .. } => "recency",
+            ResidentPolicy::Importance => "importance",
+            ResidentPolicy::Engram => "engram",
+        }
+    }
+
+    /// Logical pages to keep on the GPU for the next step, sorted ascending, at most `budget` of them. The tail page
+    /// (where the next token is written) is always kept. When `n_pages <= budget` every page is kept.
+    pub fn choose(&self, w: &SelectionWindow, n_pages: usize, budget: usize) -> Vec<usize> {
+        if n_pages <= budget {
+            return (0..n_pages).collect();
+        }
+        assert!(budget >= 1, "budget must hold at least the tail page");
+        let tail = n_pages - 1;
+        let rest = budget - 1;
+        let mut keep: Vec<usize> = Vec::with_capacity(budget);
+        // Candidates in preference order (most preferred first), excluding the tail.
+        let by_recent = |a: &usize, b: &usize| (w.last(*b), *b).cmp(&(w.last(*a), *a));
+        let by_importance = |a: &usize, b: &usize| {
+            (w.mass(*b), w.last(*b), *b).cmp(&(w.mass(*a), w.last(*a), *a))
+        };
+        match *self {
+            ResidentPolicy::Lru => {
+                let mut order: Vec<usize> = (0..tail).collect();
+                order.sort_by(by_recent);
+                keep.extend(order.into_iter().take(rest));
+            }
+            ResidentPolicy::Recency { sinks } => {
+                let s = sinks.min(rest).min(tail);
+                keep.extend(0..s);
+                keep.extend((s..tail).rev().take(rest - s));
+            }
+            ResidentPolicy::Importance => {
+                let mut order: Vec<usize> = (0..tail).collect();
+                order.sort_by(by_importance);
+                keep.extend(order.into_iter().take(rest));
+            }
+            ResidentPolicy::Engram => {
+                let mut prev: Vec<usize> = w.previous().iter().copied().filter(|&p| p < tail).collect();
+                prev.sort_by(by_importance);
+                prev.truncate(rest);
+                let mut order: Vec<usize> = (0..tail).filter(|p| !prev.contains(p)).collect();
+                order.sort_by(by_importance);
+                keep.extend(prev.iter().copied());
+                keep.extend(order.into_iter().take(rest - prev.len()));
+            }
+        }
+        keep.push(tail);
+        keep.sort_unstable();
+        keep.dedup();
+        keep
+    }
+}
+
+/// Result of replaying a selection trace under one policy (`simulate`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct SimStats {
+    pub steps: usize,
+    /// Logical pages the indexer selected, summed over steps.
+    pub needed: u64,
+    /// Needed pages that were resident at the step.
+    pub hits: u64,
+    /// Needed pages that were not resident (a restore would have been needed).
+    pub misses: u64,
+    /// Pages moved to the GPU and off the GPU between steps.
+    pub h2d_pages: u64,
+    pub d2h_pages: u64,
+    /// Host time spent choosing residency (plus recording the selection), summed over steps.
+    pub decide_ns: u128,
+    pub max_decide_ns: u128,
+}
+
+impl SimStats {
+    pub fn hit_rate(&self) -> f64 {
+        if self.needed == 0 { 1.0 } else { self.hits as f64 / self.needed as f64 }
+    }
+}
+
+/// Replays `trace` (the logical pages selected at each decode step, tail page included) under `policy` with
+/// `budget` GPU pages. Residency for step t is decided at the boundary before it, from the selections of steps < t.
+/// The first step starts with an empty window.
+pub fn simulate(policy: ResidentPolicy, trace: &[Vec<usize>], n_pages: usize, budget: usize, window: usize) -> SimStats {
+    let mut w = SelectionWindow::new(window, n_pages);
+    let mut st = SimStats::default();
+    let mut resident = vec![false; n_pages];
+    let t0 = std::time::Instant::now();
+    for p in policy.choose(&w, n_pages, budget) {
+        resident[p] = true;
+        st.h2d_pages += 1;
+    }
+    st.decide_ns += t0.elapsed().as_nanos();
+    for needed in trace {
+        st.steps += 1;
+        for &p in needed {
+            st.needed += 1;
+            if resident[p] {
+                st.hits += 1;
+            } else {
+                st.misses += 1;
+            }
+        }
+        let t = std::time::Instant::now();
+        w.record(needed);
+        let next = policy.choose(&w, n_pages, budget);
+        let mut new_res = vec![false; n_pages];
+        for &p in &next {
+            new_res[p] = true;
+            if !resident[p] {
+                st.h2d_pages += 1;
+            }
+        }
+        for p in 0..n_pages {
+            if resident[p] && !new_res[p] {
+                st.d2h_pages += 1;
+            }
+        }
+        resident = new_res;
+        let dt = t.elapsed().as_nanos();
+        st.decide_ns += dt;
+        st.max_decide_ns = st.max_decide_ns.max(dt);
+    }
+    st
+}
+
+#[cfg(test)]
+mod residency_tests {
+    use super::*;
+
+    #[test]
+    fn window_mass_expires_with_the_window() {
+        let mut w = SelectionWindow::new(2, 8);
+        w.record(&[1, 3, 3]);
+        w.record(&[3]);
+        assert_eq!((w.mass(1), w.mass(3)), (1, 2));
+        w.record(&[5]);
+        assert_eq!((w.mass(1), w.mass(3), w.mass(5)), (0, 1, 1));
+        assert_eq!(w.last(3), Some(1));
+        assert_eq!(w.last(0), None);
+    }
+
+    #[test]
+    fn every_policy_keeps_tail_and_fills_budget() {
+        let mut w = SelectionWindow::new(4, 10);
+        w.record(&[2, 4, 7]);
+        for p in [ResidentPolicy::Lru, ResidentPolicy::Recency { sinks: 2 }, ResidentPolicy::Importance, ResidentPolicy::Engram] {
+            let k = p.choose(&w, 10, 5);
+            assert_eq!(k.len(), 5, "{}", p.name());
+            assert!(k.contains(&9), "{} must keep the tail", p.name());
+            assert!(k.windows(2).all(|x| x[0] < x[1]));
+        }
+        assert_eq!(ResidentPolicy::Importance.choose(&w, 4, 4), vec![0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn importance_prefers_mass_over_recency() {
+        let mut w = SelectionWindow::new(8, 10);
+        for _ in 0..3 {
+            w.record(&[1]);
+        }
+        w.record(&[6]);
+        w.record(&[7]);
+        // budget 3 = tail 9 + two pages. Importance: page 1 (mass 3), then 7 (mass 1, newer than 6).
+        assert_eq!(ResidentPolicy::Importance.choose(&w, 10, 3), vec![1, 7, 9]);
+        // LRU: the two most recently selected pages, 7 and 6.
+        assert_eq!(ResidentPolicy::Lru.choose(&w, 10, 3), vec![6, 7, 9]);
+    }
+
+    #[test]
+    fn recency_keeps_sinks_then_newest_positions() {
+        let w = SelectionWindow::new(1, 12);
+        assert_eq!(ResidentPolicy::Recency { sinks: 2 }.choose(&w, 12, 6), vec![0, 1, 8, 9, 10, 11]);
+    }
+
+    #[test]
+    fn engram_keeps_previous_selection_first() {
+        let mut w = SelectionWindow::new(4, 12);
+        w.record(&[2, 3]);
+        w.record(&[5]);
+        // previous selection is {5}; it is kept although its mass is the lowest of the window's pages
+        let k = ResidentPolicy::Engram.choose(&w, 12, 3);
+        assert!(k.contains(&5) && k.contains(&11));
+        assert_eq!(k.len(), 3);
+    }
+
+    #[test]
+    fn full_budget_is_all_pages_for_every_policy() {
+        let w = SelectionWindow::new(1, 4);
+        for p in [ResidentPolicy::Lru, ResidentPolicy::Recency { sinks: 1 }, ResidentPolicy::Importance, ResidentPolicy::Engram] {
+            assert_eq!(p.choose(&w, 4, 4), vec![0, 1, 2, 3]);
+        }
+    }
+
+    #[test]
+    fn simulate_counts_hits_and_moves() {
+        // 4 pages, budget 2, the tail (page 3) is always resident; the trace repeats {0, 3}
+        let trace: Vec<Vec<usize>> = (0..6).map(|_| vec![0, 3]).collect();
+        let s = simulate(ResidentPolicy::Importance, &trace, 4, 2, 4);
+        assert_eq!(s.steps, 6);
+        assert_eq!(s.needed, 12);
+        // step 0 starts from an empty window: the choice is by position, pages {2,3} are resident, page 0 misses
+        assert_eq!(s.misses, 1);
+        assert_eq!(s.hits, 11);
+        assert!(s.decide_ns > 0);
+    }
+
+    #[test]
+    fn simulate_with_full_budget_never_misses() {
+        let trace: Vec<Vec<usize>> = vec![vec![0, 5], vec![9], vec![2, 3, 4]];
+        for p in [ResidentPolicy::Lru, ResidentPolicy::Importance, ResidentPolicy::Engram] {
+            let s = simulate(p, &trace, 10, 10, 2);
+            assert_eq!(s.misses, 0);
+            assert_eq!(s.d2h_pages, 0);
+        }
     }
 }
 

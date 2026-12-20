@@ -131,3 +131,53 @@ eight-way cycle. The 80/20 schedule keeps the hot pair resident and restores abo
   logic) and the kernels.
 - Not measured: a policy that keeps a fixed subset of sequences resident under round-robin (for example MRU at
   sequence level). It would serve some of the turns without a restore; that is a hypothesis until it is run.
+
+## 9. Page-budget residency policies (C5): status
+
+Status: policies implemented and unit-tested; the needle evaluation is NOT run. No hit rate, transfer number or
+needle success in this section comes from the real model.
+
+Code: `vce::SelectionWindow`, `vce::ResidentPolicy` (`Lru`, `Recency { sinks }`, `Importance`, `Engram`), `vce::simulate`
+(host only). Unit tests: `vce::residency_tests` (8, pass). Overhead harness: `crates/gpu/examples/page_policy_eval.rs`,
+output `docs/measurements/page_policy.json`.
+
+Definitions (decided at the step boundary, from the selections of earlier steps; the tail page is always resident):
+- Selection signal: the logical pages the QSA indexer selected (`fa_select` mask, union over the 10 full-attention
+  layers). This is exactly what the model read; no extra attention-mass kernel is needed for it.
+- `Lru`: most recently selected pages first.
+- `Recency { sinks }`: the first `sinks` pages, then the newest pages by position.
+- `Importance`: highest selection mass over the last K steps (K = `window_steps`), ties to the more recent page.
+- `Engram`: the previous step's selection is kept first (the prediction), the rest of the budget by importance. Its
+  transfers are issued one step ahead, so they overlap compute; the decision itself is the same kind of set choice.
+
+Host decision cost (measured, `page_policy_eval`, host-only run without GPU, synthetic trace of 128 random-skew pages per
+step, GPU budget 50%, window 8, 400 steps; these numbers say nothing about hit rate):
+
+| context | pages (16 tok) | policy | decision mean | decision max |
+|---|---|---|---|---|
+| 8K | 512 | recency | 3.4 us | 5.6 us |
+| 8K | 512 | lru | 28 us | 50 us |
+| 8K | 512 | importance | 42 us | 70 us |
+| 8K | 512 | engram | 54 us | 58 us |
+| 32K | 2048 | recency | 10 us | 33 us |
+| 32K | 2048 | lru | 129 us | 189 us |
+| 32K | 2048 | importance | 168 us | 231 us |
+| 32K | 2048 | engram | 225 us | 293 us |
+
+Against a decode step of several ms, these are small, but they are host time per step and are not overlapped with
+the GPU in this harness; the step loop must run them after the step's sync.
+
+Not measured (and why):
+- Needle success, page hit rate, and transfer per step on the real model. The step needs the full model through the
+  VCE (`GpuModel::run` routes every full-attention layer through `FullAttnLayer::forward` on a `KvPool`, not through
+  `Vce`), and a miss has no defined meaning yet: the indexer selects blocks inside the layer, so a non-resident
+  selected page cannot be restored before the kernel reads it without a host wait in the layer loop.
+- Proposed hook (NOT applied; kernels are outside this module): `fa_select` takes a per-page resident bitmap and
+  clears mask bits of non-resident blocks, so a miss means "not attended" (an approximation that changes outputs).
+  The per-layer selection is then read back at the step boundary (one copy, after the sync) to feed
+  `SelectionWindow::record`. With a 100% budget the bitmap is all ones and the outputs must stay bit-identical to the
+  unpaged path. Only after that can the needle table be produced; the evaluation is 8K first, then 32K.
+- Engram's prefetch overlap: no transfer timing for it exists yet.
+
+Shipping recommendation: none yet. The policies are ready to be measured; `Importance` and `Engram` are the candidates
+because they use the model's own selection, but this is a hypothesis until the real-model run exists.

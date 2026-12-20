@@ -1,0 +1,14 @@
+{
+  "status": "host decision cost only; hit rate and needle success NOT measured (needs real indexer selections)",
+  "page_tokens": 16, "window_steps": 8, "selected_pages_per_step": 128, "steps": 400,
+  "runs": [
+    {"ctx": 8192, "pages": 512, "budget": 256, "policy": "lru", "decide_mean_us": 28.081, "decide_max_us": 49.622, "moved_h2d_pages_per_step": 49.59, "moved_d2h_pages_per_step": 48.95},
+    {"ctx": 8192, "pages": 512, "budget": 256, "policy": "recency", "decide_mean_us": 3.382, "decide_max_us": 5.604, "moved_h2d_pages_per_step": 0.64, "moved_d2h_pages_per_step": 0.00},
+    {"ctx": 8192, "pages": 512, "budget": 256, "policy": "importance", "decide_mean_us": 41.499, "decide_max_us": 70.131, "moved_h2d_pages_per_step": 31.57, "moved_d2h_pages_per_step": 30.93},
+    {"ctx": 8192, "pages": 512, "budget": 256, "policy": "engram", "decide_mean_us": 53.588, "decide_max_us": 58.445, "moved_h2d_pages_per_step": 48.87, "moved_d2h_pages_per_step": 48.23},
+    {"ctx": 32768, "pages": 2048, "budget": 1024, "policy": "lru", "decide_mean_us": 129.350, "decide_max_us": 188.760, "moved_h2d_pages_per_step": 55.73, "moved_d2h_pages_per_step": 53.17},
+    {"ctx": 32768, "pages": 2048, "budget": 1024, "policy": "recency", "decide_mean_us": 10.475, "decide_max_us": 32.645, "moved_h2d_pages_per_step": 2.56, "moved_d2h_pages_per_step": 0.00},
+    {"ctx": 32768, "pages": 2048, "budget": 1024, "policy": "importance", "decide_mean_us": 168.402, "decide_max_us": 230.674, "moved_h2d_pages_per_step": 55.73, "moved_d2h_pages_per_step": 53.17},
+    {"ctx": 32768, "pages": 2048, "budget": 1024, "policy": "engram", "decide_mean_us": 225.445, "decide_max_us": 292.559, "moved_h2d_pages_per_step": 55.73, "moved_d2h_pages_per_step": 53.17}
+  ]
+}
