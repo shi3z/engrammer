@@ -199,7 +199,8 @@ struct Active {
 
 impl Active {
     /// Records a sampled id: a stop id ends the sequence (not emitted); otherwise the id is emitted and becomes pending.
-    fn accept(&mut self, tok: u32, stops: &[u32]) {
+    /// Returns the id when it was emitted (None for a stop id).
+    fn accept(&mut self, tok: u32, stops: &[u32]) -> Option<u32> {
         self.pending = None;
         let now = Instant::now();
         if self.first_token.is_none() {
@@ -207,7 +208,7 @@ impl Active {
         }
         if stops.contains(&tok) {
             self.done = Some(StopReason::Eog);
-            return;
+            return None;
         }
         self.out.push(tok);
         self.times.push(now);
@@ -216,6 +217,7 @@ impl Active {
         } else {
             self.pending = Some(tok);
         }
+        Some(tok)
     }
 }
 
@@ -309,6 +311,8 @@ pub struct Scheduler {
     reserved_pages: usize,
     order: u64,
     checkpoints: HashMap<u64, Checkpoint>,
+    /// Tokens emitted since the last `take_emitted` (serving layer), as (request id, token id).
+    emitted: Vec<(u64, u32)>,
     pub stats: Stats,
 }
 
@@ -350,6 +354,7 @@ impl Scheduler {
             reserved_pages: 0,
             order: 0,
             checkpoints: HashMap::new(),
+            emitted: Vec::new(),
             stats: Stats { min_free_vram: usize::MAX, ..Default::default() },
         }
     }
@@ -401,6 +406,32 @@ impl Scheduler {
             c.free(m)?;
         }
         Ok(())
+    }
+
+    /// Tokens emitted since the last call, as (request id, token id), in emission order. A stop id is not emitted.
+    pub fn take_emitted(&mut self) -> Vec<(u64, u32)> {
+        std::mem::take(&mut self.emitted)
+    }
+
+    /// KV pages reserved (worst case) by the admitted sequences.
+    pub fn reserved_pages(&self) -> usize {
+        self.reserved_pages
+    }
+
+    /// Cancels request `id`: removed from the queue, or its active sequence is released (slot, KV pages, device state)
+    /// without a `Finished` record. Returns false when the id is neither queued nor active. Call between steps only.
+    pub fn cancel(&mut self, m: &mut GpuModel, id: u64) -> Result<bool, String> {
+        if let Some(p) = self.queue.iter().position(|(r, _)| r.id == id) {
+            self.queue.remove(p);
+            return Ok(true);
+        }
+        if let Some(i) = self.active.iter().position(|a| a.id == id) {
+            let a = self.active.swap_remove(i);
+            self.reserved_pages -= a.pages;
+            m.release_sequence(a.seq)?;
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     pub fn queued(&self) -> usize {
@@ -527,7 +558,10 @@ impl Scheduler {
             rep.decode_syncs = d.syncs - snap.syncs;
             rep.decode_b = idx.len();
             for (k, &i) in idx.iter().enumerate() {
-                self.active[i].accept(ids[k], &stops);
+                let id = self.active[i].id;
+                if let Some(t) = self.active[i].accept(ids[k], &stops) {
+                    self.emitted.push((id, t));
+                }
             }
             self.stats.decode_steps += 1;
             self.stats.decode_seq_sum += idx.len() as u64;
@@ -552,7 +586,9 @@ impl Scheduler {
             rep.prefill_tokens = end - start;
             a.prefilled = end;
             if end == a.prompt.len() {
-                a.accept(argmax(&logits), &stops);
+                if let Some(t) = a.accept(argmax(&logits), &stops) {
+                    self.emitted.push((a.id, t));
+                }
                 self.stats.prefills += 1;
             }
             self.stats.chunks += 1;
