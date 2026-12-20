@@ -333,9 +333,10 @@ fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u
 fn shared_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: usize, s: &Stream) -> Result<(), String> {
     let (d, ffs) = (l.n_embd, l.n_ff_shexp);
     let moe = "moe_b";
+    // Batched GEMM: every shared-expert weight row is read once for all b tokens (the per-token kernel re-read
+    // the weights for each token: 41 ms of a 114 ms step at B=24, see docs/measurements/e11_stage_chain.md).
     let q8_rows = |w: CUdeviceptr, xi: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize| -> Result<(), String> {
-        gpu.launch(moe, "mb_q8_rows", [(rows as u32).div_ceil(8), b as u32, 1], [256, 1, 1], 0, s,
-                   &[Arg::Ptr(w), Arg::Ptr(xi), Arg::Ptr(y), Arg::I32(rows as i32), Arg::I32(k as i32), Arg::I32(b as i32)])
+        crate::gemm_b::gemm_b(gpu, crate::gemv::WKind::Q8_0, w, xi, y, rows, k, b, s)
     };
     q8_rows(l.gate_shexp.ptr(), x, sc.sh_g.ptr, ffs, d)?;
     q8_rows(l.up_shexp.ptr(), x, sc.sh_u.ptr, ffs, d)?;
