@@ -1,0 +1,25 @@
+## D. bitwise hash of routed expert outputs (sc.dn, pairs x n_embd), trace routing step 0 and 1, layer 0
+B= 8 step=0 th= 0 fnv1a=080de445320ad027
+B= 8 step=0 th= 4 fnv1a=6794b46375136d18
+B= 8 step=0 th=64 fnv1a=68d3138ba990b6cf
+B= 8 step=1 th= 0 fnv1a=bef55c41cdffdaad
+B= 8 step=1 th= 4 fnv1a=276d56e61209611c
+B= 8 step=1 th=64 fnv1a=af5cbe6dfe258452
+B=16 step=0 th= 0 fnv1a=c2cac53c83a0b23c
+B=16 step=0 th= 4 fnv1a=9820e04eb3068807
+B=16 step=0 th=64 fnv1a=da818d0cb950a709
+B=16 step=1 th= 0 fnv1a=af08e3209765339d
+B=16 step=1 th= 4 fnv1a=a58e0db0a5eb29b5
+B=16 step=1 th=64 fnv1a=6a1e40b2a7b7de99
+B=24 step=0 th= 0 fnv1a=d022245f5f75ce7d
+B=24 step=0 th= 4 fnv1a=785cb91cdafae6ac
+B=24 step=0 th=64 fnv1a=ccbbfdc76175ba09
+B=24 step=1 th= 0 fnv1a=37ff886558b05d70
+B=24 step=1 th= 4 fnv1a=4977daf3acfc23f5
+B=24 step=1 th=64 fnv1a=0072aefa4786b5ef
+B=32 step=0 th= 0 fnv1a=1968eddc1c3d33a2
+B=32 step=0 th= 4 fnv1a=98ffc17ce7543e38
+B=32 step=0 th=64 fnv1a=ee03906033fe4061
+B=32 step=1 th= 0 fnv1a=ca568471de3da034
+B=32 step=1 th= 4 fnv1a=cc0f084865098c9e
+B=32 step=1 th=64 fnv1a=020257803eb80dfa

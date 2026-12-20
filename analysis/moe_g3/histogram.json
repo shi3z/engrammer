@@ -1,0 +1,201 @@
+{
+ "batches": {
+  "8": {
+   "batches_used": 8,
+   "mapped": {
+    "layer_steps": 3072,
+    "unique_experts_per_layer_step": 46.38,
+    "experts_by_bucket": {
+     "1": 105970,
+     "2-4": 36336,
+     "5-16": 164,
+     ">16": 0
+    },
+    "share_of_experts": {
+     "1": 0.7438,
+     "2-4": 0.255,
+     "5-16": 0.0012,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.539,
+     "2-4": 0.4567,
+     "5-16": 0.0043,
+     ">16": 0.0
+    },
+    "max_count": 7
+   },
+   "resident": {
+    "layer_steps": 37888,
+    "unique_experts_per_layer_step": 48.21,
+    "experts_by_bucket": {
+     "1": 1394672,
+     "2-4": 426531,
+     "5-16": 5219,
+     ">16": 0
+    },
+    "share_of_experts": {
+     "1": 0.7636,
+     "2-4": 0.2335,
+     "5-16": 0.0029,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.5752,
+     "2-4": 0.413,
+     "5-16": 0.0118,
+     ">16": 0.0
+    },
+    "max_count": 8
+   }
+  },
+  "16": {
+   "batches_used": 4,
+   "mapped": {
+    "layer_steps": 1536,
+    "unique_experts_per_layer_step": 83.36,
+    "experts_by_bucket": {
+     "1": 83943,
+     "2-4": 43331,
+     "5-16": 773,
+     ">16": 0
+    },
+    "share_of_experts": {
+     "1": 0.6556,
+     "2-4": 0.3384,
+     "5-16": 0.006,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.427,
+     "2-4": 0.5521,
+     "5-16": 0.0209,
+     ">16": 0.0
+    },
+    "max_count": 12
+   },
+   "resident": {
+    "layer_steps": 18944,
+    "unique_experts_per_layer_step": 86.48,
+    "experts_by_bucket": {
+     "1": 1108259,
+     "2-4": 516054,
+     "5-16": 14011,
+     ">16": 0
+    },
+    "share_of_experts": {
+     "1": 0.6765,
+     "2-4": 0.315,
+     "5-16": 0.0086,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.457,
+     "2-4": 0.5098,
+     "5-16": 0.0331,
+     ">16": 0.0
+    },
+    "max_count": 16
+   }
+  },
+  "24": {
+   "batches_used": 2,
+   "mapped": {
+    "layer_steps": 768,
+    "unique_experts_per_layer_step": 108.3,
+    "experts_by_bucket": {
+     "1": 46685,
+     "2-4": 34476,
+     "5-16": 2015,
+     ">16": 0
+    },
+    "share_of_experts": {
+     "1": 0.5613,
+     "2-4": 0.4145,
+     "5-16": 0.0242,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.3166,
+     "2-4": 0.6088,
+     "5-16": 0.0746,
+     ">16": 0.0
+    },
+    "max_count": 16
+   },
+   "resident": {
+    "layer_steps": 9472,
+    "unique_experts_per_layer_step": 111.92,
+    "experts_by_bucket": {
+     "1": 614072,
+     "2-4": 418835,
+     "5-16": 27215,
+     ">16": 31
+    },
+    "share_of_experts": {
+     "1": 0.5792,
+     "2-4": 0.3951,
+     "5-16": 0.0257,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.3377,
+     "2-4": 0.5744,
+     "5-16": 0.0877,
+     ">16": 0.0003
+    },
+    "max_count": 20
+   }
+  },
+  "32": {
+   "batches_used": 2,
+   "mapped": {
+    "layer_steps": 768,
+    "unique_experts_per_layer_step": 126.02,
+    "experts_by_bucket": {
+     "1": 47843,
+     "2-4": 43146,
+     "5-16": 5793,
+     ">16": 1
+    },
+    "share_of_experts": {
+     "1": 0.4943,
+     "2-4": 0.4458,
+     "5-16": 0.0599,
+     ">16": 0.0
+    },
+    "share_of_pairs": {
+     "1": 0.2433,
+     "2-4": 0.5735,
+     "5-16": 0.1831,
+     ">16": 0.0001
+    },
+    "max_count": 17
+   },
+   "resident": {
+    "layer_steps": 9472,
+    "unique_experts_per_layer_step": 129.68,
+    "experts_by_bucket": {
+     "1": 621143,
+     "2-4": 538276,
+     "5-16": 68634,
+     ">16": 293
+    },
+    "share_of_experts": {
+     "1": 0.5057,
+     "2-4": 0.4382,
+     "5-16": 0.0559,
+     ">16": 0.0002
+    },
+    "share_of_pairs": {
+     "1": 0.2562,
+     "2-4": 0.5687,
+     "5-16": 0.173,
+     ">16": 0.0022
+    },
+    "max_count": 23
+   }
+  }
+ },
+ "note": "per (B, class) counts of experts with count>0 over batch steps; pairs = B*8 per step"
+}

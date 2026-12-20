@@ -1,0 +1,60 @@
+B = 64, th =  0: max rel err vs per-pair moe_forward 2.489e-4
+test moe_b_small_path_matches_per_pair ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+     Running tests/moe_b_gpu.rs (target/release/build/engrammer-gpu/e34337d9cd5e15b6/out/moe_b_gpu-e34337d9cd5e15b6)
+running 2 tests
+layer38-cached th=64 B= 1: fills (misses) 8, unique 8, waves 1
+layer38-cached th=64 B= 1: max|diff|/max|ref| = 4.817e-8, routing sets differing: 0/1, unique experts 8
+layer38-cached th=64 B= 2: fills (misses) 8, unique 16, waves 1
+layer38-cached th=64 B= 2: max|diff|/max|ref| = 9.634e-8, routing sets differing: 0/2, unique experts 16
+layer38-cached th=64 B= 8: fills (misses) 41, unique 57, waves 1
+layer38-cached th=64 B= 8: max|diff|/max|ref| = 1.194e-7, routing sets differing: 0/8, unique experts 57
+layer0 th=64 B= 1: max|diff|/max|ref| = 2.542e-7, routing sets differing: 0/1, unique experts 8
+layer0 th=64 B= 2: max|diff|/max|ref| = 2.396e-7, routing sets differing: 0/2, unique experts 15
+layer0 th=64 B= 8: max|diff|/max|ref| = 3.227e-7, routing sets differing: 0/8, unique experts 49
+layer0 th=64 B=32: max|diff|/max|ref| = 5.206e-7, routing sets differing: 0/32, unique experts 127
+layer0 th=64 B=64: max|diff|/max|ref| = 4.392e-7, routing sets differing: 0/64, unique experts 171
+layer38-cached th=64 B=32: fills (misses) 66, unique 123, waves 2
+layer38-cached th=64 B=32: max|diff|/max|ref| = 3.313e-7, routing sets differing: 0/32, unique experts 123
+layer38-cached th=64 B=64: fills (misses) 62, unique 161, waves 2
+layer38-cached th=64 B=64: max|diff|/max|ref| = 3.313e-7, routing sets differing: 0/64, unique experts 161
+layer0 th= 4 B= 1: max|diff|/max|ref| = 2.542e-7, routing sets differing: 0/1, unique experts 8
+layer0 th= 4 B= 2: max|diff|/max|ref| = 2.396e-7, routing sets differing: 0/2, unique experts 15
+layer0 th= 4 B= 8: max|diff|/max|ref| = 1.349e-4, routing sets differing: 0/8, unique experts 49
+layer0 th= 4 B=32: max|diff|/max|ref| = 1.251e-4, routing sets differing: 0/32, unique experts 127
+layer0 th= 4 B=64: max|diff|/max|ref| = 2.242e-4, routing sets differing: 0/64, unique experts 171
+layer38-cached th= 4 B= 1: fills (misses) 4, unique 8, waves 1
+layer38-cached th= 4 B= 1: max|diff|/max|ref| = 4.817e-8, routing sets differing: 0/1, unique experts 8
+layer38-cached th= 4 B= 2: fills (misses) 6, unique 16, waves 1
+layer38-cached th= 4 B= 2: max|diff|/max|ref| = 9.634e-8, routing sets differing: 0/2, unique experts 16
+layer38-cached th= 4 B= 8: fills (misses) 32, unique 57, waves 1
+layer38-cached th= 4 B= 8: max|diff|/max|ref| = 1.194e-7, routing sets differing: 0/8, unique experts 57
+layer38-cached th= 4 B=32: fills (misses) 58, unique 123, waves 2
+layer38-cached th= 4 B=32: max|diff|/max|ref| = 7.846e-5, routing sets differing: 0/32, unique experts 123
+layer38-cached th= 4 B=64: fills (misses) 62, unique 161, waves 2
+layer38-cached th= 4 B=64: max|diff|/max|ref| = 9.077e-5, routing sets differing: 0/64, unique experts 161
+layer0 th= 0 B= 1: max|diff|/max|ref| = 2.358e-4, routing sets differing: 0/1, unique experts 8
+layer0 th= 0 B= 2: max|diff|/max|ref| = 3.844e-4, routing sets differing: 0/2, unique experts 15
+layer0 th= 0 B= 8: max|diff|/max|ref| = 4.241e-4, routing sets differing: 0/8, unique experts 49
+layer0 th= 0 B=32: max|diff|/max|ref| = 2.253e-4, routing sets differing: 0/32, unique experts 127
+layer0 th= 0 B=64: max|diff|/max|ref| = 2.489e-4, routing sets differing: 0/64, unique experts 171
+layer 0: worst f32 path 5.206e-7, default split 2.242e-4, f16 tensor-core path 4.241e-4
+layer38-cached th= 0 B= 1: fills (misses) 0, unique 8, waves 1
+layer38-cached th= 0 B= 1: max|diff|/max|ref| = 1.113e-4, routing sets differing: 0/1, unique experts 8
+layer38-cached th= 0 B= 2: fills (misses) 0, unique 16, waves 1
+layer38-cached th= 0 B= 2: max|diff|/max|ref| = 1.138e-4, routing sets differing: 0/2, unique experts 16
+layer38-cached th= 0 B= 8: fills (misses) 0, unique 57, waves 1
+layer38-cached th= 0 B= 8: max|diff|/max|ref| = 1.037e-4, routing sets differing: 0/8, unique experts 57
+layer38-cached th= 0 B=32: fills (misses) 5, unique 123, waves 2
+layer38-cached th= 0 B=32: max|diff|/max|ref| = 9.268e-5, routing sets differing: 0/32, unique experts 123
+layer38-cached th= 0 B=64: fills (misses) 62, unique 161, waves 2
+layer38-cached th= 0 B=64: max|diff|/max|ref| = 9.321e-5, routing sets differing: 0/64, unique experts 161
+layer 38 cached: worst f32 path 3.313e-7, default split 9.077e-5, f16 path 1.138e-4
+test moe_b_resident_layer0_matches_single_token ... ok
+test moe_b_cached_layer38_matches_single_token ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+     Running tests/moe_g3_gpu.rs (target/release/build/engrammer-gpu/7e0306fa4768cd82/out/moe_g3_gpu-7e0306fa4768cd82)
+running 2 tests
+test shared_expert_gemm_b_auto_matches_per_token ... ok
+test expert_paths_agree_and_default_is_deterministic ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s

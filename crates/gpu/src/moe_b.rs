@@ -45,13 +45,15 @@ pub fn waves_for(b: usize, slots: usize) -> usize {
 /// 8-row tiles per block of the f32 gate/up and down kernels (kernels/cuda/moe_b.cu: MB_GU_TILES, MB_DN_TILES).
 const GU_TILES: usize = 1;
 const DN_TILES: usize = 4;
+/// Shared bytes of the f32 path's input chunk (kernels/cuda/moe_b.cu: MB_XS_BYTES); ntc = clamp(MB_XS_BYTES / (4 K), 1, 4).
+const MB_XS_BYTES: usize = 24576;
 
 /// Shared bytes of the f32 expert kernels: `tiles` weight tiles (the 8-row span of each of `nmat` matrices with kinds k0, k1,
 /// input width K), then the input chunk of `ntc = min(4, 16384 / (4 K))` tokens (`mb_gemv_f32` in moe_b.cu).
 fn f32_smem(nmat: usize, k0: i32, k1: i32, k: usize, tiles: usize) -> Result<u32, String> {
     let bb = |k: i32| match k { 0 => 144usize, 1 => 176, _ => 210 };
     let tile = 8 * (k / 256) * (bb(k0) + if nmat == 2 { bb(k1) } else { 0 });
-    let ntc = (8192 / (4 * k)).clamp(1, 4);
+    let ntc = (MB_XS_BYTES / (4 * k)).clamp(1, 4);
     let bytes = tiles * tile + ntc * k * 4;
     if bytes > 48 * 1024 {
         return Err(format!("moe_b: f32 expert tiles need {bytes} bytes of shared memory (> 48 KiB)"));
@@ -90,6 +92,8 @@ pub struct MoeBScratch {
     /// then the down partials; part B: up partials. Sized for splitk::TABLE_MAX_KS parts (see `new`).
     part_a: DeviceBuf,
     part_b: DeviceBuf,
+    /// split-K scratch of the shared expert's dense Q8_0 GEMMs (`gemm_b_auto`): rows up to max(n_embd, n_ff_shexp)
+    shx: splitk::Scratch,
 }
 
 impl MoeBScratch {
@@ -99,7 +103,11 @@ impl MoeBScratch {
         }
         let f = |n: usize| gpu.alloc(n * 4);
         let np = max_b * NU;
+        let st = gpu.stream()?;
+        let shx = splitk::Scratch::new(gpu, &st, l.n_embd.max(l.n_ff_shexp), max_b, splitk::TABLE_MAX_KS)?;
+        drop(st);
         Ok(Self {
+            shx,
             max_b,
             logits: f(max_b * NE)?,
             ids: f(np)?,
@@ -130,7 +138,7 @@ impl MoeBScratch {
                   self.part_a, self.part_b] {
             gpu.free(b)?;
         }
-        Ok(())
+        self.shx.free(gpu)
     }
 }
 
@@ -336,7 +344,7 @@ fn shared_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: us
     // Batched GEMM: every shared-expert weight row is read once for all b tokens (the per-token kernel re-read
     // the weights for each token: 41 ms of a 114 ms step at B=24, see docs/measurements/e11_stage_chain.md).
     let q8_rows = |w: CUdeviceptr, xi: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize| -> Result<(), String> {
-        crate::gemm_b::gemm_b(gpu, crate::gemv::WKind::Q8_0, w, xi, y, rows, k, b, s)
+        crate::gemm_b::gemm_b_auto(gpu, &sc.shx, crate::gemv::WKind::Q8_0, w, xi, y, rows, k, b, s)
     };
     q8_rows(l.gate_shexp.ptr(), x, sc.sh_g.ptr, ffs, d)?;
     q8_rows(l.up_shexp.ptr(), x, sc.sh_u.ptr, ffs, d)?;
@@ -355,4 +363,122 @@ pub fn unique_experts(gpu: &Gpu, sc: &MoeBScratch, s: &Stream) -> Result<u32, St
     gpu.d2h_async(h.as_mut_ptr(), sc.nuniq.ptr, 4, s)?;
     s.sync()?;
     Ok(i32::from_le_bytes(h) as u32)
+}
+
+// ---- measurement helpers (examples/moe_g3_bench.rs). They bypass the router and use the same kernels and arguments as
+// `run` / `expert_stage` / `shared_stage`; nothing here is on the decode path.
+
+/// Routing from host ids (token-major, 8 per token, i32): uploads them to sc.ids, then mb_group and mb_ptab exactly as
+/// `run` does for a resident layer. Returns the number of unique experts (host read, syncs the stream).
+pub fn bench_route(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, ids: &[i32], s: &Stream) -> Result<u32, String> {
+    let np = ids.len();
+    if np == 0 || np > sc.max_b * NU {
+        return Err(format!("moe_b bench: {np} pairs outside 1..={}", sc.max_b * NU));
+    }
+    let bytes: Vec<u8> = ids.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let mut pin = gpu.pinned(bytes.len())?;
+    pin.as_mut_slice().copy_from_slice(&bytes);
+    gpu.h2d_async(sc.ids.ptr, pin.as_slice().as_ptr(), bytes.len(), s)?;
+    let moe = "moe_b";
+    gpu.launch(moe, "mb_group", [1, 1, 1], [256, 1, 1], 0, s,
+               &[Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+                 Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::Ptr(sc.rank.ptr)])?;
+    let eb_gate = (l.n_ff * l.gate_kind.row_bytes(l.n_embd)) as u64;
+    let eb_up = (l.n_ff * l.up_kind.row_bytes(l.n_embd)) as u64;
+    let eb_down = (l.n_embd * l.down_kind.row_bytes(l.n_ff)) as u64;
+    gpu.launch(moe, "mb_ptab", [(np as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s, &[
+        Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::U64(l.gate_exps.ptr()), Arg::U64(l.up_exps.ptr()),
+        Arg::U64(l.down_exps.ptr()), Arg::U64(eb_gate), Arg::U64(eb_up), Arg::U64(eb_down), Arg::Ptr(sc.ptab.ptr)])?;
+    let n = unique_experts(gpu, sc, s)?;
+    drop(pin);
+    Ok(n)
+}
+
+/// One expert projection kernel over all `grid_y` unique experts of the groups set by `bench_route`, ks = 1, every expert
+/// on the f32 path (`mma` = false, th = 64) or on the f16 path (`mma` = true, th = 0). Gate/up reads x (pair p: row p / 8)
+/// and writes sc.hid; down reads sc.hid and writes sc.dn.
+pub fn bench_expert(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, gate_up: bool, mma: bool, grid_y: u32,
+                    s: &Stream) -> Result<(), String> {
+    let (d, ff) = (l.n_embd, l.n_ff);
+    let moe = "moe_b";
+    let (kg, ku, kd) = (kind_code(l.gate_kind)?, kind_code(l.up_kind)?, kind_code(l.down_kind)?);
+    let th: i32 = if mma { 0 } else { 64 };
+    if gate_up {
+        let args = [
+            Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+            Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
+            Arg::I32(th), Arg::I32(kg), Arg::I32(ku), Arg::I32(0), Arg::Ptr(sc.part_b.ptr), Arg::U64(0)];
+        if mma {
+            gpu.launch(moe, "mb_gu_mma", [(ff / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &args)
+        } else {
+            gpu.launch(moe, "mb_gu_f32", [(ff / (8 * GU_TILES)) as u32, grid_y, 1], [256, 1, 1],
+                       f32_smem(2, kg, ku, d, GU_TILES)?, s, &args)
+        }
+    } else {
+        let args = [
+            Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+            Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
+            Arg::I32(th), Arg::I32(kd), Arg::I32(0), Arg::U64(0)];
+        if mma {
+            gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &args)
+        } else {
+            gpu.launch(moe, "mb_down_f32", [(d / (8 * DN_TILES)) as u32, grid_y, 1], [256, 1, 1],
+                       f32_smem(1, kd, 0, ff, DN_TILES)?, s, &args)
+        }
+    }
+}
+
+/// Expert stage (gate/up, down) of `run` for the groups set by `bench_route`: `grid_y` = unique experts, the split-K
+/// plan from `splitk::choose_moe` as in `run`, `th` as in `forward_b`. Output: sc.dn.
+pub fn bench_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: usize, th: u32, grid_y: u32,
+                   s: &Stream) -> Result<(), String> {
+    let np = b * NU;
+    let (ksg, ksd) = (splitk::choose_moe(l.gate_kind, l.n_ff, l.n_embd, b).ks, splitk::choose_moe(l.down_kind, l.n_embd, l.n_ff, b).ks);
+    let plan = Plan { ksg, ksd, np, variant: Variant::TwoStage };
+    expert_stage(gpu, l, sc, x, th, s, 0, grid_y, plan, &mut |_| {})
+}
+
+/// Shared expert with `shared_stage` (`per_token` = false: gemm_b over all rows, the current code) or with the previous
+/// per-token kernels (`per_token` = true: mb_q8_rows, grid (rows / 8, B), one launch per Q8_0 matrix per token block).
+/// Output: sc.sh_out (and sc.sh_logit).
+pub fn bench_shared(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: usize, per_token: bool, s: &Stream)
+    -> Result<(), String> {
+    if !per_token {
+        return shared_stage(gpu, l, sc, x, b, s);
+    }
+    let (d, ffs) = (l.n_embd, l.n_ff_shexp);
+    let moe = "moe_b";
+    let q8 = |w: CUdeviceptr, xi: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize| -> Result<(), String> {
+        gpu.launch(moe, "mb_q8_rows", [(rows / MB_ROWS_HOST) as u32, b as u32, 1], [256, 1, 1], 0, s, &[
+            Arg::Ptr(w), Arg::Ptr(xi), Arg::Ptr(y), Arg::I32(rows as i32), Arg::I32(k as i32), Arg::I32(b as i32)])
+    };
+    q8(l.gate_shexp.ptr(), x, sc.sh_g.ptr, ffs, d)?;
+    q8(l.up_shexp.ptr(), x, sc.sh_u.ptr, ffs, d)?;
+    let n = b * ffs;
+    gpu.launch("moe", "moe_swiglu", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
+               &[Arg::Ptr(sc.sh_g.ptr), Arg::Ptr(sc.sh_u.ptr), Arg::Ptr(sc.sh_h.ptr), Arg::I32(n as i32)])?;
+    gpu.launch(moe, "mb_f32_rows", [1, b as u32, 1], [256, 1, 1], 0, s,
+               &[Arg::Ptr(l.gate_inp_shexp.ptr()), Arg::Ptr(x), Arg::Ptr(sc.sh_logit.ptr), Arg::I32(1), Arg::I32(d as i32),
+                 Arg::I32(b as i32)])?;
+    q8(l.down_shexp.ptr(), sc.sh_h.ptr, sc.sh_out.ptr, d, ffs)
+}
+
+/// Rows per block of mb_q8_rows (kernels: MB_ROWS = 8, one warp per row).
+const MB_ROWS_HOST: usize = 8;
+
+/// Measurement only: sc.sh_out of the last shared-expert call for `b` tokens (host read, syncs the stream).
+pub fn bench_sh_out(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, b: usize, s: &Stream) -> Result<Vec<f32>, String> {
+    let n = b * l.n_embd;
+    let mut h = vec![0u8; n * 4];
+    gpu.d2h_async(h.as_mut_ptr(), sc.sh_out.ptr, n * 4, s)?;
+    s.sync()?;
+    Ok(h.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+}
+
+/// Measurement only: the first `np * d` values of sc.dn (routed expert outputs per pair of the last `bench_stage`).
+pub fn bench_dn(gpu: &Gpu, sc: &MoeBScratch, n: usize, s: &Stream) -> Result<Vec<f32>, String> {
+    let mut h = vec![0u8; n * 4];
+    gpu.d2h_async(h.as_mut_ptr(), sc.dn.ptr, n * 4, s)?;
+    s.sync()?;
+    Ok(h.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
 }

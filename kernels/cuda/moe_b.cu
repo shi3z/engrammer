@@ -167,7 +167,7 @@ extern "C" __global__ void mb_ptab(const int* __restrict__ ids, int np, unsigned
 // is decoded once for all tokens). The tokens' input vectors are staged in shared memory in chunks of NTC tokens and
 // shared by the 8 warps. The per-lane arithmetic and the warp reduction are those of moe.cu's dot_q*k, so each token's
 // sum is accumulated in the same order as in the per-pair path. Rows must be a multiple of MB_ROWS (2048, 512 here).
-#define MB_XS_BYTES 8192   // shared bytes of the input chunk: ntc = min(4, MB_XS_BYTES / (4 K)) tokens per chunk
+#define MB_XS_BYTES 24576  // shared bytes of the input chunk: ntc = min(4, MB_XS_BYTES / (4 K)) tokens per chunk (K = 2048: 3)
 #define MB_GU_TILES 1      // 8-row tiles per block of the gate/up f32 kernel (grid x = ff / (8 * tiles))
 #define MB_DN_TILES 4      // same for the down kernel (grid x = d / (8 * tiles))
 
