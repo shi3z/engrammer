@@ -2,9 +2,15 @@
 //! `moe::moe_forward` applied to each token, with each expert's weights read once per call for all of its tokens.
 //!
 //! Stages (one stream, no host readback; see the kernel file for the layout):
-//! router (mb_f32_rows) -> top-8 (moe_route_top8) -> device grouping (mb_group) -> pair table (mb_ptab for resident
-//! layers, `ExpertCache::issue` for cached layers) -> gate/up and down per expert, f32 GEMV path when the expert has
-//! <= `th` tokens, f16 tensor-core path otherwise -> shared expert (Q8_0 rows) -> combine.
+//! router (mb_f32_rows) -> top-8 (moe_route_top8) -> device grouping (mb_group) -> expert addresses -> gate/up and down
+//! per expert, f32 GEMV path when the expert has <= `th` pairs, f16 tensor-core path otherwise -> shared expert
+//! (Q8_0 rows) -> combine.
+//!
+//! Cached (host-mapped) layers: the unique experts are processed in waves of at most `slots` experts (the cache's slot
+//! count). Per wave: `mb_wave_ids` writes the wave's pair ids (other pairs get a resident pad expert, a lookup hit),
+//! `ExpertCache::issue` fills the wave's misses into slots (device side), the shared expert runs while the first fill
+//! is in flight, then the expert kernels of the wave run on `u_base..u_base + slots` of the unique list. A wave never
+//! evicts an expert of the same wave, so no expert is read from host memory: every miss is one transfer.
 //!
 //! `th`: experts with at most `th` (token, slot) pairs use the f32 path (bitwise equal to the per-pair kernels on the
 //! same bytes); larger groups use the f16 path. `th >= 64` gives f32 everywhere, `th = 0` gives f16 everywhere.
@@ -29,6 +35,12 @@ fn kind_code(k: WKind) -> Result<i32, String> {
     }
 }
 
+/// Number of waves a cached call uses for `b` tokens with `slots` cache slots: ceil(min(256, pairs) / slots). This is the
+/// host-known upper bound; a wave beyond the actual unique-expert count is empty (lookups only, no transfer).
+pub fn waves_for(b: usize, slots: usize) -> usize {
+    (b * NU).min(NE).div_ceil(slots)
+}
+
 /// Caller-owned scratch for up to `max_b` tokens. Allocated once; nothing is allocated per call.
 pub struct MoeBScratch {
     pub max_b: usize,
@@ -38,12 +50,16 @@ pub struct MoeBScratch {
     wts: DeviceBuf,
     /// pair table u64 [max_b * 8, 3] (gate, up, down expert base address per pair)
     pub ptab: DeviceBuf,
-    /// per expert pair counts [256], exclusive offsets [257], pair list [max_b * 8], unique experts [256] and count [1]
+    /// per expert pair counts [256], exclusive offsets [257], pair list [max_b * 8], unique experts [256], count [1],
+    /// uniq index of each expert [256]
     counts: DeviceBuf,
     offs: DeviceBuf,
     list: DeviceBuf,
     uniq: DeviceBuf,
     nuniq: DeviceBuf,
+    rank: DeviceBuf,
+    /// pair ids of one wave for `ExpertCache::issue` [max_b * 8] i32
+    ids_w: DeviceBuf,
     /// SwiGLU hidden per pair [max_b * 8, n_ff] and routed outputs per pair [max_b * 8, n_embd]
     hid: DeviceBuf,
     dn: DeviceBuf,
@@ -72,6 +88,8 @@ impl MoeBScratch {
             list: f(np)?,
             uniq: f(NE)?,
             nuniq: f(1)?,
+            rank: f(NE)?,
+            ids_w: f(np)?,
             hid: f(np * l.n_ff)?,
             dn: f(np * l.n_embd)?,
             sh_g: f(max_b * l.n_ff_shexp)?,
@@ -84,7 +102,7 @@ impl MoeBScratch {
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
         for b in [self.logits, self.ids, self.wts, self.ptab, self.counts, self.offs, self.list, self.uniq, self.nuniq,
-                  self.hid, self.dn, self.sh_g, self.sh_u, self.sh_h, self.sh_out, self.sh_logit] {
+                  self.rank, self.ids_w, self.hid, self.dn, self.sh_g, self.sh_u, self.sh_h, self.sh_out, self.sh_logit] {
             gpu.free(b)?;
         }
         Ok(())
@@ -98,9 +116,8 @@ pub fn forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, out: C
     run(gpu, l, sc, None, x, out, b, th, s, &mut |_| {})
 }
 
-/// `forward` for a host-mapped layer through the device LRU cache: `cache` layer `layer` must have been built from this
-/// layer's expert tensors. One `ExpertCache::issue` per call for the union of the batch's experts (the cache's lookup
-/// dedupes within the call: a repeated expert is a table hit, so each expert is transferred at most once).
+/// `forward` for a host-mapped layer through the device LRU cache, in waves of `cache.n_slots()` experts (see the module
+/// docs). `cache` layer `layer` must have been built from this layer's expert tensors.
 pub fn forward_cached(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: &mut ExpertCache, layer: usize, x: CUdeviceptr,
                       out: CUdeviceptr, b: usize, th: u32, s: &Stream) -> Result<(), String> {
     run(gpu, l, sc, Some((cache, layer)), x, out, b, th, s, &mut |_| {})
@@ -121,11 +138,10 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
     if b == 0 || b > sc.max_b {
         return Err(format!("moe_b: b = {b} outside 1..={}", sc.max_b));
     }
-    let (d, ff, ffs) = (l.n_embd, l.n_ff, l.n_ff_shexp);
+    let (d, ff) = (l.n_embd, l.n_ff);
     let np = b * NU;
-    let (kg, ku, kd) = (kind_code(l.gate_kind)?, kind_code(l.up_kind)?, kind_code(l.down_kind)?);
-    let n_active = np.min(256) as u32; // unique experts per call are at most min(256, pairs)
     let moe = "moe_b";
+    let n_active = np.min(NE) as u32; // unique experts per call are at most min(256, pairs)
 
     // 1. router logits for all tokens (each router row read once)
     gpu.launch(moe, "mb_f32_rows", [(NE as u32).div_ceil(8), 1, 1], [256, 1, 1], 0, s,
@@ -139,18 +155,22 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
     // 3. group the pairs by expert on the device
     gpu.launch(moe, "mb_group", [1, 1, 1], [256, 1, 1], 0, s,
                &[Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-                 Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr)])?;
+                 Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::Ptr(sc.rank.ptr)])?;
     mark("group");
-    // 4. expert addresses per pair: resident / zero-copy table, or the LRU cache (fill of the misses, one wait)
-    let eb_gate = (ff * l.gate_kind.row_bytes(d)) as u64;
-    let eb_up = (ff * l.up_kind.row_bytes(d)) as u64;
-    let eb_down = (d * l.down_kind.row_bytes(ff)) as u64;
-    let mut shared_done = false;
     match cache {
         None => {
+            // 4. expert addresses per pair from the resident / host-mapped base addresses; all experts in one pass
+            let eb_gate = (ff * l.gate_kind.row_bytes(d)) as u64;
+            let eb_up = (ff * l.up_kind.row_bytes(d)) as u64;
+            let eb_down = (d * l.down_kind.row_bytes(ff)) as u64;
             gpu.launch(moe, "mb_ptab", [(np as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s, &[
                 Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::U64(l.gate_exps.ptr()), Arg::U64(l.up_exps.ptr()),
                 Arg::U64(l.down_exps.ptr()), Arg::U64(eb_gate), Arg::U64(eb_up), Arg::U64(eb_down), Arg::Ptr(sc.ptab.ptr)])?;
+            mark("ptab");
+            shared_stage(gpu, l, sc, x, b, s)?;
+            mark("shared");
+            expert_stage(gpu, l, sc, x, th, s, 0, n_active)?;
+            mark("experts");
         }
         Some((c, layer)) => {
             if layer >= c.n_layers() {
@@ -161,48 +181,64 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
             if have.host != want.host || have.bytes != want.bytes {
                 return Err(format!("moe_b: cache layer {layer} was built from other expert tensors"));
             }
-            c.issue(gpu, s, layer, sc.ids.ptr, np, sc.ptab.ptr)?;
-            mark("cache_issue");
-            // the shared expert does not depend on the routing: queued while the fill runs (as moe_forward_cached)
-            shared_stage(gpu, l, sc, x, b, s)?;
-            mark("shared");
-            c.wait_fill(s, layer)?;
-            mark("fill_wait");
-            shared_done = true;
+            let slots = c.n_slots();
+            let waves = waves_for(b, slots);
+            for w in 0..waves {
+                let u_base = w * slots;
+                let wave_len = slots.min(n_active as usize) as u32;
+                // ids of this wave's pairs (others: pad), then the lookup and the fill of its misses
+                gpu.launch(moe, "mb_wave_ids", [1, 1, 1], [256, 1, 1], 0, s, &[
+                    Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.rank.ptr), Arg::Ptr(sc.uniq.ptr),
+                    Arg::Ptr(sc.nuniq.ptr), Arg::I32(slots as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
+                c.issue(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
+                mark("issue");
+                if w == 0 {
+                    // the shared expert does not depend on the routing: queued while the first fill runs
+                    shared_stage(gpu, l, sc, x, b, s)?;
+                    mark("shared");
+                }
+                c.wait_fill(s, layer)?;
+                mark("fill_wait");
+                expert_stage(gpu, l, sc, x, th, s, u_base, wave_len)?;
+                mark("experts");
+            }
         }
     }
-    mark("ptab");
-    if !shared_done {
-        shared_stage(gpu, l, sc, x, b, s)?;
-        mark("shared");
-    }
-    // 5. gate/up: f32 GEMV for experts with <= th pairs, f16 tensor cores for the others (SwiGLU epilogue -> hid)
-    let grid_y = n_active;
-    gpu.launch(moe, "mb_gu_f32", [(ff / 8) as u32, grid_y, 1], [256, 1, 1], (4 * d * 4) as u32, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
-        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku)])?;
-    gpu.launch(moe, "mb_gu_mma", [(ff / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
-        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku)])?;
-    mark("gate_up");
-    // 6. down projection over the hidden rows of each expert -> dn [np, d]
-    gpu.launch(moe, "mb_down_f32", [(d / 8) as u32, grid_y, 1], [256, 1, 1], (4 * ff * 4) as u32, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
-        Arg::I32(th as i32), Arg::I32(kd)])?;
-    gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
-        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
-        Arg::I32(th as i32), Arg::I32(kd)])?;
-    mark("down");
     // 8. out[t] = sum_k w[t, k] dn[t * 8 + k] + sigmoid(gate_t) * shared_t
     gpu.launch("moe", "moe_combine", [b as u32, 1, 1], [256, 1, 1], 0, s, &[
         Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.wts.ptr), Arg::Ptr(sc.sh_out.ptr), Arg::Ptr(sc.sh_logit.ptr), Arg::Ptr(out),
         Arg::I32(d as i32), Arg::I32(NU as i32)])?;
     mark("combine");
     Ok(())
+}
+
+/// Gate/up (SwiGLU -> hid) and down for the unique experts `u_base .. u_base + grid_y` of the current call. The f32 or the
+/// f16 path is chosen per expert by `th` on the device; experts outside the range are not touched.
+#[allow(clippy::too_many_arguments)]
+fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u32, s: &Stream, u_base: usize,
+                grid_y: u32) -> Result<(), String> {
+    let (d, ff) = (l.n_embd, l.n_ff);
+    let moe = "moe_b";
+    let (kg, ku, kd) = (kind_code(l.gate_kind)?, kind_code(l.up_kind)?, kind_code(l.down_kind)?);
+    let ub = u_base as i32;
+    // gate/up: f32 GEMV (8 rows per block) and f16 tensor cores (64 rows per block)
+    gpu.launch(moe, "mb_gu_f32", [(ff / 8) as u32, grid_y, 1], [256, 1, 1], (4 * d * 4) as u32, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
+        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub)])?;
+    gpu.launch(moe, "mb_gu_mma", [(ff / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
+        Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub)])?;
+    // down projection over the hidden rows of each expert -> dn [np, d]
+    gpu.launch(moe, "mb_down_f32", [(d / 8) as u32, grid_y, 1], [256, 1, 1], (4 * ff * 4) as u32, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
+        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])?;
+    gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
+        Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
+        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])
 }
 
 /// Shared expert (Q8_0 rows over all b tokens, one pass per matrix) and its sigmoid gate -> sc.sh_out, sc.sh_logit.

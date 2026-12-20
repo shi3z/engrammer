@@ -97,7 +97,8 @@ extern "C" __global__ void mb_q8_rows(const uint8_t* __restrict__ W, const float
 // (order within an expert unspecified: outputs are per pair, so the result does not depend on it), uniq[0..nuniq) =
 // experts with count > 0 in ascending order, *nuniq = their number.
 extern "C" __global__ void mb_group(const int* __restrict__ ids, int np, int* __restrict__ counts, int* __restrict__ offs,
-                                    int* __restrict__ list, int* __restrict__ uniq, int* __restrict__ nuniq) {
+                                    int* __restrict__ list, int* __restrict__ uniq, int* __restrict__ nuniq,
+                                    int* __restrict__ rank) {
     __shared__ int cnt[256];
     __shared__ int scan[256];
     __shared__ int fl[256];
@@ -121,7 +122,10 @@ extern "C" __global__ void mb_group(const int* __restrict__ ids, int np, int* __
     }
     counts[tid] = v;
     offs[tid] = scan[tid] - v;
-    if (v > 0) uniq[fl[tid] - 1] = tid;
+    if (v > 0) {
+        uniq[fl[tid] - 1] = tid;
+        rank[tid] = fl[tid] - 1;
+    }
     if (tid == 255) {
         offs[256] = np;
         *nuniq = fl[255];
@@ -130,6 +134,22 @@ extern "C" __global__ void mb_group(const int* __restrict__ ids, int np, int* __
     for (int p = tid; p < np; p += 256) {
         const int e = ids[p];
         list[offs[e] + pos[p]] = p;
+    }
+}
+
+// Ids of one wave for ExpertCache::issue: wave = uniq indices [u_base, u_base + S). Pairs of other experts get a pad
+// expert: uniq[u_base] (the wave's first expert) or, for an empty wave, uniq[last non-empty wave base]. The pad is
+// fetched at most once (it is a miss only before its first wave-expert pair) and never evicts anything in an empty wave.
+extern "C" __global__ void mb_wave_ids(const int* __restrict__ ids, int np, const int* __restrict__ rank,
+                                       const int* __restrict__ uniq, const int* __restrict__ nuniq, int S, int u_base,
+                                       int* __restrict__ ids_w) {
+    const int nu = *nuniq;
+    const int last_base = ((nu - 1) / S) * S;
+    const int pad = uniq[min(u_base, last_base)];
+    for (int p = blockIdx.x * blockDim.x + threadIdx.x; p < np; p += gridDim.x * blockDim.x) {
+        const int e = ids[p];
+        const int r = rank[e];
+        ids_w[p] = (r >= u_base && r < u_base + S) ? e : pad;
     }
 }
 
@@ -154,9 +174,9 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
                                             float* __restrict__ out, const int* __restrict__ counts,
                                             const int* __restrict__ offs, const int* __restrict__ list,
                                             const int* __restrict__ uniq, const int* __restrict__ nuniq, int rows, int K,
-                                            int th, int k0, int k1) {
+                                            int th, int k0, int k1, int u_base) {
     extern __shared__ float mxs[];
-    const int u = blockIdx.y;
+    const int u = u_base + blockIdx.y;
     if (u >= *nuniq) return;
     const int e = uniq[u];
     const int ne = counts[e];
@@ -201,15 +221,15 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
 extern "C" __global__ void mb_gu_f32(const unsigned long long* __restrict__ tab, const float* __restrict__ X,
                                      float* __restrict__ hid, const int* __restrict__ counts, const int* __restrict__ offs,
                                      const int* __restrict__ list, const int* __restrict__ uniq,
-                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku) {
-    mb_gemv_f32<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku);
+                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base) {
+    mb_gemv_f32<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base);
 }
 
 extern "C" __global__ void mb_down_f32(const unsigned long long* __restrict__ tab, const float* __restrict__ hid,
                                        float* __restrict__ dn, const int* __restrict__ counts, const int* __restrict__ offs,
                                        const int* __restrict__ list, const int* __restrict__ uniq,
-                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd) {
-    mb_gemv_f32<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0);
+                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base) {
+    mb_gemv_f32<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base);
 }
 
 // f16 tensor-core path for experts with count > th. Block = 128 threads (4 warps x 16 rows), 64 rows of one expert.
@@ -221,10 +241,10 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
                                             float* __restrict__ out, const int* __restrict__ counts,
                                             const int* __restrict__ offs, const int* __restrict__ list,
                                             const int* __restrict__ uniq, const int* __restrict__ nuniq, int rows, int K,
-                                            int th, int k0, int k1) {
+                                            int th, int k0, int k1, int u_base) {
     __shared__ __align__(16) __half As[NMAT][MB_MT][MB_LD];
     __shared__ __align__(16) __half Xs[MB_NPM][MB_LD];
-    const int u = blockIdx.y;
+    const int u = u_base + blockIdx.y;
     if (u >= *nuniq) return;
     const int e = uniq[u];
     const int ne = counts[e];
@@ -308,13 +328,13 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
 extern "C" __global__ void mb_gu_mma(const unsigned long long* __restrict__ tab, const float* __restrict__ X,
                                      float* __restrict__ hid, const int* __restrict__ counts, const int* __restrict__ offs,
                                      const int* __restrict__ list, const int* __restrict__ uniq,
-                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku) {
-    mb_gemm_mma<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku);
+                                     const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base) {
+    mb_gemm_mma<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base);
 }
 
 extern "C" __global__ void mb_down_mma(const unsigned long long* __restrict__ tab, const float* __restrict__ hid,
                                        float* __restrict__ dn, const int* __restrict__ counts, const int* __restrict__ offs,
                                        const int* __restrict__ list, const int* __restrict__ uniq,
-                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd) {
-    mb_gemm_mma<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0);
+                                       const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base) {
+    mb_gemm_mma<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base);
 }

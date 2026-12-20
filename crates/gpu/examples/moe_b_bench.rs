@@ -12,7 +12,7 @@ use engrammer_backend_cuda::DeviceBuf;
 use engrammer_gguf::GgufFile;
 use engrammer_gpu::expert_cache::{ExpertCache, LayerSpec};
 use engrammer_gpu::moe::{moe_forward, moe_forward_cached, MoeLayer, MoeScratch};
-use engrammer_gpu::moe_b::{self, MoeBScratch};
+use engrammer_gpu::moe_b::{self, waves_for, MoeBScratch};
 use engrammer_model::hparams::Hparams;
 
 const D: usize = 2048;
@@ -59,20 +59,21 @@ struct Timing {
     total: f32,
     stages: Vec<(&'static str, f32)>,
     uniq_mean: f32,
-    hits: u64,
+    /// non-empty waves per call (ceil(unique / slots)), mean over the measured calls; 0 for resident layers
+    nonempty_waves: f32,
     misses: u64,
 }
 
 #[allow(clippy::too_many_arguments)]
 fn time_moe_b(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, mut cache: Option<(&mut ExpertCache, usize)>, dx: &DeviceBuf,
-              dout: &DeviceBuf, b: usize, th: u32, s: &Stream, seed: u32) -> Timing {
+              dout: &DeviceBuf, b: usize, th: u32, s: &Stream, seed: u32, slots: usize) -> Timing {
     let nev = 16;
     let evs: Vec<Event> = (0..nev).map(|_| Event::new().unwrap()).collect();
     let mut totals = Vec::new();
     let mut stage_t: Vec<Vec<f32>> = Vec::new();
     let mut names: Vec<&'static str> = Vec::new();
     let mut uniq_sum = 0u64;
-    let mut hits = 0u64;
+    let mut waves_sum = 0u64;
     let mut misses = 0u64;
     if let Some((c, _)) = cache.as_mut() {
         c.reset_counters(gpu).unwrap();
@@ -107,11 +108,14 @@ fn time_moe_b(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, mut cache: Option<(&mut
         for i in 0..names.len() {
             stage_t[i].push(evs[i + 1].elapsed_ms(&evs[i]).unwrap());
         }
-        uniq_sum += moe_b::unique_experts(gpu, sc, s).unwrap() as u64;
+        let u = moe_b::unique_experts(gpu, sc, s).unwrap() as usize;
+        uniq_sum += u as u64;
+        if slots > 0 {
+            waves_sum += u.div_ceil(slots) as u64;
+        }
     }
     if let Some((c, _)) = cache.as_mut() {
-        let (h, m) = c.counters(gpu).unwrap();
-        hits = h;
+        let (_, m) = c.counters(gpu).unwrap();
         misses = m;
     }
     let n = (ITERS - 1) as f32;
@@ -120,7 +124,7 @@ fn time_moe_b(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, mut cache: Option<(&mut
         total: median(totals),
         stages,
         uniq_mean: uniq_sum as f32 / n,
-        hits: hits / (ITERS as u64 - 1),
+        nonempty_waves: waves_sum as f32 / n,
         misses: misses / (ITERS as u64 - 1),
     }
 }
@@ -163,9 +167,9 @@ fn main() {
     println!("## layer 0 (resident experts), median of {} after warm-up, ms per layer call", ITERS - 1);
     println!("B  | moe_b th=4 | f32 th=64 | f16 th=0 | per-pair (existing) | unique experts | stages th=4 (ms)");
     for &b in &BS {
-        let t4 = time_moe_b(&gpu, &l0, &sc0, None, &dx, &dout, b, 4, &s, 1000 + b as u32);
-        let t64 = time_moe_b(&gpu, &l0, &sc0, None, &dx, &dout, b, 64, &s, 1000 + b as u32);
-        let t0 = time_moe_b(&gpu, &l0, &sc0, None, &dx, &dout, b, 0, &s, 1000 + b as u32);
+        let t4 = time_moe_b(&gpu, &l0, &sc0, None, &dx, &dout, b, 4, &s, 1000 + b as u32, 0);
+        let t64 = time_moe_b(&gpu, &l0, &sc0, None, &dx, &dout, b, 64, &s, 1000 + b as u32, 0);
+        let t0 = time_moe_b(&gpu, &l0, &sc0, None, &dx, &dout, b, 0, &s, 1000 + b as u32, 0);
         let tp = time_pairs(&gpu, &l0, &sp0, None, &dx, &dout, b, &s, 1000 + b as u32);
         let stages: Vec<String> = t4.stages.iter().map(|(n, v)| format!("{n} {v:.3}")).collect();
         println!("{b:2} | {:10.3} | {:9.3} | {:8.3} | {:19.3} | {:14.1} | {}", t4.total, t64.total, t0.total, tp,
@@ -185,16 +189,16 @@ fn main() {
     println!("## layer 38 (mapped experts, {SLOTS}-slot LRU cache, {} bytes per expert transfer), median of {} after warm-up",
              slot_bytes, ITERS - 1);
     println!("each variant starts from an empty cache (same input sequence for every variant)");
-    println!("B  | moe_b th=4 | f32 th=64 | f16 th=0 | per-pair cached (existing) | unique | hits/call | misses/call | MB/call (misses x slot) | stages th=4 (ms)");
+    println!("B  | moe_b ms (th=4) | waves launched | non-empty waves | unique | misses/call (= fills) | MB/call | f32 th=64 ms | f16 th=0 ms | per-pair cached ms | stages th=4 (ms)");
     for &b in &BS {
         let mut run = |th: u32, per_pair: bool| -> (Timing, f32) {
             let mut c = ExpertCache::new(&gpu, &[spec], 256, SLOTS, MAXB * 8).expect("cache");
             let seed = 2000 + b as u32;
             let r = if per_pair {
                 let t = time_pairs(&gpu, &l38, &sp38, Some((&mut c, 0)), &dx, &dout, b, &s, seed);
-                (Timing { total: t, stages: vec![], uniq_mean: 0.0, hits: 0, misses: 0 }, t)
+                (Timing { total: t, stages: vec![], uniq_mean: 0.0, nonempty_waves: 0.0, misses: 0 }, t)
             } else {
-                let t = time_moe_b(&gpu, &l38, &sc38, Some((&mut c, 0)), &dx, &dout, b, th, &s, seed);
+                let t = time_moe_b(&gpu, &l38, &sc38, Some((&mut c, 0)), &dx, &dout, b, th, &s, seed, SLOTS);
                 let tt = t.total;
                 (t, tt)
             };
@@ -206,9 +210,9 @@ fn main() {
         let (t0, _) = run(0, false);
         let (_, tp) = run(0, true);
         let stages: Vec<String> = t4.stages.iter().map(|(n, v)| format!("{n} {v:.3}")).collect();
-        println!("{b:2} | {:10.3} | {:9.3} | {:8.3} | {:26.3} | {:6.1} | {:9} | {:11} | {:23.2} | {}", t4.total,
-                 t64.total, t0.total, tp, t4.uniq_mean, t4.hits, t4.misses,
-                 t4.misses as f64 * slot_bytes as f64 / 1e6, stages.join(", "));
+        println!("{b:2} | {:10.3} | {:14} | {:15.1} | {:6.1} | {:9} | {:7.2} | {:12.3} | {:11.3} | {:18.3} | {}",
+                 t4.total, waves_for(b, SLOTS), t4.nonempty_waves, t4.uniq_mean, t4.misses,
+                 t4.misses as f64 * slot_bytes as f64 / 1e6, t64.total, t0.total, tp, stages.join(", "));
     }
     l38.free(&gpu).unwrap();
     sc38.free(&gpu).unwrap();

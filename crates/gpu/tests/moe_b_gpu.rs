@@ -97,9 +97,17 @@ fn check_layer(gpu: &Gpu, l: &MoeLayer, mut cache: Option<(&mut ExpertCache, usi
     let dout = gpu.alloc(MAXB * D * 4).unwrap();
     let mut worst = 0f64;
     for &b in &[1usize, 2, 8, 32, 64] {
+        let mut misses_before = 0u64;
+        if let Some((c, _)) = cache.as_mut() {
+            c.reset_counters(gpu).unwrap();
+        }
         match cache.as_mut() {
             None => moe_b::forward(gpu, l, &scb, dx.ptr, dout.ptr, b, th, s).unwrap(),
             Some((c, li)) => moe_b::forward_cached(gpu, l, &scb, &mut **c, *li, dx.ptr, dout.ptr, b, th, s).unwrap(),
+        }
+        if let Some((c, _)) = cache.as_mut() {
+            let (_, m) = c.counters(gpu).unwrap();
+            misses_before = m;
         }
         let out = f32s(&download(gpu, dout.ptr, b * D * 4, s));
         let ids = i32s(&download(gpu, scb.ids.ptr, b * NU * 4, s));
@@ -120,6 +128,12 @@ fn check_layer(gpu: &Gpu, l: &MoeLayer, mut cache: Option<(&mut ExpertCache, usi
         uniq.dedup();
         let dev_uniq = moe_b::unique_experts(gpu, &scb, s).unwrap() as usize;
         assert_eq!(dev_uniq, uniq.len(), "{label} B={b}: device unique-expert count");
+        if cache.is_some() {
+            // waves: every miss is one fill of one unique expert (no zero-copy fallback), so misses <= unique experts
+            assert!(misses_before as usize <= uniq.len(), "{label} B={b}: {misses_before} misses > {} unique", uniq.len());
+            println!("{label} th={th:2} B={b:2}: fills (misses) {misses_before}, unique {}, waves {}", uniq.len(),
+                     moe_b::waves_for(b, 128));
+        }
         let e = max_rel(&out, &refs.0[..b * D]);
         println!("{label} th={th:2} B={b:2}: max|diff|/max|ref| = {e:.3e}, routing sets differing: {routing_mismatch}/{b}, unique experts {dev_uniq}");
         assert!(out.iter().all(|v| v.is_finite()), "{label} B={b}: non-finite output");
