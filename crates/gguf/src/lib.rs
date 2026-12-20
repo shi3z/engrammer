@@ -170,6 +170,19 @@ impl GgufFile {
     pub fn meta(&self, key: &str) -> Option<&Value> { self.metadata.get(key) }
 
     /// Read the raw bytes of a tensor.
+    /// Reads `len` bytes starting at byte `offset` inside tensor `name` (for single rows; never the whole tensor).
+    pub fn read_tensor_range(&mut self, name: &str, offset: u64, len: usize) -> io::Result<Vec<u8>> {
+        let t = self.tensors.get(name).cloned().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, name.to_string()))?;
+        if offset + len as u64 > t.n_bytes {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "range outside tensor"));
+        }
+        let f = &mut self.files[t.file];
+        f.seek(SeekFrom::Start(t.file_offset + offset))?;
+        let mut buf = vec![0u8; len];
+        f.read_exact(&mut buf)?;
+        Ok(buf)
+    }
+
     pub fn read_tensor_bytes(&mut self, name: &str) -> io::Result<Vec<u8>> {
         let t = self.tensors.get(name).cloned().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, name.to_string()))?;
         let f = &mut self.files[t.file];

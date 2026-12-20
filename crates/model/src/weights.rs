@@ -30,8 +30,9 @@ impl Weights {
         let info = self.g.tensors.get(name).cloned().ok_or(format!("no tensor {name}"))?;
         let k = info.dims[0] as usize;
         let rb = type_bytes(info.ty, k).ok_or("type")?;
-        let bytes = self.g.read_tensor_bytes(name).map_err(|e| e.to_string())?;
-        dequantize(info.ty, &bytes[r * rb..(r + 1) * rb], k).ok_or_else(|| format!("unsupported type {:?}", info.ty))
+        // read only this row (the token embedding is 0.29 GB: reading it per call dominated decode time)
+        let bytes = self.g.read_tensor_range(name, (r * rb) as u64, rb).map_err(|e| e.to_string())?;
+        dequantize(info.ty, &bytes, k).ok_or_else(|| format!("unsupported type {:?}", info.ty))
     }
 
     /// y = W x for a 2-D quantized tensor [K, rows]. Reference implementation: dequantize row by row.
