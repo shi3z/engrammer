@@ -1,0 +1,404 @@
+diff -ruN /tmp/e10_head_tmp/crates/gpu/examples/e10_counters.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e10_counters.rs
+--- /tmp/e10_head_tmp/crates/gpu/examples/e10_counters.rs	1970-01-01 09:00:00.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/examples/e10_counters.rs	2026-12-20 15:08:42.339217494 +0900
+@@ -0,0 +1,161 @@
++//! E10 counters (mapped-10). Per B: 16 warm-up steps; OFF pass (16 timed steps, instrumentation off); ON pass (16 timed
++//! steps with the E10 recorder: CUDA events on the compute and copy streams, asynchronous copies of the miss count and of
++//! the unique-expert count, host dispatch timers). Records are read after the ON pass (events synchronised there).
++//! Output: one `E10 {json}` line per B. Env: E10_PROFILER=1 brackets the ON pass with cuProfilerStart/Stop (nsys -c
++//! cudaProfilerApi). Usage: e10_counters <mapped> [B,..]   Env: ENGRAMMER_GGUF_DIR.
++use std::path::PathBuf;
++use std::time::Instant;
++
++use engrammer_backend_cuda::runtime::stats;
++use engrammer_gpu::e10;
++use engrammer_gpu::forward::{GpuModel, Limits, Sequence};
++
++extern "C" {
++    fn cuProfilerStart() -> i32;
++    fn cuProfilerStop() -> i32;
++}
++
++const CTX: usize = 64;
++const WARM: usize = 16;
++const STEPS: usize = 16;
++const NU: usize = 8;
++
++fn argmax(v: &[f32]) -> u32 {
++    let mut best = 0usize;
++    for (i, &x) in v.iter().enumerate() {
++        if x > v[best] {
++            best = i;
++        }
++    }
++    best as u32
++}
++
++fn prefill(m: &mut GpuModel, j: usize) -> Result<(Sequence, u32), String> {
++    let p: Vec<u32> = (0..CTX).map(|k| ((j * 7919 + k * 104729) % 200_000 + 100) as u32).collect();
++    let mut s = m.new_sequence()?;
++    let l = m.forward(&mut s, &p)?;
++    Ok((s, argmax(&l)))
++}
++
++fn main() {
++    let args: Vec<String> = std::env::args().collect();
++    let mapped: usize = args.get(1).expect("usage: e10_counters <mapped> [B,..]").parse().unwrap();
++    let bs: Vec<usize> = args.get(2).map(|s| s.split(',').map(|x| x.parse().unwrap()).collect())
++        .unwrap_or(vec![1, 8, 16, 24, 32]);
++    let profiler = std::env::var("E10_PROFILER").is_ok();
++    let overhead = std::env::var("E10_OVERHEAD").is_ok();
++    let dir = std::env::var("ENGRAMMER_GGUF_DIR")
++        .unwrap_or_else(|_| "/home/shi3z/.claude/jobs/f3672067/tmp/engram_exp/models/qwen4_gguf/UD-Q4_K_XL".into());
++    let shards = vec![
++        PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")),
++        PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf")),
++    ];
++    let limits = Limits { max_tokens: 512, page_size: 128, kv_pages: 80, mapped_expert_layers: mapped };
++    let mut m = GpuModel::open(&shards, 0, limits).expect("open");
++    m.prepare_batched(32).expect("prepare_batched");
++    let (pair_bytes, n_cache, slots) = {
++        let c = m.expert_cache.as_ref().expect("cache");
++        (c.spec(0).expert_bytes(), c.n_layers(), c.n_slots())
++    };
++    println!("CFG {{\"mapped\":{mapped},\"cache_layers\":{n_cache},\"slots\":{slots},\"pair_bytes\":{pair_bytes},\"ctx\":{CTX},\"warm\":{WARM},\"steps\":{STEPS}}}");
++
++    for &b in &bs {
++        let mut seqs: Vec<Sequence> = Vec::new();
++        let mut toks: Vec<u32> = Vec::new();
++        for j in 0..b {
++            let (s, t) = prefill(&mut m, j).expect("prefill");
++            seqs.push(s);
++            toks.push(t);
++        }
++        let step = |m: &mut GpuModel, seqs: &mut Vec<Sequence>, toks: &mut Vec<u32>| -> Result<(), String> {
++            let mut refs: Vec<&mut Sequence> = seqs.iter_mut().collect();
++            *toks = m.decode_step_batched(&mut refs, toks, None)?;
++            Ok(())
++        };
++        let res: Result<(), String> = (|| {
++            e10::set_on(false);
++            for _ in 0..WARM {
++                step(&mut m, &mut seqs, &mut toks)?;
++            }
++            if overhead {
++                // interleaved OFF/ON blocks (3 repetitions) to separate instrumentation cost from GPU drift
++                e10::reset(&m.gpu, 4096)?;
++                let (mut offs, mut ons) = (Vec::new(), Vec::new());
++                for _rep in 0..3 {
++                    for mode in [false, true] {
++                        e10::set_on(mode);
++                        let t = Instant::now();
++                        for _ in 0..STEPS {
++                            step(&mut m, &mut seqs, &mut toks)?;
++                        }
++                        let ms = t.elapsed().as_secs_f64() * 1000.0 / STEPS as f64;
++                        if mode { ons.push(ms) } else { offs.push(ms) }
++                    }
++                }
++                e10::set_on(false);
++                let _ = e10::take();
++                println!("OVH {{\"B\":{b},\"off_ms\":{offs:?},\"on_ms\":{ons:?}}}");
++                return Ok(());
++            }
++            // OFF pass
++            let t0 = Instant::now();
++            for _ in 0..STEPS {
++                step(&mut m, &mut seqs, &mut toks)?;
++            }
++            let off_ms = t0.elapsed().as_secs_f64() * 1000.0 / STEPS as f64;
++            // ON pass
++            e10::reset(&m.gpu, 4096)?;
++            m.expert_cache.as_ref().unwrap().reset_counters(&m.gpu)?;
++            e10::set_on(true);
++            let s0 = stats::snapshot();
++            if profiler {
++                unsafe { cuProfilerStart() };
++            }
++            let mut on_ms = Vec::with_capacity(STEPS);
++            for i in 0..STEPS {
++                e10::set_step(i);
++                let t = Instant::now();
++                step(&mut m, &mut seqs, &mut toks)?;
++                on_ms.push(t.elapsed().as_secs_f64() * 1000.0);
++            }
++            if profiler {
++                unsafe { cuProfilerStop() };
++            }
++            let s1 = stats::snapshot();
++            e10::set_on(false);
++            let (hits, misses) = m.expert_cache.as_ref().unwrap().counters(&m.gpu)?;
++            // read the records (events synchronised here, outside the timed steps)
++            let recs = e10::take();
++            let mut rows = Vec::new();
++            for r in &recs {
++                let last = r.ev[3].as_ref().ok_or("e10: missing event")?;
++                last.synchronize()?;
++                let misses_w = e10::slot_u32(r.miss_slot) as u64;
++                let nuniq = match r.nuniq_slot { Some(i) => Some(e10::slot_u32(i) as u64), None => None };
++                let ev = |k: usize| r.ev[k].as_ref().unwrap();
++                let span_ms = ev(3).elapsed_ms(ev(0))? as f64;
++                let stall_ms = ev(2).elapsed_ms(ev(1))? as f64;
++                let expert_ms = ev(3).elapsed_ms(ev(2))? as f64;
++                let fill_ms = match &r.fill {
++                    Some((e0, e1)) => { e1.synchronize()?; e1.elapsed_ms(e0)? as f64 }
++                    None => 0.0,
++                };
++                rows.push(format!(
++                    "{{\"step\":{},\"layer\":{},\"wave\":{},\"pairs\":{},\"misses\":{misses_w},\"nuniq\":{},\"span_ms\":{span_ms:.4},\"stall_ms\":{stall_ms:.4},\"expert_ms\":{expert_ms:.4},\"fill_ms\":{fill_ms:.4},\"host_issue_us\":{:.2},\"host_shared_us\":{:.2},\"host_wait_us\":{:.2},\"host_expert_us\":{:.2}}}",
++                    r.step, r.layer, r.wave, r.pairs, nuniq.map(|v| v.to_string()).unwrap_or("null".into()),
++                    r.host_us[0], r.host_us[1], r.host_us[2], r.host_us[3]));
++            }
++            let off_s = off_ms;
++            let on_mean = on_ms.iter().sum::<f64>() / STEPS as f64;
++            println!("E10 {{\"B\":{b},\"off_step_ms\":{off_s:.4},\"on_step_ms\":{on_mean:.4},\"pair_hits_global\":{hits},\"pair_misses_global\":{misses},\"launches_on\":{},\"syncs_on\":{},\"records\":[{}]}}",
++                (s1.launches - s0.launches), (s1.syncs - s0.syncs), rows.join(","));
++            Ok(())
++        })();
++        if let Err(e) = res {
++            println!("ERR {{\"B\":{b},\"msg\":{:?}}}", e);
++        }
++        for s in seqs.drain(..) {
++            m.release_sequence(s).expect("release");
++        }
++    }
++}
+diff -ruN /tmp/e10_head_tmp/crates/gpu/src/e10.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/e10.rs
+--- /tmp/e10_head_tmp/crates/gpu/src/e10.rs	1970-01-01 09:00:00.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/e10.rs	2026-12-20 15:03:32.969267692 +0900
+@@ -0,0 +1,144 @@
++//! E10 measurement-only recorder (off unless switched on). Records CUDA events and asynchronous device-to-host copies
++//! of the expert-cache miss count and of the unique-expert count per mapped layer call, plus host dispatch timers.
++//! Nothing here synchronises the host during a step; events are read after the run by the example.
++use std::cell::{Cell, RefCell};
++use std::time::Instant;
++
++use engrammer_backend_cuda::runtime::{Event, Gpu, PinnedBuf, Stream};
++use engrammer_backend_cuda::CUdeviceptr;
++
++pub struct Rec {
++    pub step: usize,
++    pub layer: usize,
++    pub wave: usize,
++    pub pairs: usize,
++    pub nuniq_slot: Option<usize>,
++    pub miss_slot: usize,
++    /// compute-stream events: [0] before issue (lookup + plan), [1] before wait_fill, [2] after wait_fill, [3] after expert kernels
++    pub ev: [Option<Event>; 4],
++    /// copy-stream events around the fill launch
++    pub fill: Option<(Event, Event)>,
++    /// host dispatch time in microseconds: [0] issue call, [1] shared stage call, [2] wait_fill call, [3] expert_stage call
++    pub host_us: [f64; 4],
++}
++
++thread_local! {
++    static ON: Cell<bool> = const { Cell::new(false) };
++    static STEP: Cell<usize> = const { Cell::new(0) };
++    static RECS: RefCell<Vec<Rec>> = const { RefCell::new(Vec::new()) };
++    static PENDING_FILL: RefCell<Option<(Event, Event)>> = const { RefCell::new(None) };
++    static SLOTS: RefCell<Vec<PinnedBuf>> = const { RefCell::new(Vec::new()) };
++    static NEXT_SLOT: Cell<usize> = const { Cell::new(0) };
++}
++
++pub fn on() -> bool {
++    ON.with(|c| c.get())
++}
++
++pub fn set_on(v: bool) {
++    ON.with(|c| c.set(v));
++}
++
++pub fn set_step(s: usize) {
++    STEP.with(|c| c.set(s));
++}
++
++/// Allocates `n` pinned 8-byte slots and clears the records.
++pub fn reset(gpu: &Gpu, n: usize) -> Result<(), String> {
++    let slots: Result<Vec<PinnedBuf>, String> = (0..n).map(|_| gpu.pinned(8)).collect();
++    let slots = slots?;
++    SLOTS.with(|c| *c.borrow_mut() = slots);
++    NEXT_SLOT.with(|c| c.set(0));
++    RECS.with(|r| r.borrow_mut().clear());
++    PENDING_FILL.with(|p| *p.borrow_mut() = None);
++    Ok(())
++}
++
++fn take_slot() -> Result<usize, String> {
++    let i = NEXT_SLOT.with(|c| {
++        let v = c.get();
++        c.set(v + 1);
++        v
++    });
++    SLOTS.with(|s| if i < s.borrow().len() { Ok(i) } else { Err("e10: pinned slot pool exhausted".to_string()) })
++}
++
++/// Called by `ExpertCache::issue` after the fill launch (copy stream events).
++pub fn set_pending_fill(e0: Event, e1: Event) {
++    PENDING_FILL.with(|p| *p.borrow_mut() = Some((e0, e1)));
++}
++
++fn push(r: Rec) {
++    RECS.with(|v| v.borrow_mut().push(r));
++}
++
++/// Starts a wave record: events on the compute stream before the issue call. Returns the record index.
++pub fn begin_wave(gpu: &Gpu, s: &Stream, layer: usize, wave: usize, pairs: usize, nuniq_src: Option<CUdeviceptr>)
++    -> Result<(), String> {
++    let _ = gpu;
++    let nuniq_slot = match nuniq_src {
++        Some(src) => {
++            let i = take_slot()?;
++            SLOTS.with(|sl| gpu.d2h_async(sl.borrow()[i].ptr as *mut u8, src, 4, s))?;
++            Some(i)
++        }
++        None => None,
++    };
++    let miss_slot = take_slot()?;
++    let e0 = Event::new()?;
++    e0.record(s)?;
++    push(Rec {
++        step: STEP.with(|c| c.get()), layer, wave, pairs, nuniq_slot, miss_slot,
++        ev: [Some(e0), None, None, None], fill: PENDING_FILL.with(|p| p.borrow_mut().take()), host_us: [0.0; 4],
++    });
++    Ok(())
++}
++
++/// Miss count of the call just issued: asynchronous copy on the compute stream into the wave's slot.
++pub fn after_issue(gpu: &Gpu, s: &Stream, miss_count: CUdeviceptr) -> Result<(), String> {
++    RECS.with(|v| {
++        let v = v.borrow();
++        let r = v.last().ok_or("e10: no wave record")?;
++        SLOTS.with(|sl| gpu.d2h_async(sl.borrow()[r.miss_slot].ptr as *mut u8, miss_count, 4, s))
++    })
++}
++
++/// Event on the compute stream stored in event slot `k` of the last wave record.
++pub fn mark(s: &Stream, k: usize) -> Result<(), String> {
++    let e = Event::new()?;
++    e.record(s)?;
++    RECS.with(|v| {
++        let mut v = v.borrow_mut();
++        let r = v.last_mut().ok_or("e10: no wave record")?;
++        r.ev[k] = Some(e);
++        Ok(())
++    })
++}
++
++pub fn host(k: usize, t0: Instant) {
++    let us = t0.elapsed().as_secs_f64() * 1e6;
++    RECS.with(|v| {
++        if let Some(r) = v.borrow_mut().last_mut() {
++            r.host_us[k] += us;
++        }
++    });
++}
++
++/// Pinned slot contents (valid only after the event that follows the copy has been synchronised).
++pub fn slot_u32(i: usize) -> u32 {
++    SLOTS.with(|s| {
++        let b = s.borrow();
++        let mut a = [0u8; 4];
++        a.copy_from_slice(&b[i].as_slice()[..4]);
++        u32::from_le_bytes(a)
++    })
++}
++
++/// Takes the recorded calls (for the example to read the events and slots).
++pub fn take() -> Vec<Rec> {
++    RECS.with(|v| std::mem::take(&mut *v.borrow_mut()))
++}
++
++pub fn now() -> Instant {
++    Instant::now()
++}
+diff -ruN /tmp/e10_head_tmp/crates/gpu/src/expert_cache.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/expert_cache.rs
+--- /tmp/e10_head_tmp/crates/gpu/src/expert_cache.rs	2026-12-20 14:57:23.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/expert_cache.rs	2026-12-20 15:03:16.851100730 +0900
+@@ -333,12 +333,23 @@
+         wait(&self.copy, &self.lookup_done)?;
+         let max_bytes = l.spec.bytes.iter().copied().max().unwrap_or(0);
+         self.fill_start.record(&self.copy)?;
++        let fe0 = if crate::e10::on() { let e = Event::new()?; e.record(&self.copy)?; Some(e) } else { None };
+         gpu.launch("cache", "cache_fill", [max_bytes.div_ceil(4096) as u32, self.max_pairs as u32, 3], [256, 1, 1], 0,
+                    &self.copy, &[Arg::Ptr(l.miss.ptr), Arg::Ptr(l.miss_count.ptr), Arg::Ptr(l.prm.ptr)])?;
++        if let Some(e0) = fe0 {
++            let e1 = Event::new()?;
++            e1.record(&self.copy)?;
++            crate::e10::set_pending_fill(e0, e1);
++        }
+         self.fill_end.record(&self.copy)?;
+         l.fill_done.record(&self.copy)
+     }
+ 
++    /// Device address of the miss count of `layer` (measurement only: E10 copies it asynchronously).
++    pub fn miss_count_ptr(&self, layer: usize) -> CUdeviceptr {
++        self.layers[layer].miss_count.ptr
++    }
++
+     /// `compute` waits (device side) for the last fill of `layer`.
+     pub fn wait_fill(&self, compute: &Stream, layer: usize) -> Result<(), String> {
+         wait(compute, &self.layers[layer].fill_done)
+diff -ruN /tmp/e10_head_tmp/crates/gpu/src/lib.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/lib.rs
+--- /tmp/e10_head_tmp/crates/gpu/src/lib.rs	2026-12-20 14:57:23.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/lib.rs	2026-12-20 15:03:16.851100730 +0900
+@@ -1,6 +1,7 @@
+ //! GPU path of the Rust engine. Every module is owned by one kernel family and has its own CPU-vs-GPU test.
+ //! Weights stay quantized on the device; activations are f32; intermediate tensors never return to the host
+ //! inside a layer.
++pub mod e10;
+ pub mod expert_cache;
+ pub mod fullattn;
+ pub mod fullattn_b;
+diff -ruN /tmp/e10_head_tmp/crates/gpu/src/moe_b.rs /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/moe_b.rs
+--- /tmp/e10_head_tmp/crates/gpu/src/moe_b.rs	2026-12-20 14:57:23.000000000 +0900
++++ /home/shi3z/.claude/jobs/f3672067/tmp/e10_src/crates/gpu/src/moe_b.rs	2026-12-20 15:03:27.982216203 +0900
+@@ -199,6 +199,7 @@
+             }
+             let slots = c.n_slots();
+             let waves = waves_for(b, slots);
++            let rec = crate::e10::on(); // E10 measurement only
+             for w in 0..waves {
+                 let u_base = w * slots;
+                 let wave_len = slots.min(n_active as usize) as u32;
+@@ -206,16 +207,41 @@
+                 gpu.launch(moe, "mb_wave_ids", [1, 1, 1], [256, 1, 1], 0, s, &[
+                     Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.rank.ptr), Arg::Ptr(sc.uniq.ptr),
+                     Arg::Ptr(sc.nuniq.ptr), Arg::I32(slots as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
++                if rec {
++                    crate::e10::begin_wave(gpu, s, layer, w, np, if w == 0 { Some(sc.nuniq.ptr) } else { None })?;
++                }
++                let t0 = crate::e10::now();
+                 c.issue(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
++                if rec {
++                    crate::e10::host(0, t0);
++                    crate::e10::after_issue(gpu, s, c.miss_count_ptr(layer))?;
++                }
+                 mark("issue");
+                 if w == 0 {
+                     // the shared expert does not depend on the routing: queued while the first fill runs
++                    let t1 = crate::e10::now();
+                     shared_stage(gpu, l, sc, x, b, s)?;
++                    if rec {
++                        crate::e10::host(1, t1);
++                    }
+                     mark("shared");
+                 }
++                if rec {
++                    crate::e10::mark(s, 1)?;
++                }
++                let t2 = crate::e10::now();
+                 c.wait_fill(s, layer)?;
++                if rec {
++                    crate::e10::host(2, t2);
++                    crate::e10::mark(s, 2)?;
++                }
+                 mark("fill_wait");
++                let t3 = crate::e10::now();
+                 expert_stage(gpu, l, sc, x, th, s, u_base, wave_len, mark)?;
++                if rec {
++                    crate::e10::host(3, t3);
++                    crate::e10::mark(s, 3)?;
++                }
+             }
+         }
+     }
