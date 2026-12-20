@@ -58,12 +58,26 @@ fn expert_kind(t: &DeviceTensor, name: &str, allowed: &[WKind]) -> Result<WKind,
     Ok(k)
 }
 
-fn sel_kernel(k: WKind) -> &'static str {
-    match k {
+/// Warps (= output rows) per block of the selected-expert kernels; must stay in sync with nothing else: the kernels
+/// take their row count from blockDim.
+pub const MOE_ROWS_PER_BLOCK: usize = 8;
+
+/// Selected-expert GEMV: for each of `n_pairs` (token, slot) pairs p, y[p, r] = dot(W[ids[p]][r], x_p) for r in 0..rows.
+/// `x_per_pair = false`: x_p = X[p / n_slots] (one input row per token); `true`: x_p = X[p].
+/// `expert_bytes` is the byte stride between experts in `w`. Only Q4K, Q5K and Q6K are supported.
+pub fn gemv_sel(gpu: &Gpu, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdeviceptr, ids: CUdeviceptr, rows: usize,
+                k: usize, n_pairs: usize, n_slots: usize, x_per_pair: bool, expert_bytes: u64, s: &Stream) -> Result<(), String> {
+    let func = match kind {
         WKind::Q4K => "moe_gemv_q4k_sel",
         WKind::Q5K => "moe_gemv_q5k_sel",
-        _ => "moe_gemv_q6k_sel",
-    }
+        WKind::Q6K => "moe_gemv_q6k_sel",
+        other => return Err(format!("gemv_sel: unsupported kind {other:?}")),
+    };
+    // one warp per row, MOE_ROWS_PER_BLOCK rows per block share the staged input vector (K floats of shared memory)
+    gpu.launch("moe", func, [rows.div_ceil(MOE_ROWS_PER_BLOCK) as u32, n_pairs as u32, 1],
+               [(MOE_ROWS_PER_BLOCK * 32) as u32, 1, 1], (k * 4) as u32, s,
+               &[Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(y), Arg::Ptr(ids), Arg::I32(rows as i32), Arg::I32(k as i32),
+                 Arg::I32(n_slots as i32), Arg::I32(x_per_pair as i32), Arg::U64(expert_bytes)])
 }
 
 fn check_tensor(t: &DeviceTensor, name: &str, ty: GgmlType, dims: &[u64]) -> Result<(), String> {
@@ -230,20 +244,14 @@ pub fn moe_forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out
     let gate_eb = (ff * l.gate_kind.row_bytes(d)) as u64;
     let up_eb = (ff * l.up_kind.row_bytes(d)) as u64;
     let down_eb = (d * l.down_kind.row_bytes(ff)) as u64;
-    let sel = |func: &'static str, w: CUdeviceptr, xin: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize,
-               x_per_pair: i32, eb: u64| -> Result<(), String> {
-        gpu.launch("moe", func, [rows.div_ceil(8) as u32, np as u32, 1], [256, 1, 1], 0, s,
-                   &[Arg::Ptr(w), Arg::Ptr(xin), Arg::Ptr(y), Arg::Ptr(sc.ids.ptr), Arg::I32(rows as i32),
-                     Arg::I32(k as i32), Arg::I32(nu as i32), Arg::I32(x_per_pair), Arg::U64(eb)])
-    };
-    sel(sel_kernel(l.gate_kind), l.gate_exps.ptr(), x, sc.gate.ptr, ff, d, 0, gate_eb)?;
-    sel(sel_kernel(l.up_kind), l.up_exps.ptr(), x, sc.up.ptr, ff, d, 0, up_eb)?;
+    gemv_sel(gpu, l.gate_kind, l.gate_exps.ptr(), x, sc.gate.ptr, sc.ids.ptr, ff, d, np, nu, false, gate_eb, s)?;
+    gemv_sel(gpu, l.up_kind, l.up_exps.ptr(), x, sc.up.ptr, sc.ids.ptr, ff, d, np, nu, false, up_eb, s)?;
     let swiglu = |g: CUdeviceptr, u: CUdeviceptr, h: CUdeviceptr, n: usize| -> Result<(), String> {
         gpu.launch("moe", "moe_swiglu", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
                    &[Arg::Ptr(g), Arg::Ptr(u), Arg::Ptr(h), Arg::I32(n as i32)])
     };
     swiglu(sc.gate.ptr, sc.up.ptr, sc.hid.ptr, np * ff)?;
-    sel(sel_kernel(l.down_kind), l.down_exps.ptr(), sc.hid.ptr, sc.down.ptr, d, ff, 1, down_eb)?;
+    gemv_sel(gpu, l.down_kind, l.down_exps.ptr(), sc.hid.ptr, sc.down.ptr, sc.ids.ptr, d, ff, np, nu, true, down_eb, s)?;
 
     // 4. shared expert (Q8_0 GEMVs, per token) and its sigmoid gate
     for i in 0..t {

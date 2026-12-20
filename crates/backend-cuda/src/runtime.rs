@@ -11,6 +11,31 @@ use crate::{check, CUcontext, CUdevice, CUdeviceptr, CUfunction, CUmodule, CUres
 
 pub type CUevent = *mut c_void;
 
+/// Process-wide counters for the measurements the engine reports: kernel launches, host-device transfer bytes,
+/// and stream synchronisations. Plain relaxed atomics; they cost one add per call.
+pub mod stats {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    pub static LAUNCHES: AtomicU64 = AtomicU64::new(0);
+    pub static H2D_BYTES: AtomicU64 = AtomicU64::new(0);
+    pub static D2H_BYTES: AtomicU64 = AtomicU64::new(0);
+    pub static SYNCS: AtomicU64 = AtomicU64::new(0);
+    #[derive(Clone, Copy, Debug, Default)]
+    pub struct Snapshot {
+        pub launches: u64,
+        pub h2d_bytes: u64,
+        pub d2h_bytes: u64,
+        pub syncs: u64,
+    }
+    pub fn snapshot() -> Snapshot {
+        Snapshot { launches: LAUNCHES.load(Relaxed), h2d_bytes: H2D_BYTES.load(Relaxed),
+                   d2h_bytes: D2H_BYTES.load(Relaxed), syncs: SYNCS.load(Relaxed) }
+    }
+    pub fn add_launch() { LAUNCHES.fetch_add(1, Relaxed); }
+    pub fn add_h2d(b: usize) { H2D_BYTES.fetch_add(b as u64, Relaxed); }
+    pub fn add_d2h(b: usize) { D2H_BYTES.fetch_add(b as u64, Relaxed); }
+    pub fn add_sync() { SYNCS.fetch_add(1, Relaxed); }
+}
+
 #[link(name = "cuda")]
 extern "C" {
     fn cuCtxCreate_v2(ctx: *mut CUcontext, flags: c_uint, dev: CUdevice) -> CUresult;
@@ -55,6 +80,7 @@ pub struct Stream(pub CUstream);
 
 impl Stream {
     pub fn sync(&self) -> Result<(), String> {
+        stats::add_sync();
         check(unsafe { cuStreamSynchronize(self.0) }, "cuStreamSynchronize")
     }
 }
@@ -205,10 +231,12 @@ impl Gpu {
 
     /// Host to device, asynchronous with respect to the host (the host buffer must be pinned to overlap).
     pub fn h2d_async(&self, dst: CUdeviceptr, src: *const u8, bytes: usize, s: &Stream) -> Result<(), String> {
+        stats::add_h2d(bytes);
         check(unsafe { cuMemcpyHtoDAsync_v2(dst, src as *const c_void, bytes, s.0) }, "cuMemcpyHtoDAsync")
     }
 
     pub fn d2h_async(&self, dst: *mut u8, src: CUdeviceptr, bytes: usize, s: &Stream) -> Result<(), String> {
+        stats::add_d2h(bytes);
         check(unsafe { cuMemcpyDtoHAsync_v2(dst as *mut c_void, src, bytes, s.0) }, "cuMemcpyDtoHAsync")
     }
 
@@ -230,6 +258,7 @@ impl Gpu {
     pub fn launch(&self, module: &'static str, func: &str, grid: [u32; 3], block: [u32; 3], shared: u32,
                   s: &Stream, args: &[Arg]) -> Result<(), String> {
         let f = self.function(module, func)?;
+        stats::add_launch();
         let mut raw: Vec<[u8; 8]> = Vec::with_capacity(args.len());
         for a in args {
             let mut slot = [0u8; 8];
