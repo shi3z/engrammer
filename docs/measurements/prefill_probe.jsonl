@@ -1,0 +1,5 @@
+{"mapped":3,"slots":128,"T":128,"prefill_ms_median":319.6,"prefill_tok_s":400.5,"reps_ms":[309.156859, 319.569228, 15573.218933]}
+{"mapped":10,"slots":220,"T":128,"prefill_ms_median":319.9,"prefill_tok_s":400.1,"reps_ms":[319.017335, 319.94698, 546.946661]}
+{"mapped":18,"slots":180,"T":128,"prefill_ms_median":328.0,"prefill_tok_s":390.2,"reps_ms":[326.653914, 328.01623800000004, 665.444272]}
+{"mapped":3,"slots":128,"T":256,"prefill_ms_median":604.0,"prefill_tok_s":423.8,"reps_ms":[603.716668, 603.9982, 16240.754730999999]}
+{"mapped":18,"slots":180,"T":256,"prefill_ms_median":642.9,"prefill_tok_s":398.2,"reps_ms":[641.8641550000001, 642.876173, 992.958359]}
