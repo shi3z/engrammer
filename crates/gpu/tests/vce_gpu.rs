@@ -142,22 +142,29 @@ fn vce_step(env: &Env, v: &mut Vce, seq: SeqId, l3: &FullAttnLayer, l7: &FullAtt
     v.forward(&env.s, seq, l7, pos, 1, y3, y7, pol).unwrap();
 }
 
-/// Reference: the existing `FullAttnLayer::forward` path. Returns the probe output.
-fn existing_path(env: &Env, l3: &FullAttnLayer, l7: &FullAttnLayer, xs: &[CUdeviceptr], y3: CUdeviceptr, y7: CUdeviceptr) -> Vec<f32> {
+/// Reference: the existing `FullAttnLayer::forward` path. Returns the layer-7 output of every position (bit patterns
+/// are compared, so each step's output is kept).
+fn existing_path(env: &Env, l3: &FullAttnLayer, l7: &FullAttnLayer, xs: &[CUdeviceptr], y3: CUdeviceptr, y7: CUdeviceptr) -> Vec<Vec<f32>> {
     let gpu = &env.gpu;
     let s = &env.s;
     let kv = env.kv();
     let mut pool = KvPool::new(gpu, kv, GPU_PAGES).unwrap();
     let mut table = PageTable::new(PS).unwrap();
     let mut sc = FullAttnScratch::new(gpu, &env.attn_cfg(), PS, MAX_TOKENS, MAX_CTX).unwrap();
+    let mut outs = Vec::new();
     for (pos, &x) in xs.iter().enumerate() {
         l3.forward(gpu, s, &mut pool, &mut table, &mut sc, pos, 1, x, y3).unwrap();
         l7.forward(gpu, s, &mut pool, &mut table, &mut sc, pos, 1, y3, y7).unwrap();
+        outs.push(from_dev(gpu, s, y7, env.hp.n_embd));
     }
-    let out = from_dev(gpu, s, y7, env.hp.n_embd);
     sc.free(gpu).unwrap();
     pool.free(gpu).unwrap();
-    out
+    outs
+}
+
+/// Physical ids of a fully resident sequence (panics on a host page).
+fn gpu_ids(v: &Vce, seq: SeqId) -> Vec<u32> {
+    v.locs(seq).iter().map(|l| match l { Loc::Gpu(p) => *p, _ => panic!("page on host") }).collect()
 }
 
 fn gather(env: &Env, v: &Vce, seq: SeqId) -> Vec<Vec<u8>> {
@@ -194,7 +201,8 @@ fn vce_suite() {
              env.n_full_layers(), env.kv().page_bytes(), n_pages, N + 1);
 
     // 1. existing path (reference) and VCE path, no relocation
-    let reference = existing_path(&env, &l3, &l7, &xs_ptr[..=N], y3.ptr, y7.ptr);
+    let ref_steps = existing_path(&env, &l3, &l7, &xs_ptr[..=N], y3.ptr, y7.ptr);
+    let reference = ref_steps[N].clone();
     let ref_norm = max_abs(&reference);
     let mut v = env.new_vce(0);
     let seq = v.new_seq();
@@ -234,6 +242,53 @@ fn vce_suite() {
     assert_eq!(v2.locs(seq2).len(), pages_before.len());
     v2.free().unwrap();
 
+    // 2b. pages move between steps. Before step pos: relocation of every page (pos % 3 == 0), or eviction of every page
+    // to host followed by restore with no checkpoint in between (pos % 4 == 1; the restore targets are pages whose
+    // eviction copies are still in flight). Each step's layer-7 output must equal the reference of that step bit for
+    // bit, and the batched seq_pages row must equal the sequence's current ids before the step.
+    let max_pages = MAX_CTX.div_ceil(PS);
+    let mut v6 = env.new_vce(GPU_PAGES);
+    let seq6 = v6.new_seq();
+    let (mut n_reloc, mut n_restore, mut n_changed, mut prev_ids): (usize, usize, usize, Option<Vec<u32>>) = (0, 0, 0, None);
+    let mut all_steps_equal = true;
+    for pos in 0..=N {
+        v6.schedule(seq6);
+        if pos > 0 && pos % 3 == 0 {
+            n_reloc += v6.relocate(s, seq6, 0x1000 + pos as u64).unwrap();
+        }
+        if pos > 0 && pos % 4 == 1 {
+            v6.evict_seq(s, seq6).unwrap();
+            let free_before = v6.n_free_gpu();
+            v6.restore_seq(s, seq6, &mut pol).unwrap();
+            n_restore += 1;
+            if pos == 5 {
+                println!("   (restore at pos 5: {free_before} GPU pages free, {} retiring, no checkpoint before the restore)", v6.n_pending());
+            }
+        }
+        let ids = gpu_ids(&v6, seq6);
+        let row = v6.seq_pages_table(&[seq6], max_pages).unwrap();
+        assert_eq!(&row[..ids.len()], &ids[..], "batched table row differs from the sequence table at pos {pos}");
+        assert!(row[ids.len()..].iter().all(|&p| p == 0));
+        if let Some(p) = &prev_ids {
+            if *p != ids {
+                n_changed += 1;
+            }
+        }
+        prev_ids = Some(ids);
+        vce_step(&env, &mut v6, seq6, &l3, &l7, pos, xs_ptr[pos], y3.ptr, y7.ptr, &mut pol);
+        let out = from_dev(gpu, s, y7.ptr, ne);
+        if !bits_equal(&out, &ref_steps[pos]) {
+            all_steps_equal = false;
+            println!("   step {pos} differs from the reference, max abs {:.3e}", max_abs_diff(&out, &ref_steps[pos]));
+        }
+    }
+    v6.checkpoint(s).unwrap();
+    println!("2b. per-step moves: {n_reloc} page relocations, {n_restore} evict+restore cycles, physical ids changed between {n_changed} of {N} step boundaries");
+    println!("   every step's layer-7 output bit-identical to the existing path = {all_steps_equal}, stats {:?}", v6.stats);
+    assert!(all_steps_equal, "moving pages between steps changed an output");
+    assert!(n_changed > 0 && n_reloc > 0, "page ids did not move between steps");
+    v6.free().unwrap();
+
     // 3. eviction round trip: all pages to host, restore to other physical ids
     let mut v3 = env.new_vce(GPU_PAGES);
     let seq3 = v3.new_seq();
@@ -269,6 +324,30 @@ fn vce_suite() {
              bits_equal(&probe_vce, &probe_ev), max_abs_diff(&probe_vce, &probe_ev), v3.timeline().len(), v3.stats);
     assert!(bits_equal(&probe_vce, &probe_ev), "eviction round trip changed the output");
     v3.free().unwrap();
+
+    // 3b. evict everything and restore it at once, no checkpoint in between: the restore targets are pages whose
+    // eviction copies are still queued on the copy stream. Ordering on the copy stream makes that safe.
+    let mut v7 = env.new_vce(GPU_PAGES);
+    let seq7 = v7.new_seq();
+    for pos in 0..N {
+        vce_step(&env, &mut v7, seq7, &l3, &l7, pos, xs_ptr[pos], y3.ptr, y7.ptr, &mut pol);
+    }
+    v7.checkpoint(s).unwrap();
+    let snap7 = gather(&env, &v7, seq7);
+    let old7 = gpu_ids(&v7, seq7);
+    v7.evict_seq(s, seq7).unwrap();
+    let retiring_at_restore = v7.n_pending();
+    v7.restore_seq(s, seq7, &mut pol).unwrap();
+    let new7 = gpu_ids(&v7, seq7);
+    v7.checkpoint(s).unwrap();
+    let images7 = bits_equal_bytes(&snap7, &gather(&env, &v7, seq7));
+    vce_step(&env, &mut v7, seq7, &l3, &l7, N, xs_ptr[N], y3.ptr, y7.ptr, &mut pol);
+    v7.checkpoint(s).unwrap();
+    let probe7 = from_dev(gpu, s, y7.ptr, ne);
+    println!("3b. evict + restore without checkpoint: {retiring_at_restore} pages still retiring at restore, ids {old7:?} -> {new7:?}");
+    println!("   page images identical = {images7}, probe bit-identical = {}", bits_equal(&probe_vce, &probe7));
+    assert!(images7 && bits_equal(&probe_vce, &probe7), "in-flight restore changed the data");
+    v7.free().unwrap();
 
     // 4. copy-on-write prefix sharing
     let mut v4 = env.new_vce(0);

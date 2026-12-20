@@ -1,44 +1,30 @@
-//! Virtual Context Engine: capacity arithmetic, and an N-gram prefetch experiment with copy/compute overlap.
+//! Virtual Context Engine benchmark: (1) capacity per token and per 128K sequence from the page layout, (2) restore
+//! latency for 1, 8 and 64 pages of 128 tokens and the compute stall of a forward that is not preceded by a prefetch,
+//! (3) restore traffic of 8 sequences whose GPU pool holds half of their pages, round-robin and 80/20 schedules, with
+//! page-level LRU and sequence-level LRU demotion (`SeqLruPolicy`). The N-gram prefetch experiment is on hold.
 //!
-//! Setup per variant. Sequence A (512 synthetic tokens, period-37 motif with 30% noise) is prefilled through layers 3
-//! and 7 with real GEMVs and attention, then all but CAP_A = 12 of its 32 pages are demoted to pinned host slots.
-//! Sequence B is pinned on the GPU and decodes STEPS tokens on the compute stream (layers 3 and 7 per step). While B
-//! computes, A's pages move on the copy stream: the predictor restores pages it expects for the next query of A, and
-//! LRU (or recency) demotes pages to keep A at CAP_A resident pages.
-//!
-//! Metrics (A's queries q = 32 .. 32 + STEPS):
-//! - ground truth of a query: the continuation page of the most recent earlier occurrence of its last two tokens
-//!   (induction target). Synthetic; not the QSA indexer's selection.
-//! - hit: the truth page was resident when the query needed it (a copy still in flight counts as resident; a real
-//!   forward would wait for it on the compute stream).
-//! - pred recall: truth page was in the set the predictor issued for that query.
-//! - stall: a miss, which costs a checkpoint (host waits) and a synchronous restore.
-//! - overlap: copy time (from eviction/restore events) that falls inside B's compute intervals.
-//! Run ALONE on the GPU: cargo run --release -p engrammer-gpu --example vce_bench
+//! Layers 3 and 7 (both QSA, kpool 4) run for real on every decode and prefill step. All timings are CUDA events on the
+//! GPU. Run alone on the GPU: flock $CLAUDE_JOB_DIR/tmp/gpu.lock cargo run --release -p engrammer-gpu --example vce_bench
 use std::path::PathBuf;
 use std::time::Instant;
 
-use engrammer_backend_cuda::runtime::{Event, Gpu, Stream};
-use engrammer_backend_cuda::CUdeviceptr;
+use engrammer_backend_cuda::runtime::{Event, Gpu, PinnedBuf, Stream};
+use engrammer_backend_cuda::DeviceBuf;
 use engrammer_gguf::GgufFile;
 use engrammer_gpu::fullattn::{kv_config, FullAttnLayer};
-use engrammer_gpu::vce::{EvictPolicy, Loc, LruPolicy, NgramPrefetch, RecencyPolicy, SeqId, Vce, VceConfig};
+use engrammer_gpu::vce::{EvictPolicy, Loc, LruPolicy, SeqId, SeqLruPolicy, Vce, VceConfig, VceStats};
 use engrammer_model::full_attention::paged_kv::PagedKvConfig;
 use engrammer_model::full_attention::FullAttnConfig;
 use engrammer_model::hparams::Hparams;
 
-const PS: usize = 16;
 const KPOOL: usize = 4;
-const LA: usize = 512;
-const STEPS: usize = 224;
-const CAP_A: usize = 12;
-const GPU_PAGES: usize = 48;
-const HOST_PAGES: usize = 40;
-const BUDGET: usize = 4;
-const CHUNK: usize = 64;
 const MAX_TOKENS: usize = 64;
-const MAX_CTX: usize = 512;
+const REPEAT: usize = 5;
+const MIB: f64 = 1048576.0;
 const GIB: f64 = 1073741824.0;
+
+// linattn::LinearStateGpu sizes (per sequence, per linear layer): recurrent [32][128][128] f32, conv [8192][3] f32
+const LIN_STATE_BYTES: usize = 32 * 128 * 128 * 4 + 8192 * 3 * 4;
 
 fn model_parts() -> [PathBuf; 2] {
     let d = std::env::var_os("ENGRAMMER_GGUF_DIR").map(PathBuf::from).unwrap_or_else(|| {
@@ -55,327 +41,287 @@ impl Rng {
         self.0 ^= self.0 << 17;
         self.0
     }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
     fn f32s(&mut self, n: usize) -> Vec<f32> {
         (0..n).map(|_| (self.next() >> 40) as f32 / (1u64 << 24) as f32 * 2.0 - 1.0).collect()
     }
 }
 
-/// Motif with noise: each token repeats the token `period` positions back with probability 0.7.
-fn synth_tokens(n: usize, seed: u64, period: usize) -> Vec<u32> {
-    let mut r = Rng(seed);
-    let mut t: Vec<u32> = Vec::with_capacity(n);
-    for i in 0..n {
-        let v = if i >= period && r.next() % 10 < 7 { t[i - period] } else { (r.next() % 1000) as u32 };
-        t.push(v);
-    }
-    t
-}
-
-/// Continuation page of the most recent earlier occurrence of the last two tokens of tok[..q].
-fn truth(tok: &[u32], q: usize) -> Option<usize> {
-    let n = 2;
-    if q < n + 1 {
-        return None;
-    }
-    let key = &tok[q - n..q];
-    (n..q).rev().find(|&j| &tok[j - n..j] == key).map(|j| j / PS)
-}
-
-fn to_dev(gpu: &Gpu, s: &Stream, host: &[f32]) -> CUdeviceptr {
-    let bytes = host.len() * 4;
-    let dev = gpu.alloc(bytes).unwrap();
-    let mut h = gpu.pinned(bytes).unwrap();
-    for (d, v) in h.as_mut_slice().chunks_exact_mut(4).zip(host) {
-        d.copy_from_slice(&v.to_le_bytes());
-    }
-    gpu.h2d_async(dev.ptr, h.as_slice().as_ptr(), bytes, s).unwrap();
-    s.sync().unwrap();
-    dev.ptr
-}
-
-fn union(mut iv: Vec<(f32, f32)>) -> Vec<(f32, f32)> {
-    iv.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
-    let mut out: Vec<(f32, f32)> = Vec::new();
-    for (a, b) in iv {
-        match out.last_mut() {
-            Some(l) if a <= l.1 => l.1 = l.1.max(b),
-            _ => out.push((a, b)),
-        }
-    }
-    out
-}
-
-fn overlap(c: (f32, f32), u: &[(f32, f32)]) -> f32 {
-    u.iter().map(|&(a, b)| (c.1.min(b) - c.0.max(a)).max(0.0)).sum()
-}
-
-fn print_capacity(kv: &PagedKvConfig) {
-    let slot = kv.slot_floats() * 4;
-    let page = kv.page_bytes();
-    let per_tok = page as f64 / kv.page_size as f64;
-    println!("capacity arithmetic (fp32 page layout, {} full-attention layers, page {} tokens)", kv.n_layers, kv.page_size);
-    println!("  per slot (one token, one layer): K {} B, V {} B, IdxRaw {} B, IdxPool {} B = {} B",
-             kv.kv_dim() * 4, kv.kv_dim() * 4, kv.idx_dim * 4, kv.idx_dim * 4, slot);
-    println!("  bytes per token, all {} layers (KV + indexer): {} B", kv.n_layers, slot * kv.n_layers);
-    println!("  bytes per page: {} B ({} KiB)", page, page / 1024);
-    println!("  pages per GiB: {:.2}", GIB / page as f64);
-    println!("  tokens per GiB: {:.0} (= {:.1} KiB per token)", GIB / per_tok, per_tok / 1024.0);
-    println!("  indexer share of each slot: {:.1}%", 100.0 * 2.0 * kv.idx_dim as f64 / kv.slot_floats() as f64);
-}
-
-struct Row {
-    name: &'static str,
-    truth_steps: usize,
-    hits: usize,
-    pred_hits: usize,
-    stalls: usize,
-    dropped: usize,
-    copy_ms: f32,
-    hidden_ms: f32,
-    compute_ms: f32,
-    wall_ms: f64,
-    evictions: u64,
-    restores: u64,
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Pref {
-    None,
-    Ngram,
-    Recency,
-}
-
-fn pick_evict(v: &mut Vce, s: &Stream, seq: SeqId, protect: &[usize], lru: bool) -> bool {
-    let cands: Vec<_> = v.candidates(None).into_iter().filter(|c| c.seq == seq && !protect.contains(&c.lp)).collect();
-    let idx = if lru { LruPolicy.choose(&cands) } else { RecencyPolicy.choose(&cands) };
-    match idx {
-        Some(i) => {
-            let c = cands[i];
-            v.evict_page(s, c.seq, c.lp).unwrap();
-            true
-        }
-        None => false,
-    }
-}
-
-fn run(env: &Env, tok: &[u32], q0: usize, pref: Pref, lru: bool, name: &'static str, buf: &Bufs) -> Row {
-    let gpu = &env.gpu;
-    let s = &env.s;
-    let ne = env.hp.n_embd;
-    let kv = env.kv();
-    let mut v = Vce::new(gpu, VceConfig {
-        kv,
-        gpu_pages: GPU_PAGES,
-        host_budget_bytes: HOST_PAGES * kv.page_bytes(),
-        attn: env.attn_cfg(),
-        max_tokens: MAX_TOKENS,
-        max_ctx: MAX_CTX,
-    })
-    .unwrap();
-    let mut pol: Box<dyn EvictPolicy> = if lru { Box::new(LruPolicy) } else { Box::new(RecencyPolicy) };
-    let a = v.new_seq();
-    let b = v.new_seq();
-    v.pin(b, true);
-
-    // prefill A through both layers, chunked
-    for c in 0..LA / CHUNK {
-        let st = c * CHUNK;
-        let off = (st * ne * 4) as u64;
-        v.forward(s, a, &env.l3, st, CHUNK, buf.xa + off, buf.ya3 + off, &mut *pol).unwrap();
-        v.forward(s, a, &env.l7, st, CHUNK, buf.ya3 + off, buf.ya7 + off, &mut *pol).unwrap();
-    }
-    v.checkpoint(s).unwrap();
-    for lp in 0..LA / PS - CAP_A {
-        v.evict_page(s, a, lp).unwrap();
-    }
-    v.checkpoint(s).unwrap();
-    v.reserve(s, b, STEPS, &mut *pol).unwrap();
-    v.checkpoint(s).unwrap();
-    v.enable_timeline();
-
-    let mut npf = NgramPrefetch::new(2);
-    let mut indexed = 0usize; // logical pages registered in the n-gram index
-    let mut predicted: Vec<usize> = Vec::new(); // predicted for the current query
-    let mut row = Row { name, truth_steps: 0, hits: 0, pred_hits: 0, stalls: 0, dropped: 0, copy_ms: 0.0, hidden_ms: 0.0,
-                        compute_ms: 0.0, wall_ms: 0.0, evictions: 0, restores: 0 };
-    let base = Event::new().unwrap();
-    base.record(s).unwrap();
-    let mut comp: Vec<(Event, Event)> = Vec::new();
-    let t0 = Instant::now();
-    for st in 0..STEPS {
-        let q = q0 + st;
-        // (a) the query's truth page
-        let need = truth(tok, q);
-        if let Some(lp) = need {
-            row.truth_steps += 1;
-            if predicted.contains(&lp) {
-                row.pred_hits += 1;
-            }
-            match v.locs(a)[lp] {
-                Loc::Gpu(_) => row.hits += 1,
-                Loc::Host(_) => {
-                    // stall: wait for everything, make room, restore synchronously
-                    row.stalls += 1;
-                    v.checkpoint(s).unwrap();
-                    if v.n_free_gpu() == 0 {
-                        assert!(pick_evict(&mut v, s, a, &[lp], lru), "no victim");
-                        v.checkpoint(s).unwrap();
-                    }
-                    let t = *v.free_gpu_pages().last().unwrap();
-                    v.restore_page_to(a, lp, t).unwrap();
-                    v.checkpoint(s).unwrap();
-                }
-            }
-            v.touch(a, lp);
-        }
-        // (b) prefetch for the next query, from the history known now
-        let hist = &tok[..q + 1];
-        while (indexed + 1) * PS <= hist.len() {
-            npf.on_page_full(hist, indexed, PS);
-            indexed += 1;
-        }
-        predicted = match pref {
-            Pref::None => Vec::new(),
-            Pref::Ngram => npf.predict(hist, PS, BUDGET),
-            Pref::Recency => NgramPrefetch::new(2).predict(hist, PS, BUDGET),
-        };
-        v.reap();
-        for &lp in &predicted {
-            if let Loc::Host(_) = v.locs(a)[lp] {
-                match v.free_gpu_pages().last() {
-                    Some(&t) => v.restore_page_to(a, lp, t).unwrap(),
-                    None => row.dropped += 1,
-                }
-            }
-        }
-        // keep A at CAP_A resident pages: demote LRU/recency victims that are not protected
-        let mut protect = predicted.clone();
-        if let Some(lp) = need {
-            protect.push(lp);
-        }
-        loop {
-            let resident = v.locs(a).iter().filter(|l| matches!(l, Loc::Gpu(_))).count();
-            if resident <= CAP_A || !pick_evict(&mut v, s, a, &protect, lru) {
-                break;
-            }
-        }
-        // (c) compute: one decode step of B (layers 3 and 7) on the compute stream
-        let cs = Event::new().unwrap();
-        let ce = Event::new().unwrap();
-        cs.record(s).unwrap();
-        let off = (st * ne * 4) as u64;
-        v.forward(s, b, &env.l3, st, 1, buf.xb + off, buf.yb3, &mut *pol).unwrap();
-        v.forward(s, b, &env.l7, st, 1, buf.yb3, buf.yb7, &mut *pol).unwrap();
-        ce.record(s).unwrap();
-        comp.push((cs, ce));
-    }
-    v.checkpoint(s).unwrap();
-    row.wall_ms = t0.elapsed().as_secs_f64() * 1e3;
-
-    let cu: Vec<(f32, f32)> = comp.iter().map(|(a, b)| (a.elapsed_ms(&base).unwrap(), b.elapsed_ms(&base).unwrap())).collect();
-    let cu = union(cu);
-    row.compute_ms = cu.iter().map(|(a, b)| b - a).sum();
-    for (cb, ce) in v.timeline() {
-        let c = (cb.elapsed_ms(&base).unwrap(), ce.elapsed_ms(&base).unwrap());
-        row.copy_ms += c.1 - c.0;
-        row.hidden_ms += overlap(c, &cu);
-    }
-    row.evictions = v.stats.evictions;
-    row.restores = v.stats.restores;
-    v.free().unwrap();
-    row
-}
-
-struct Bufs {
-    xa: CUdeviceptr,
-    ya3: CUdeviceptr,
-    ya7: CUdeviceptr,
-    xb: CUdeviceptr,
-    yb3: CUdeviceptr,
-    yb7: CUdeviceptr,
+fn median(v: &mut [f64]) -> f64 {
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    v[v.len() / 2]
 }
 
 struct Env {
     gpu: Gpu,
     s: Stream,
-    hp: Hparams,
     parts: [PathBuf; 2],
-    l3: FullAttnLayer,
-    l7: FullAttnLayer,
+    hp: Hparams,
 }
 
 impl Env {
-    fn attn_cfg(&self) -> FullAttnConfig {
+    fn new() -> Self {
+        let parts = model_parts();
+        let g = GgufFile::open(&parts[..]).expect("open GGUF");
+        let hp = Hparams::from_gguf(&g).expect("hparams");
+        let gpu = Gpu::open(0).expect("open GPU");
+        let s = gpu.stream().unwrap();
+        Self { gpu, s, parts, hp }
+    }
+    fn open(&self) -> GgufFile {
+        GgufFile::open(&self.parts[..]).expect("open GGUF")
+    }
+    fn cfg(&self) -> FullAttnConfig {
         FullAttnConfig::from_hparams(&self.hp, KPOOL)
     }
     fn n_full(&self) -> usize {
         self.hp.recurrent.iter().take(self.hp.n_layer).filter(|r| !**r).count()
     }
-    fn kv(&self) -> PagedKvConfig {
-        kv_config(&self.attn_cfg(), PS, self.n_full()).unwrap()
+    fn n_linear(&self) -> usize {
+        self.hp.recurrent.iter().take(self.hp.n_layer).filter(|r| **r).count()
+    }
+    fn kv(&self, ps: usize) -> PagedKvConfig {
+        kv_config(&self.cfg(), ps, self.n_full()).unwrap()
+    }
+    fn layers(&self) -> (FullAttnLayer, FullAttnLayer) {
+        let l3 = FullAttnLayer::load(&self.gpu, &mut self.open(), 3, self.cfg(), 0).expect("layer 3");
+        let l7 = FullAttnLayer::load(&self.gpu, &mut self.open(), 7, self.cfg(), 1).expect("layer 7");
+        (l3, l7)
+    }
+    /// Device buffer of `n` random floats (pinned staging, synchronised once).
+    fn rand_dev(&self, n: usize, seed: u64) -> DeviceBuf {
+        let vals = Rng(seed).f32s(n);
+        let dev = self.gpu.alloc(n * 4).unwrap();
+        let mut h: PinnedBuf = self.gpu.pinned(n * 4).unwrap();
+        for (d, v) in h.as_mut_slice().chunks_exact_mut(4).zip(&vals) {
+            d.copy_from_slice(&v.to_le_bytes());
+        }
+        self.gpu.h2d_async(dev.ptr, h.as_slice().as_ptr(), n * 4, &self.s).unwrap();
+        self.s.sync().unwrap();
+        dev
+    }
+}
+
+/// One decode (or prefill chunk) of `t` tokens at `start` through layers 3 and 7.
+#[allow(clippy::too_many_arguments)]
+fn step(env: &Env, v: &mut Vce, id: SeqId, l3: &FullAttnLayer, l7: &FullAttnLayer, start: usize, t: usize,
+        x: &DeviceBuf, y3: &DeviceBuf, y7: &DeviceBuf, pol: &mut dyn EvictPolicy) {
+    v.forward(&env.s, id, l3, start, t, x.ptr, y3.ptr, pol).unwrap();
+    v.forward(&env.s, id, l7, start, t, y3.ptr, y7.ptr, pol).unwrap();
+}
+
+fn capacity(env: &Env) {
+    let kv = env.kv(16);
+    let n_layers = kv.n_layers;
+    let per_layer_tok = kv.slot_floats() * 4;
+    let per_tok = per_layer_tok * n_layers;
+    let kv_tok = 2 * kv.kv_dim() * 4 * n_layers;
+    let idx_tok = 2 * kv.idx_dim * 4 * n_layers;
+    let ctx = 128 * 1024;
+    let seq_kv = per_tok * ctx;
+    let seq_lin = env.n_linear() * LIN_STATE_BYTES;
+    let seq_total = seq_kv + seq_lin;
+    println!("1. capacity (f32 pages as in fullattn::KvPool; {} full-attention layers, {} linear layers)", n_layers, env.n_linear());
+    println!("   per token per full layer: slot {} B = K {} + V {} + indexer raw {} + indexer pooled {}",
+             per_layer_tok, kv.kv_dim() * 4, kv.kv_dim() * 4, kv.idx_dim * 4, kv.idx_dim * 4);
+    println!("   per token, all full layers: {} B (KV {} B + indexer {} B; the pooled key is stored in every slot)", per_tok, kv_tok, idx_tok);
+    println!("   page bytes: PS 16 = {} B, PS 128 = {} B", env.kv(16).page_bytes(), env.kv(128).page_bytes());
+    println!("   128K context per sequence: {} tokens, KV {:.3} GiB = {} B, {} pages of 16 or {} pages of 128", ctx, seq_kv as f64 / GIB, seq_kv,
+             ctx / 16, ctx / 128);
+    println!("   linear-attention state per sequence (not in pages): {} B = {:.1} MiB", seq_lin, seq_lin as f64 / MIB);
+    println!("   sequences at 128K that fit a pool of: ");
+    for g in [4.0f64, 8.0, 12.0, 16.0] {
+        let pool = g * GIB;
+        println!("     {g:>4.0} GiB -> {} sequences (KV pages only: {})", (pool / seq_total as f64) as usize, (pool / seq_kv as f64) as usize);
+    }
+}
+
+fn latency(env: &Env, l3: &FullAttnLayer, l7: &FullAttnLayer) {
+    let ps = 128;
+    let s = &env.s;
+    let ne = env.hp.n_embd;
+    let x = env.rand_dev(MAX_TOKENS * ne, 7);
+    let y3 = env.gpu.alloc(MAX_TOKENS * ne * 4).unwrap();
+    let y7 = env.gpu.alloc(MAX_TOKENS * ne * 4).unwrap();
+    let mut pol = LruPolicy;
+    println!("2. restore latency, pages of {} tokens ({} bytes each, all full-attention layers)", ps, env.kv(ps).page_bytes());
+    for &n in &[1usize, 8, 64] {
+        let kv = env.kv(ps);
+        let max_ctx = (n + 1) * ps;
+        let mut v = Vce::new(&env.gpu, VceConfig {
+            kv,
+            gpu_pages: n + 1,
+            host_budget_bytes: n * kv.page_bytes(),
+            attn: env.cfg(),
+            max_tokens: MAX_TOKENS,
+            max_ctx,
+        })
+        .unwrap();
+        let id = v.new_seq();
+        v.reserve(s, id, max_ctx, &mut pol).unwrap();
+        v.checkpoint(s).unwrap();
+        v.enable_timeline();
+        let len = v.len(id);
+
+        // resident forward (baseline of the compute time)
+        let mut base = Vec::new();
+        for _ in 0..REPEAT {
+            let (t0, t1) = (Event::new().unwrap(), Event::new().unwrap());
+            t0.record(s).unwrap();
+            step(env, &mut v, id, l3, l7, len - 1, 1, &x, &y3, &y7, &mut pol);
+            t1.record(s).unwrap();
+            v.checkpoint(s).unwrap();
+            base.push(t1.elapsed_ms(&t0).unwrap() as f64);
+        }
+        let base_ms = median(&mut base);
+
+        let (mut lat, mut issue, mut stall) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..REPEAT {
+            // pages 0..n to host; the tail page stays resident
+            for lp in 0..n {
+                v.evict_page(s, id, lp).unwrap();
+            }
+            v.checkpoint(s).unwrap();
+            let targets: Vec<u32> = v.free_gpu_pages().into_iter().take(n).collect();
+            let k0 = v.timeline().len();
+            let t_issue = Instant::now();
+            v.restore_seq_to(id, &targets).unwrap();
+            issue.push(t_issue.elapsed().as_secs_f64() * 1e6);
+            // no prefetch: the forward is queued right behind the restore and waits on the ready events
+            let (t0, t1) = (Event::new().unwrap(), Event::new().unwrap());
+            t0.record(s).unwrap();
+            step(env, &mut v, id, l3, l7, len - 1, 1, &x, &y3, &y7, &mut pol);
+            t1.record(s).unwrap();
+            v.checkpoint(s).unwrap();
+            stall.push(t1.elapsed_ms(&t0).unwrap() as f64 - base_ms);
+            // copy time: first copy start to last copy end (both events are complete after the checkpoint)
+            let tl = &v.timeline()[k0..];
+            lat.push(tl.last().unwrap().1.elapsed_ms(&tl.first().unwrap().0).unwrap() as f64);
+        }
+        let bytes = (n * kv.page_bytes()) as f64;
+        let lat_med = median(&mut lat.clone());
+        let lat_max = lat.iter().cloned().fold(0f64, f64::max);
+        let stall_max = stall.iter().cloned().fold(f64::MIN, f64::max);
+        let stall_med = median(&mut stall.clone());
+        let issue_med = median(&mut issue.clone());
+        println!("   {n:>2} pages ({:>6.1} MiB): restore copy time median {:.3} ms (max {:.3}), {:.1} GB/s; host issue {:.0} us; \
+                  compute stall without prefetch median {:.3} ms (max {:.3}); resident forward {:.3} ms",
+                 bytes / MIB, lat_med, lat_max, bytes / (lat_med * 1e-3) / 1e9, issue_med, stall_med, stall_max, base_ms);
+        v.free().unwrap();
+    }
+    env.gpu.free(x).unwrap();
+    env.gpu.free(y3).unwrap();
+    env.gpu.free(y7).unwrap();
+}
+
+struct TrafficRow {
+    schedule: &'static str,
+    policy: &'static str,
+    restored_pages_per_token: f64,
+    h2d_mib_per_token: f64,
+    d2h_mib_per_token: f64,
+    turns_with_restore: f64,
+    ring_waits: u64,
+    wall_ms_per_token: f64,
+}
+
+fn traffic_run(env: &Env, l3: &FullAttnLayer, l7: &FullAttnLayer, skewed: bool, seq_lru: bool) -> TrafficRow {
+    const PS: usize = 16;
+    const NSEQ: usize = 8;
+    const PROMPT: usize = 256;
+    const TURNS: usize = 200;
+    let s = &env.s;
+    let ne = env.hp.n_embd;
+    let kv = env.kv(PS);
+    let total_pages = NSEQ * PROMPT / PS; // 128
+    let gpu_pages = total_pages / 2;
+    let mut v = Vce::new(&env.gpu, VceConfig {
+        kv,
+        gpu_pages,
+        host_budget_bytes: 2 * total_pages * kv.page_bytes(),
+        attn: env.cfg(),
+        max_tokens: MAX_TOKENS,
+        max_ctx: 512,
+    })
+    .unwrap();
+    let ids: Vec<SeqId> = (0..NSEQ).map(|_| v.new_seq()).collect();
+    let x = env.rand_dev(MAX_TOKENS * ne, 11);
+    let y3 = env.gpu.alloc(MAX_TOKENS * ne * 4).unwrap();
+    let y7 = env.gpu.alloc(MAX_TOKENS * ne * 4).unwrap();
+    let mut pol: Box<dyn EvictPolicy> = if seq_lru { Box::new(SeqLruPolicy) } else { Box::new(LruPolicy) };
+
+    // prefill: each sequence in turn, PROMPT tokens in chunks of MAX_TOKENS
+    for &id in &ids {
+        v.schedule(id);
+        for c in 0..PROMPT / MAX_TOKENS {
+            step(env, &mut v, id, l3, l7, c * MAX_TOKENS, MAX_TOKENS, &x, &y3, &y7, pol.as_mut());
+        }
+    }
+    v.checkpoint(s).unwrap();
+    v.stats = VceStats::default();
+
+    let mut rng = Rng(0x5EED_1234);
+    let mut turns_with_restore = 0usize;
+    let t_wall = Instant::now();
+    for turn in 0..TURNS {
+        let id = if skewed {
+            // 80% of the turns go to the two hot sequences (20% of the 8), 20% to the other six
+            if rng.below(10) < 8 { ids[rng.below(2) as usize] } else { ids[2 + rng.below(6) as usize] }
+        } else {
+            ids[turn % NSEQ]
+        };
+        v.schedule(id);
+        if v.locs(id).iter().any(|l| matches!(l, Loc::Host(_))) {
+            turns_with_restore += 1;
+        }
+        v.restore_seq(s, id, pol.as_mut()).unwrap();
+        let pos = v.len(id);
+        step(env, &mut v, id, l3, l7, pos, 1, &x, &y3, &y7, pol.as_mut());
+        // the step's sync point (the batched contract has one per step): slots and pages released by copies are
+        // reclaimed only after their events complete. Without this the host runs ahead and the host pool runs out.
+        v.checkpoint(s).unwrap();
+    }
+    v.checkpoint(s).unwrap();
+    let wall = t_wall.elapsed().as_secs_f64() * 1e3;
+    let st = v.stats;
+    let row = TrafficRow {
+        schedule: if skewed { "80/20" } else { "round-robin" },
+        policy: if seq_lru { "seq-LRU" } else { "LRU (page)" },
+        restored_pages_per_token: st.restores as f64 / TURNS as f64,
+        h2d_mib_per_token: st.h2d_bytes as f64 / TURNS as f64 / MIB,
+        d2h_mib_per_token: st.d2h_bytes as f64 / TURNS as f64 / MIB,
+        turns_with_restore: 100.0 * turns_with_restore as f64 / TURNS as f64,
+        ring_waits: st.ring_waits,
+        wall_ms_per_token: wall / TURNS as f64,
+    };
+    v.free().unwrap();
+    env.gpu.free(x).unwrap();
+    env.gpu.free(y3).unwrap();
+    env.gpu.free(y7).unwrap();
+    row
+}
+
+fn traffic(env: &Env, l3: &FullAttnLayer, l7: &FullAttnLayer) {
+    println!("3. restore traffic: 8 sequences x 256 tokens (16 pages of 16 tokens each, 128 pages), GPU pool 64 pages (half),");
+    println!("   200 decode turns after prefill, one token per turn, layers 3 and 7 run for real");
+    println!("   {:<12} {:<10} {:>12} {:>12} {:>12} {:>12} {:>10} {:>12}", "schedule", "policy", "pages/token", "H2D MiB/tok",
+             "D2H MiB/tok", "turns w/ restore", "ring waits", "wall ms/tok");
+    for &skew in &[false, true] {
+        for &seq_lru in &[false, true] {
+            let r = traffic_run(env, l3, l7, skew, seq_lru);
+            println!("   {:<12} {:<10} {:>12.2} {:>12.2} {:>12.2} {:>11.1}% {:>10} {:>12.3}", r.schedule, r.policy,
+                     r.restored_pages_per_token, r.h2d_mib_per_token, r.d2h_mib_per_token, r.turns_with_restore,
+                     r.ring_waits, r.wall_ms_per_token);
+        }
     }
 }
 
 fn main() {
-    let parts = model_parts();
-    let g = GgufFile::open(&parts[..]).expect("open GGUF");
-    let hp = Hparams::from_gguf(&g).expect("hparams");
-    drop(g);
-    let gpu = Gpu::open(0).expect("open GPU");
-    let s = gpu.stream().unwrap();
-    let cfg = FullAttnConfig::from_hparams(&hp, KPOOL);
-    let mut open = || GgufFile::open(&parts[..]).expect("open GGUF");
-    let l3 = FullAttnLayer::load(&gpu, &mut open(), 3, cfg, 0).expect("layer 3");
-    let l7 = FullAttnLayer::load(&gpu, &mut open(), 7, cfg, 1).expect("layer 7");
-    let env = Env { gpu, s, hp, parts, l3, l7 };
-    let _ = &env.parts;
-
-    let kv = env.kv();
-    print_capacity(&kv);
-    println!();
-
-    let ne = env.hp.n_embd;
-    let mut rng = Rng(77);
-    let buf = Bufs {
-        xa: to_dev(&env.gpu, &env.s, &rng.f32s(LA * ne)),
-        ya3: env.gpu.alloc(LA * ne * 4).unwrap().ptr,
-        ya7: env.gpu.alloc(LA * ne * 4).unwrap().ptr,
-        xb: to_dev(&env.gpu, &env.s, &rng.f32s(STEPS * ne)),
-        yb3: env.gpu.alloc(ne * 4).unwrap().ptr,
-        yb7: env.gpu.alloc(ne * 4).unwrap().ptr,
-    };
-    let period: usize = std::env::var("VCE_PERIOD").ok().and_then(|v| v.parse().ok()).unwrap_or(37);
-    let q0: usize = std::env::var("VCE_Q0").ok().and_then(|v| v.parse().ok()).unwrap_or(32);
-    let tok = synth_tokens(LA, 2024, period);
-    let truth_pages = (q0..q0 + STEPS).filter(|&q| truth(&tok, q).is_some()).count();
-    println!("synthetic A: {LA} tokens, period {period}, queries {q0}..{}; {} of {STEPS} queries have an induction target; A has {} pages, {CAP_A} resident",
-             q0 + STEPS, truth_pages, LA / PS);
-    println!("pool: {GPU_PAGES} pages (A + B), host: {HOST_PAGES} slots, prefetch budget {BUDGET} pages/step");
-    println!();
-
-    let variants: [(&'static str, Pref, bool); 5] = [
-        ("no prefetch, LRU", Pref::None, true),
-        ("no prefetch, recency", Pref::None, false),
-        ("n-gram prefetch, LRU", Pref::Ngram, true),
-        ("n-gram prefetch, recency", Pref::Ngram, false),
-        ("recency prefetch, LRU", Pref::Recency, true),
-    ];
-    let mut rows = Vec::new();
-    for (name, p, lru) in variants {
-        rows.push(run(&env, &tok, q0, p, lru, name, &buf));
-    }
-    println!("{:<26} {:>8} {:>8} {:>9} {:>7} {:>8} {:>10} {:>10} {:>9} {:>10} {:>7} {:>7}",
-             "variant", "truth", "hit %", "recall %", "stalls", "dropped", "copy ms", "hidden ms", "hidden %", "compute ms", "evict", "restore");
-    for r in &rows {
-        let hit = 100.0 * r.hits as f64 / r.truth_steps.max(1) as f64;
-        let rec = 100.0 * r.pred_hits as f64 / r.truth_steps.max(1) as f64;
-        let hid = 100.0 * r.hidden_ms as f64 / r.copy_ms.max(1e-6) as f64;
-        println!("{:<26} {:>8} {:>8.1} {:>9.1} {:>7} {:>8} {:>10.2} {:>10.2} {:>9.1} {:>10.2} {:>7} {:>7}",
-                 r.name, r.truth_steps, hit, rec, r.stalls, r.dropped, r.copy_ms, r.hidden_ms, hid, r.compute_ms,
-                 r.evictions, r.restores);
-    }
-    println!();
-    for r in &rows {
-        println!("{:<26} wall {:.1} ms for {STEPS} steps ({:.3} ms/step)", r.name, r.wall_ms, r.wall_ms / STEPS as f64);
-    }
+    let env = Env::new();
+    capacity(&env);
+    let (l3, l7) = env.layers();
+    latency(&env, &l3, &l7);
+    traffic(&env, &l3, &l7);
 }

@@ -6,6 +6,18 @@
 //! Byte layout is the one of `fullattn::KvPool` (= CPU `paged_kv::PagePool`), so a host slot holds exactly one page
 //! image and a page round-trips bit for bit.
 //!
+//! State separation (details in docs/VCE.md):
+//! - Logical position p of a token: the sequence position. RoPE, the causal mask, the indexer block boundaries and
+//!   `seq_len` use p. Nothing in the VCE depends on the physical id, so relocating a page changes no output.
+//! - Physical page id: any free GPU page, held only in `Seq::loc` (`Loc::Gpu`) and in the page list that `forward`
+//!   uploads. Relocation, restore and copy-on-write change this id and nothing else.
+//! - Per-sequence KV table (`Seq::loc`, logical page -> `Loc`): holds K, V and both indexer keys (raw and pooled) of
+//!   the sequence's tokens, one slot per token and layer, inside the page. These are the only tensors the VCE moves.
+//! - Recurrent and conv state of the linear-attention layers: NOT in the VCE and NOT in pages. The caller owns one
+//!   `linattn::LinearStateGpu` per sequence and layer; the batched contract reads them through the pointer tables
+//!   lin_rec[L][B] and lin_conv[L][B]. Eviction never touches them.
+//! - PLE history: per sequence on the CPU, gathered before each step. Not in the VCE.
+//!
 //! Synchronisation. Every copy is queued on `copy`. Eviction first makes the copy stream wait on an event recorded on
 //! the compute stream (the page must not be read by queued compute any more). A physical page leaves use only when an
 //! event recorded after its last user has completed; such pages sit on a retire list and are reused after `reap`
@@ -63,6 +75,8 @@ pub struct Cand {
     pub lp: usize,
     /// Tick of the last forward that read the page.
     pub last_used: u64,
+    /// Tick at which the sequence was last scheduled (`Vce::schedule`).
+    pub seq_tick: u64,
 }
 
 /// Chooses which resident page to demote. Returns an index into `cands`.
@@ -93,7 +107,22 @@ impl EvictPolicy for RecencyPolicy {
     }
 }
 
-/// N-gram predictor of the logical pages that the next tokens will need. An n-gram index is filled when a page is
+/// Sequence-level LRU over scheduling: the sequence that was scheduled longest ago loses its pages first (all of them,
+/// logical pages in ascending order, before any other sequence). Ordering uses `Vce::schedule` ticks, not page touches,
+/// so it is the policy for a scheduler that calls `schedule` once per turn. A demoted sequence is restored by
+/// `restore_seq` when it is scheduled again.
+pub struct SeqLruPolicy;
+impl EvictPolicy for SeqLruPolicy {
+    fn name(&self) -> &'static str {
+        "seq-lru"
+    }
+    fn choose(&mut self, c: &[Cand]) -> Option<usize> {
+        (0..c.len()).min_by_key(|&i| (c[i].seq_tick, c[i].seq, c[i].lp))
+    }
+}
+
+/// N-gram predictor of the logical pages that the next tokens will need. ON HOLD (user decision): not used by any
+/// policy in this crate; kept so the experiment can be rerun. An n-gram index is filled when a page is
 /// complete: each n-gram whose continuation token lies in the page maps to that page. The prediction for a history is
 /// the pages of the continuations of earlier occurrences of its last n tokens (most recent first), then the most recent
 /// pages as a fallback.
@@ -159,7 +188,12 @@ pub struct VceStats {
     pub d2h_bytes: u64,
     pub h2d_bytes: u64,
     pub d2d_bytes: u64,
+    /// Page-list ring slots that were still in use by the GPU when reused (the only host wait on the forward path).
+    pub ring_waits: u64,
 }
+
+/// Page-list staging ring: one pinned slot per forward call, reused after the event recorded behind its H2D copy.
+const PTAB_RING: usize = 256;
 
 pub struct VceConfig {
     pub kv: PagedKvConfig,
@@ -182,6 +216,8 @@ struct Seq {
     /// Pinned sequences are never chosen for eviction.
     pinned: bool,
     live: bool,
+    /// Tick of the last `Vce::schedule` call.
+    sched_tick: u64,
 }
 
 enum Retire {
@@ -383,7 +419,13 @@ pub struct Vce<'g> {
     ev_pool: Vec<Event>,
     retire: Vec<(Event, Retire)>,
     seqs: Vec<Seq>,
+    /// Device page list of the current forward (max_pages u32).
     pages_dev: DeviceBuf,
+    max_pages: usize,
+    /// Pinned staging for page lists: PTAB_RING slots of max_pages u32; `ptab_ev[i]` is recorded behind slot i's copy.
+    ptab: PinnedBuf,
+    ptab_ev: Vec<Option<Event>>,
+    ptab_next: usize,
     scratch: VceScratch,
     tick: u64,
     /// When enabled, every eviction and restore is bracketed by events kept for later timing.
@@ -419,6 +461,10 @@ impl<'g> Vce<'g> {
             retire: Vec::new(),
             seqs: Vec::new(),
             pages_dev: gpu.alloc(max_pages * 4)?,
+            max_pages,
+            ptab: gpu.pinned(PTAB_RING * max_pages * 4)?,
+            ptab_ev: (0..PTAB_RING).map(|_| None).collect(),
+            ptab_next: 0,
             scratch: VceScratch::new(gpu, &cfg.attn, cfg.max_tokens, cfg.max_ctx)?,
             tick: 0,
             timeline: None,
@@ -477,8 +523,34 @@ impl<'g> Vce<'g> {
     }
 
     pub fn new_seq(&mut self) -> SeqId {
-        self.seqs.push(Seq { loc: Vec::new(), last_used: Vec::new(), len: 0, ready: Vec::new(), pinned: false, live: true });
+        self.seqs.push(Seq { loc: Vec::new(), last_used: Vec::new(), len: 0, ready: Vec::new(), pinned: false, live: true, sched_tick: 0 });
         self.seqs.len() - 1
+    }
+
+    /// Stamps a sequence as scheduled now (what `SeqLruPolicy` orders by). Host-side bookkeeping only.
+    pub fn schedule(&mut self, id: SeqId) {
+        self.tick += 1;
+        self.seqs[id].sched_tick = self.tick;
+    }
+
+    /// The batched layout of docs/BATCH_CONTRACT.md for the sequences `ids` (row b = ids[b]): seq_pages[B][max_pages]
+    /// row-major, physical ids, zero after the last logical page. Host-side; the scheduler copies it with one H2D.
+    /// Fails if a page is on the host (restore first).
+    pub fn seq_pages_table(&self, ids: &[SeqId], max_pages: usize) -> Result<Vec<u32>, String> {
+        let mut out = vec![0u32; ids.len() * max_pages];
+        for (b, &id) in ids.iter().enumerate() {
+            let loc = &self.seqs[id].loc;
+            if loc.len() > max_pages {
+                return Err(format!("seq {id} has {} pages, row holds {max_pages}", loc.len()));
+            }
+            for (j, l) in loc.iter().enumerate() {
+                match l {
+                    Loc::Gpu(p) => out[b * max_pages + j] = *p,
+                    Loc::Host(_) => return Err(format!("seq {id} page {j} is evicted; restore before the step")),
+                }
+            }
+        }
+        Ok(out)
     }
 
     pub fn pin(&mut self, id: SeqId, pinned: bool) {
@@ -524,6 +596,46 @@ impl<'g> Vce<'g> {
         self.retire.iter().filter(|(_, r)| matches!(r, Retire::Gpu(_))).count()
     }
 
+    /// Takes physical page `target` out of the pool: from the free list, or from the retire list while its release is
+    /// still in flight. In the second case the caller must make its stream wait for the returned event (it lies behind
+    /// the page's last use), then return the event to `ev_pool`.
+    fn take_page(&mut self, target: u32) -> Result<Option<Event>, String> {
+        if let Some(pos) = self.gpu_free.iter().position(|&x| x == target) {
+            self.gpu_free.swap_remove(pos);
+            return Ok(None);
+        }
+        let pos = self.retire.iter().position(|(_, r)| matches!(r, Retire::Gpu(p) if *p == target))
+            .ok_or_else(|| format!("physical page {target} is neither free nor retiring"))?;
+        Ok(Some(self.retire.swap_remove(pos).0))
+    }
+
+    /// Next page for a new use: a free page if there is one, else a retiring page (with the event to wait for).
+    fn claim_gpu(&mut self) -> Option<(u32, Option<Event>)> {
+        if let Some(p) = self.gpu_free.pop() {
+            return Some((p, None));
+        }
+        let pos = self.retire.iter().rposition(|(_, r)| matches!(r, Retire::Gpu(_)))?;
+        let (e, r) = self.retire.swap_remove(pos);
+        match r {
+            Retire::Gpu(p) => Some((p, Some(e))),
+            Retire::Host(_) => unreachable!(),
+        }
+    }
+
+    /// `n` restore targets: free pages first, then retiring pages (the copy stream waits for their release).
+    fn pick_targets(&self, n: usize) -> Vec<u32> {
+        let mut t: Vec<u32> = self.gpu_free.iter().rev().take(n).copied().collect();
+        for (_, r) in &self.retire {
+            if t.len() >= n {
+                break;
+            }
+            if let Retire::Gpu(p) = r {
+                t.push(*p);
+            }
+        }
+        t
+    }
+
     /// Demotable pages (resident, privately owned, not the tail, sequence not pinned or protected).
     pub fn candidates(&self, protect: Option<SeqId>) -> Vec<Cand> {
         let mut out = Vec::new();
@@ -535,7 +647,7 @@ impl<'g> Vce<'g> {
             for lp in 0..s.loc.len().saturating_sub(1) {
                 if let Loc::Gpu(p) = s.loc[lp] {
                     if self.gpu_ref[p as usize] == 1 {
-                        out.push(Cand { seq: id, lp, last_used: s.last_used[lp] });
+                        out.push(Cand { seq: id, lp, last_used: s.last_used[lp], seq_tick: s.sched_tick });
                     }
                 }
             }
@@ -611,9 +723,11 @@ impl<'g> Vce<'g> {
             Some(Loc::Host(s)) => *s,
             _ => return Err(format!("seq {id} page {lp} is not on the host")),
         };
-        let pos = self.gpu_free.iter().position(|&x| x == target)
-            .ok_or_else(|| format!("physical page {target} is not free"))?;
-        self.gpu_free.swap_remove(pos);
+        if let Some(e) = self.take_page(target)? {
+            // the page's previous user (compute read or eviction copy) is behind this event
+            wait_event(&self.copy, &e)?;
+            self.ev_pool.push(e);
+        }
         let pb = self.kv.page_bytes();
         let tb = self.timed_begin()?;
         let (dst, src) = (self.pool.page_ptr(target), self.host_ptr(slot) as *const u8);
@@ -652,10 +766,10 @@ impl<'g> Vce<'g> {
         self.reap();
         let n = (0..self.seqs[id].loc.len()).filter(|&lp| matches!(self.seqs[id].loc[lp], Loc::Host(_))).count();
         self.make_room(compute, policy, n, Some(id))?;
-        if self.gpu_free.len() < n {
-            return Err(format!("restore needs {n} pages, {} free ({} in flight)", self.gpu_free.len(), self.pending_gpu()));
+        if self.gpu_free.len() + self.pending_gpu() < n {
+            return Err(format!("restore needs {n} pages, {} free, {} retiring", self.gpu_free.len(), self.pending_gpu()));
         }
-        let targets: Vec<u32> = self.gpu_free.iter().rev().take(n).copied().collect();
+        let targets = self.pick_targets(n);
         self.restore_seq_to(id, &targets)
     }
 
@@ -680,12 +794,15 @@ impl<'g> Vce<'g> {
         let have = self.seqs[id].loc.len();
         if need > have {
             self.make_room(compute, policy, need - have, Some(id))?;
-            if self.gpu_free.len() < need - have {
-                return Err(format!("out of GPU pages: need {}, {} free ({} in flight)", need - have, self.gpu_free.len(), self.pending_gpu()));
+            if self.gpu_free.len() + self.pending_gpu() < need - have {
+                return Err(format!("out of GPU pages: need {}, {} free ({} retiring)", need - have, self.gpu_free.len(), self.pending_gpu()));
             }
             for _ in have..need {
-                let p = *self.gpu_free.last().expect("checked");
-                self.gpu_free.pop();
+                let (p, rel) = self.claim_gpu().expect("checked");
+                if let Some(e) = rel {
+                    wait_event(compute, &e)?;
+                    self.ev_pool.push(e);
+                }
                 self.gpu_ref[p as usize] = 1;
                 self.gpu.memset_async(self.pool.page_ptr(p), 0, self.kv.page_bytes(), compute)?;
                 let s = &mut self.seqs[id];
@@ -718,7 +835,7 @@ impl<'g> Vce<'g> {
             return Ok(());
         }
         self.make_room(compute, policy, shared.len(), Some(id))?;
-        if self.gpu_free.len() < shared.len() {
+        if self.gpu_free.len() + self.pending_gpu() < shared.len() {
             return Err(format!("copy-on-write needs {} pages, {} free", shared.len(), self.gpu_free.len()));
         }
         let pb = self.kv.page_bytes();
@@ -727,8 +844,11 @@ impl<'g> Vce<'g> {
                 Loc::Gpu(p) => p,
                 _ => unreachable!(),
             };
-            let q = *self.gpu_free.last().expect("checked");
-            self.gpu_free.pop();
+            let (q, rel) = self.claim_gpu().expect("checked");
+            if let Some(e) = rel {
+                wait_event(compute, &e)?;
+                self.ev_pool.push(e);
+            }
             self.gpu.d2d_async(self.pool.page_ptr(q), self.pool.page_ptr(old), pb, compute)?;
             self.gpu_ref[old as usize] -= 1;
             self.gpu_ref[q as usize] = 1;
@@ -753,7 +873,7 @@ impl<'g> Vce<'g> {
                 self.gpu_ref[*p as usize] += 1;
             }
         }
-        self.seqs.push(Seq { loc, last_used, len, ready: Vec::new(), pinned: false, live: true });
+        self.seqs.push(Seq { loc, last_used, len, ready: Vec::new(), pinned: false, live: true, sched_tick: 0 });
         Ok(self.seqs.len() - 1)
     }
 
@@ -796,20 +916,27 @@ impl<'g> Vce<'g> {
             .filter(|&lp| matches!(self.seqs[id].loc[lp], Loc::Gpu(p) if self.gpu_ref[p as usize] == 1))
             .collect();
         let n = lps.len();
-        if self.gpu_free.len() < n {
-            return Err(format!("relocation needs {n} free pages, {} free", self.gpu_free.len()));
+        // targets: free pages and retiring pages (a retiring page is waited for on `compute`); live pages are never
+        // candidates, so no target equals a page this call moves from
+        let mut avail: Vec<u32> = self.gpu_free.clone();
+        avail.extend(self.retire.iter().filter_map(|(_, r)| match r {
+            Retire::Gpu(p) => Some(*p),
+            Retire::Host(_) => None,
+        }));
+        if avail.len() < n {
+            return Err(format!("relocation needs {n} pages, {} available", avail.len()));
         }
-        // partial Fisher-Yates over the free list picks n distinct targets at random
+        // partial Fisher-Yates picks n distinct targets at random
         let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
-        let nf = self.gpu_free.len();
+        let na = avail.len();
         for i in 0..n {
             rng ^= rng << 13;
             rng ^= rng >> 7;
             rng ^= rng << 17;
-            let j = i + (rng as usize) % (nf - i);
-            self.gpu_free.swap(i, j);
+            let j = i + (rng as usize) % (na - i);
+            avail.swap(i, j);
         }
-        let targets: Vec<u32> = self.gpu_free.drain(0..n).collect();
+        let targets: Vec<u32> = avail[..n].to_vec();
         let pb = self.kv.page_bytes();
         for (k, &lp) in lps.iter().enumerate() {
             let old = match self.seqs[id].loc[lp] {
@@ -818,6 +945,10 @@ impl<'g> Vce<'g> {
             };
             let new = targets[k];
             debug_assert_ne!(old, new);
+            if let Some(e) = self.take_page(new)? {
+                wait_event(compute, &e)?;
+                self.ev_pool.push(e);
+            }
             self.gpu.d2d_async(self.pool.page_ptr(new), self.pool.page_ptr(old), pb, compute)?;
             self.gpu_ref[old as usize] = 0;
             self.gpu_ref[new as usize] = 1;
@@ -856,14 +987,28 @@ impl<'g> Vce<'g> {
             wait_event(compute, &e)?;
             self.ev_pool.push(e);
         }
-        let mut pages: Vec<u32> = Vec::with_capacity(self.seqs[id].loc.len());
+        // the page list goes into the next pinned ring slot; a slot is reused only after the copy behind it completed
+        let slot = self.ptab_next;
+        self.ptab_next = (slot + 1) % PTAB_RING;
+        if let Some(e) = self.ptab_ev[slot].take() {
+            if !event_done(&e) {
+                e.synchronize()?;
+                self.stats.ring_waits += 1;
+            }
+            self.ev_pool.push(e);
+        }
+        let dst = unsafe { (self.ptab.ptr as *mut u32).add(slot * self.max_pages) };
+        let n_lp = self.seqs[id].loc.len();
         for (lp, l) in self.seqs[id].loc.iter().enumerate() {
             match l {
-                Loc::Gpu(p) => pages.push(*p),
+                Loc::Gpu(p) => unsafe { *dst.add(lp) = *p },
                 Loc::Host(_) => return Err(format!("seq {id} page {lp} is evicted; restore before forward")),
             }
         }
-        self.gpu.h2d_async(self.pages_dev.ptr, pages.as_ptr() as *const u8, pages.len() * 4, compute)?;
+        self.gpu.h2d_async(self.pages_dev.ptr, dst as *const u8, n_lp * 4, compute)?;
+        let e = self.event()?;
+        e.record(compute)?;
+        self.ptab_ev[slot] = Some(e);
         self.tick += 1;
         let last_lp = (start + t - 1) / ps;
         for lp in 0..=last_lp {
@@ -889,7 +1034,16 @@ mod tests {
     use super::*;
 
     fn cand(seq: SeqId, lp: usize, last_used: u64) -> Cand {
-        Cand { seq, lp, last_used }
+        Cand { seq, lp, last_used, seq_tick: 0 }
+    }
+
+    #[test]
+    fn seq_lru_demotes_the_least_recently_scheduled_sequence_first() {
+        // seq 1 was scheduled at tick 3, seq 0 at tick 8: seq 1's pages go first, in logical order
+        let c = [Cand { seq: 0, lp: 0, last_used: 9, seq_tick: 8 }, Cand { seq: 1, lp: 2, last_used: 4, seq_tick: 3 },
+                 Cand { seq: 1, lp: 0, last_used: 4, seq_tick: 3 }];
+        assert_eq!(SeqLruPolicy.choose(&c), Some(2));
+        assert_eq!(SeqLruPolicy.choose(&[]), None);
     }
 
     #[test]
