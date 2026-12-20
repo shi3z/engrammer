@@ -1,0 +1,524 @@
+{
+ "task": "G4 integrated production decode step (forward_b)",
+ "gpu": "RTX 3090 (sm_86), Qwen4-35B-A3B UD-Q4_K_XL, mapped_expert_layers=10, ctx 64 per sequence",
+ "method": "examples/g4_integrated.rs; greedy; 16 warm-up steps; 20 timed steps per rep; 3 reps; median over reps; each rep prefills B fresh sequences; host wall clock per step (each step syncs)",
+ "base_220_slots": {
+  "config": {
+   "mode": "base",
+   "mapped": 10,
+   "slots_requested": 220,
+   "slots_used": 220,
+   "ctx": 64,
+   "steps": 20,
+   "warmup": 16,
+   "reps": 3,
+   "open_s": 23.23,
+   "total_mib": 24147,
+   "free_after_open_mib": 369,
+   "opts_default": "Opts { hc_fused: true, lin_fused: true, splitk: true }"
+  },
+  "rows": [
+   {
+    "B": 1,
+    "step_ms_median": 10.472,
+    "step_ms_reps": [
+     12.315,
+     10.446,
+     10.472
+    ],
+    "tok_s": 95.49,
+    "misses_per_step": 3.4,
+    "transfer_bytes_per_step": 7788271,
+    "h2d_bytes_per_step": 32192,
+    "free_after_mib": 309,
+    "used_after_mib": 23838
+   },
+   {
+    "B": 4,
+    "step_ms_median": 20.924,
+    "step_ms_reps": [
+     21.261,
+     20.876,
+     20.924
+    ],
+    "tok_s": 191.17,
+    "misses_per_step": 0.8,
+    "transfer_bytes_per_step": 1841562,
+    "h2d_bytes_per_step": 82304,
+    "free_after_mib": 129,
+    "used_after_mib": 24018
+   }
+  ],
+  "oom": [
+   "OOM_OR_ERROR at B=8: free now 3 MiB; cuMemAlloc: out of memory"
+  ]
+ },
+ "dynamic_sizing_fallback": {
+  "config": {
+   "mode": "base",
+   "mapped": 10,
+   "slots_requested": 0,
+   "slots_used": 214,
+   "ctx": 64,
+   "steps": 20,
+   "warmup": 16,
+   "reps": 3,
+   "open_s": 23.33,
+   "total_mib": 24147,
+   "free_after_open_mib": 509,
+   "opts_default": "Opts { hc_fused: true, lin_fused: true, splitk: true }"
+  },
+  "rows": [
+   {
+    "B": 1,
+    "step_ms_median": 10.458,
+    "step_ms_reps": [
+     12.396,
+     10.458,
+     10.456
+    ],
+    "tok_s": 95.62,
+    "misses_per_step": 3.4,
+    "transfer_bytes_per_step": 7788271,
+    "h2d_bytes_per_step": 32192,
+    "free_after_mib": 449,
+    "used_after_mib": 23698
+   },
+   {
+    "B": 4,
+    "step_ms_median": 20.856,
+    "step_ms_reps": [
+     21.187,
+     20.841,
+     20.856
+    ],
+    "tok_s": 191.79,
+    "misses_per_step": 0.8,
+    "transfer_bytes_per_step": 1841562,
+    "h2d_bytes_per_step": 82304,
+    "free_after_mib": 269,
+    "used_after_mib": 23878
+   },
+   {
+    "B": 8,
+    "step_ms_median": 36.307,
+    "step_ms_reps": [
+     36.307,
+     36.373,
+     36.072
+    ],
+    "tok_s": 220.35,
+    "misses_per_step": 4.9,
+    "transfer_bytes_per_step": 11241199,
+    "h2d_bytes_per_step": 149120,
+    "free_after_mib": 29,
+    "used_after_mib": 24118
+   }
+  ],
+  "oom": [
+   "OOM_OR_ERROR at B=16: free now 3 MiB; cuMemAlloc: out of memory"
+  ]
+ },
+ "b32_slot_probes_4_steps": {
+  "150_slots": [
+   "OOM_OR_ERROR at B=32: free now 3 MiB; cuMemAlloc: out of memory"
+  ],
+  "110_slots": [
+   {
+    "B": 32,
+    "step_ms_median": 81.825,
+    "step_ms_reps": [
+     81.825
+    ],
+    "tok_s": 391.08,
+    "misses_per_step": 129.8,
+    "transfer_bytes_per_step": 298678272,
+    "h2d_bytes_per_step": 550016,
+    "free_after_mib": 869,
+    "used_after_mib": 23278
+   }
+  ],
+  "130_slots": [
+   {
+    "B": 32,
+    "step_ms_median": 74.584,
+    "step_ms_reps": [
+     74.584
+    ],
+    "tok_s": 429.05,
+    "misses_per_step": 96.5,
+    "transfer_bytes_per_step": 222138368,
+    "h2d_bytes_per_step": 550016,
+    "free_after_mib": 429,
+    "used_after_mib": 23718
+   }
+  ],
+  "120_slots": [
+   {
+    "B": 32,
+    "step_ms_median": 78.607,
+    "step_ms_reps": [
+     78.607
+    ],
+    "tok_s": 407.09,
+    "misses_per_step": 111.2,
+    "transfer_bytes_per_step": 256092160,
+    "h2d_bytes_per_step": 550016,
+    "free_after_mib": 629,
+    "used_after_mib": 23518
+   }
+  ]
+ },
+ "base_130_slots": {
+  "config": {
+   "mode": "base",
+   "mapped": 10,
+   "slots_requested": 130,
+   "slots_used": 130,
+   "ctx": 64,
+   "steps": 20,
+   "warmup": 16,
+   "reps": 3,
+   "open_s": 22.96,
+   "total_mib": 24147,
+   "free_after_open_mib": 2349,
+   "opts_default": "Opts { hc_fused: true, lin_fused: true, splitk: true }"
+  },
+  "rows": [
+   {
+    "B": 1,
+    "step_ms_median": 12.258,
+    "step_ms_reps": [
+     12.528,
+     12.227,
+     12.258
+    ],
+    "tok_s": 81.58,
+    "misses_per_step": 9.9,
+    "transfer_bytes_per_step": 22789325,
+    "h2d_bytes_per_step": 32192,
+    "free_after_mib": 2289,
+    "used_after_mib": 21858
+   },
+   {
+    "B": 4,
+    "step_ms_median": 24.386,
+    "step_ms_reps": [
+     24.514,
+     24.386,
+     24.381
+    ],
+    "tok_s": 164.03,
+    "misses_per_step": 20.4,
+    "transfer_bytes_per_step": 46883089,
+    "h2d_bytes_per_step": 82304,
+    "free_after_mib": 2109,
+    "used_after_mib": 22038
+   },
+   {
+    "B": 8,
+    "step_ms_median": 39.998,
+    "step_ms_reps": [
+     39.998,
+     39.919,
+     40.109
+    ],
+    "tok_s": 200.01,
+    "misses_per_step": 26.9,
+    "transfer_bytes_per_step": 61922509,
+    "h2d_bytes_per_step": 149120,
+    "free_after_mib": 1869,
+    "used_after_mib": 22278
+   },
+   {
+    "B": 16,
+    "step_ms_median": 55.543,
+    "step_ms_reps": [
+     55.543,
+     55.461,
+     55.657
+    ],
+    "tok_s": 288.06,
+    "misses_per_step": 66.2,
+    "transfer_bytes_per_step": 152350857,
+    "h2d_bytes_per_step": 282752,
+    "free_after_mib": 1389,
+    "used_after_mib": 22758
+   },
+   {
+    "B": 24,
+    "step_ms_median": 68.836,
+    "step_ms_reps": [
+     68.836,
+     68.666,
+     69.057
+    ],
+    "tok_s": 348.65,
+    "misses_per_step": 86.4,
+    "transfer_bytes_per_step": 198773555,
+    "h2d_bytes_per_step": 416384,
+    "free_after_mib": 907,
+    "used_after_mib": 23240
+   },
+   {
+    "B": 32,
+    "step_ms_median": 91.623,
+    "step_ms_reps": [
+     91.691,
+     91.623,
+     91.598
+    ],
+    "tok_s": 349.26,
+    "misses_per_step": 161.9,
+    "transfer_bytes_per_step": 372647663,
+    "h2d_bytes_per_step": 550016,
+    "free_after_mib": 377,
+    "used_after_mib": 23770
+   }
+  ],
+  "oom": []
+ },
+ "ablation_130_slots": {
+  "note": "same process, set_opts per config; first rep of a config is slower (excluded by the median)",
+  "rows": [
+   {
+    "B": 24,
+    "config": "all_on",
+    "step_ms_median": 68.768,
+    "step_ms_reps": [
+     68.722,
+     68.768,
+     68.821
+    ],
+    "tok_s": 349.0
+   },
+   {
+    "B": 24,
+    "config": "hc_fused_off",
+    "step_ms_median": 79.944,
+    "step_ms_reps": [
+     171.594,
+     79.944,
+     79.784
+    ],
+    "tok_s": 300.21
+   },
+   {
+    "B": 24,
+    "config": "lin_fused_off",
+    "step_ms_median": 78.178,
+    "step_ms_reps": [
+     78.163,
+     78.178,
+     78.201
+    ],
+    "tok_s": 306.99
+   },
+   {
+    "B": 24,
+    "config": "splitk_off",
+    "step_ms_median": 76.429,
+    "step_ms_reps": [
+     134.326,
+     76.429,
+     76.322
+    ],
+    "tok_s": 314.02
+   },
+   {
+    "B": 32,
+    "config": "all_on",
+    "step_ms_median": 91.693,
+    "step_ms_reps": [
+     91.831,
+     91.676,
+     91.693
+    ],
+    "tok_s": 348.99
+   },
+   {
+    "B": 32,
+    "config": "hc_fused_off",
+    "step_ms_median": 100.335,
+    "step_ms_reps": [
+     184.625,
+     100.335,
+     100.273
+    ],
+    "tok_s": 318.93
+   },
+   {
+    "B": 32,
+    "config": "lin_fused_off",
+    "step_ms_median": 105.188,
+    "step_ms_reps": [
+     105.188,
+     105.072,
+     105.217
+    ],
+    "tok_s": 304.22
+   },
+   {
+    "B": 32,
+    "config": "splitk_off",
+    "step_ms_median": 94.302,
+    "step_ms_reps": [
+     94.438,
+     94.302,
+     94.122
+    ],
+    "tok_s": 339.34
+   }
+  ]
+ },
+ "fill_grid_0_separate_process_130_slots": {
+  "note": "ENGRAMMER_FILL_GRID=0 (per-slot cache_fill); read once per process, so compare with base_130_slots (separate process, all toggles on)",
+  "rows": [
+   {
+    "B": 24,
+    "step_ms_median": 72.067,
+    "step_ms_reps": [
+     71.963,
+     72.067,
+     72.093
+    ],
+    "tok_s": 333.02,
+    "misses_per_step": 86.3,
+    "transfer_bytes_per_step": 198620092,
+    "h2d_bytes_per_step": 416384,
+    "free_after_mib": 909,
+    "used_after_mib": 23238
+   },
+   {
+    "B": 32,
+    "step_ms_median": 96.776,
+    "step_ms_reps": [
+     97.204,
+     96.776,
+     96.673
+    ],
+    "tok_s": 330.66,
+    "misses_per_step": 161.8,
+    "transfer_bytes_per_step": 372570931,
+    "h2d_bytes_per_step": 550016,
+    "free_after_mib": 401,
+    "used_after_mib": 23746
+   }
+  ]
+ },
+ "breakdown_b24_130_slots": {
+  "B": 24,
+  "wall_ms_no_events": 68.835,
+  "wall_ms_with_events": 69.337,
+  "gpu_span_ms": 69.325,
+  "host_minus_span_ms": -0.49,
+  "stages": [
+   {
+    "stage": "attn_combine_mix",
+    "ms": 2.862
+   },
+   {
+    "stage": "combine",
+    "ms": 0.474
+   },
+   {
+    "stage": "d2h",
+    "ms": 0.007
+   },
+   {
+    "stage": "down",
+    "ms": 8.953
+   },
+   {
+    "stage": "embed_cpu",
+    "ms": 0.121
+   },
+   {
+    "stage": "fill_wait",
+    "ms": 15.175
+   },
+   {
+    "stage": "full_attn",
+    "ms": 3.583
+   },
+   {
+    "stage": "gate_up",
+    "ms": 16.11
+   },
+   {
+    "stage": "group",
+    "ms": 0.16
+   },
+   {
+    "stage": "hc_mix",
+    "ms": 0.291
+   },
+   {
+    "stage": "head",
+    "ms": 2.678
+   },
+   {
+    "stage": "issue",
+    "ms": 1.282
+   },
+   {
+    "stage": "lin_attn",
+    "ms": 8.636
+   },
+   {
+    "stage": "moe_combine",
+    "ms": 0.007
+   },
+   {
+    "stage": "moe_combine_mix",
+    "ms": 2.809
+   },
+   {
+    "stage": "ple_apply",
+    "ms": 2.038
+   },
+   {
+    "stage": "ple_stage",
+    "ms": 0.352
+   },
+   {
+    "stage": "prologue",
+    "ms": 0.007
+   },
+   {
+    "stage": "ptab",
+    "ms": 0.093
+   },
+   {
+    "stage": "ptr_tables",
+    "ms": 0.006
+   },
+   {
+    "stage": "reserve+tables",
+    "ms": 0.009
+   },
+   {
+    "stage": "router",
+    "ms": 1.081
+   },
+   {
+    "stage": "sample",
+    "ms": 0.097
+   },
+   {
+    "stage": "shared",
+    "ms": 1.972
+   },
+   {
+    "stage": "top8",
+    "ms": 0.524
+   }
+  ]
+ },
+ "correctness": {
+  "forward_b_gpu_all_on": "pass (tests.log)",
+  "forward_b_gpu_all_off_HC_FUSED_LIN_FUSED_SPLITK": "pass (offpath.log)",
+  "memplan2_gpu_b8_identity": "pass (tests.log, b8_decode_ids_match_pre_change_build)",
+  "quality_gate_98_tokens": "PASS, 98 ids (quality_gate.log); this gate calls the single-sequence forward(), not decode_step_batched"
+ }
+}

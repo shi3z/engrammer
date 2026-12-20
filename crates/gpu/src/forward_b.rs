@@ -29,7 +29,8 @@ use crate::gemv::{gemv, WKind};
 use crate::splitk;
 use crate::moe;
 use std::time::Instant;
-use crate::hc::{self, HcWeights};
+use crate::hc::{self, HcScratch, HcWeights};
+use crate::opts::Opts;
 use crate::linattn_b::{self, LinearBatchScratch};
 use crate::mem::DeviceTensor;
 use crate::moe_b;
@@ -64,6 +65,10 @@ pub struct BatchedState {
     hcs: HcRowsScratch,
     /// Split-K partials of the dense GEMMs (`gemm_b_auto`), sized for the largest table entry at `max_b`.
     sk: splitk::Scratch,
+    /// Scratch of the fused hyper-connection combine + mix (`hc::hc_combine_mix`) for up to `max_b` rows.
+    hcf: HcScratch,
+    /// Production switches of the step (`opts.rs`); `splitk_on` mirrors `opts.splitk`.
+    pub opts: Opts,
     /// i32 [max_b] token ids of the step and their pinned host copy.
     ids: DeviceBuf,
     ids_host: PinnedBuf,
@@ -261,6 +266,7 @@ impl GpuModel {
         }
         let fcfg = fc.ok_or("no full-attention layer")?;
         let max_len = self.limits.page_size * self.limits.kv_pages;
+        let opts = Opts::from_env();
         let ptr_bytes = (n_lin * 2 * max_b * 8).max(8);
         let st = BatchedState {
             max_b,
@@ -283,7 +289,9 @@ impl GpuModel {
             gemv_max_b: std::env::var("ENGRAMMER_GEMV_MAX_B").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
             legacy_moe_max: std::env::var("ENGRAMMER_RESIDENT_LEGACY_MAX_B").ok().and_then(|v| v.parse().ok()).unwrap_or(8),
             rec: StageRec::new(),
-            splitk_on: std::env::var("ENGRAMMER_SPLITK").map(|v| v != "0").unwrap_or(true),
+            hcf: HcScratch::new(gpu, &self.hc_cfg, max_b)?,
+            opts,
+            splitk_on: opts.splitk,
             dense_tile: std::env::var("ENGRAMMER_DENSE_TILE").map(|v| v == "1").unwrap_or(false),
         };
         self.bat = Some(st);
@@ -336,6 +344,14 @@ impl GpuModel {
     pub fn set_dense_tile(&mut self, on: bool) -> Result<(), String> {
         let st = self.bat.as_mut().ok_or("prepare_batched not called")?;
         st.dense_tile = on;
+        Ok(())
+    }
+
+    /// Sets the production switches of the step (measurement only; `prepare_batched` reads them from the environment).
+    pub fn set_opts(&mut self, o: Opts) -> Result<(), String> {
+        let st = self.bat.as_mut().ok_or("prepare_batched not called")?;
+        st.opts = o;
+        st.splitk_on = o.splitk;
         Ok(())
     }
 
@@ -452,8 +468,14 @@ impl GpuModel {
         let mut nxt = self.res_b.ptr;
         mark(&mut st.rec, &self.s, "prologue")?;
 
-        // 3. layers
-        for il in 0..self.hp.n_layer {
+        // 3. layers. With `opts.hc_fused`, the combine that ends a sub-block also computes the next mix (`hc_combine_mix`);
+        // `ready` marks that `mixed` already holds the attention mix of the layer (computed by the previous combine).
+        let fused = st.opts.hc_fused;
+        let lin_fused = st.opts.lin_fused;
+        let n_layer = self.hp.n_layer;
+        let mut ready = false;
+        let mut head_ready = false;
+        for il in 0..n_layer {
             if il == 1 {
                 // per sequence: the PLE block for its one staged row (per-row, see module doc)
                 for i in 0..b {
@@ -462,8 +484,12 @@ impl GpuModel {
                 mark(&mut st.rec, &self.s, "ple_apply")?;
             }
             let layer = &self.layers[il];
-            hc_mix_rows(&self.gpu, gm, st.dense(), &self.hc_cfg, &layer.hc_attn, &st.hcs, b, cur, self.mixed.ptr, Some(self.inject.ptr), &self.s)?;
-            mark(&mut st.rec, &self.s, "hc_mix")?;
+            if !ready {
+                hc_mix_rows(&self.gpu, gm, st.dense(), &self.hc_cfg, &layer.hc_attn, &st.hcs, b, cur, self.mixed.ptr,
+                            Some(self.inject.ptr), &self.s)?;
+                mark(&mut st.rec, &self.s, "hc_mix")?;
+            }
+            ready = false;
             let g = &self.gpu;
             let s = &self.s;
             let x = self.mixed.ptr;
@@ -474,8 +500,13 @@ impl GpuModel {
                     let rec_tbl = st.ptr_dev.ptr + (((li * 2 + 1) * st.max_b) * 8) as u64;
                     proj(g, gm, st.dense(), kind(&w.qkvz, "ssm qkvz")?, w.qkvz.ptr(), x, st.qkvz.ptr, QKVZ_ROWS, ne, b, s)?;
                     proj(g, gm, st.dense(), kind(&w.ba, "ssm ba")?, w.ba.ptr(), x, st.ba.ptr, BA_ROWS, ne, b, s)?;
-                    linattn_b::decode_batch(g, s, &self.lin_dims, w, &mut st.lin_sc, b, st.qkvz.ptr, st.ba.ptr,
-                                            conv_tbl, rec_tbl)?;
+                    if lin_fused {
+                        linattn_b::decode_batch(g, s, &self.lin_dims, w, &mut st.lin_sc, b, st.qkvz.ptr, st.ba.ptr,
+                                                conv_tbl, rec_tbl)?;
+                    } else {
+                        linattn_b::decode_batch_reference(g, s, &self.lin_dims, w, &mut st.lin_sc, b, st.qkvz.ptr,
+                                                          st.ba.ptr, conv_tbl, rec_tbl)?;
+                    }
                     proj(g, gm, st.dense(), kind(&w.out, "ssm_out")?, w.out.ptr(), st.lin_sc.gated_ptr(), self.attn_out.ptr, ne,
                          VALUE_DIM, b, s)?;
                     mark(&mut st.rec, s, "lin_attn")?;
@@ -498,12 +529,19 @@ impl GpuModel {
                     mark(&mut st.rec, s, "full_attn")?;
                 }
             }
-            hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
-            std::mem::swap(&mut cur, &mut nxt);
-            mark(&mut st.rec, &self.s, "attn_combine")?;
-
-            hc_mix_rows(&self.gpu, gm, st.dense(), &self.hc_cfg, &layer.hc_ffn, &st.hcs, b, cur, self.mixed.ptr, Some(self.inject.ptr), &self.s)?;
-            mark(&mut st.rec, &self.s, "hc_mix")?;
+            if fused {
+                hc::hc_combine_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &st.hcf, b, cur, self.attn_out.ptr,
+                                   self.inject.ptr, nxt, self.mixed.ptr, &self.s)?;
+                std::mem::swap(&mut cur, &mut nxt);
+                mark(&mut st.rec, &self.s, "attn_combine_mix")?;
+            } else {
+                hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
+                std::mem::swap(&mut cur, &mut nxt);
+                mark(&mut st.rec, &self.s, "attn_combine")?;
+                hc_mix_rows(&self.gpu, gm, st.dense(), &self.hc_cfg, &layer.hc_ffn, &st.hcs, b, cur, self.mixed.ptr,
+                            Some(self.inject.ptr), &self.s)?;
+                mark(&mut st.rec, &self.s, "hc_mix")?;
+            }
             // MoE. Mapped layers always go through the device expert cache (moe_b::forward_cached, waves for any B).
             // Resident layers at small B use the per-pair kernels (see `legacy_moe_max`).
             let mapped = !layer.moe.backing.is_empty();
@@ -524,13 +562,35 @@ impl GpuModel {
                 moe_b::forward_marked(&self.gpu, &layer.moe, &self.moe_bs, cache, self.mixed.ptr, self.moe_out.ptr, b,
                                       MOE_TH, &self.s, &mut rec)?;
             }
-            hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
-            std::mem::swap(&mut cur, &mut nxt);
-            mark(&mut st.rec, &self.s, "moe_combine")?;
+            // the next sub-block's mix (the next layer's attention mix, or the output head after the last layer) in the same
+            // call, except across the PLE stage at layer 1 (its rows are written between the combine and that mix)
+            if fused && (il + 1 == n_layer || il + 1 != 1) {
+                let (mw, mo, is_head) = if il + 1 < n_layer {
+                    (&self.layers[il + 1].hc_attn, self.mixed.ptr, false)
+                } else {
+                    (&self.head, self.head_out.ptr, true)
+                };
+                hc::hc_combine_mix(&self.gpu, &self.hc_cfg, mw, &st.hcf, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, mo,
+                                   &self.s)?;
+                std::mem::swap(&mut cur, &mut nxt);
+                if is_head {
+                    head_ready = true;
+                } else {
+                    ready = true;
+                }
+                mark(&mut st.rec, &self.s, "moe_combine_mix")?;
+            } else {
+                hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
+                std::mem::swap(&mut cur, &mut nxt);
+                mark(&mut st.rec, &self.s, "moe_combine")?;
+            }
         }
 
-        // 4. head: hc head over the B rows, LM head GEMM to logits, token choice on the device
-        hc_mix_rows(&self.gpu, gm, st.dense(), &self.hc_cfg, &self.head, &st.hcs, b, cur, self.head_out.ptr, None, &self.s)?;
+        // 4. head: hc head over the B rows (already done by the last combine when fused), LM head GEMM to logits, token
+        // choice on the device
+        if !head_ready {
+            hc_mix_rows(&self.gpu, gm, st.dense(), &self.hc_cfg, &self.head, &st.hcs, b, cur, self.head_out.ptr, None, &self.s)?;
+        }
         let kind_o = kind(&self.output, "output.weight")?;
         proj(&self.gpu, gm, st.dense(), kind_o, self.output.ptr(), self.head_out.ptr, self.logits.ptr, vocab, ne, b, &self.s)?;
         mark(&mut st.rec, &self.s, "head")?;
