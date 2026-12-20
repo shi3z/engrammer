@@ -1,0 +1,11 @@
+--- a/crates/gpu/src/sched.rs	2026-12-20 13:08:00.352500364 +0900
++++ b/crates/gpu/src/sched.rs	2026-12-20 13:08:00.354500376 +0900
+@@ -46,7 +46,7 @@
+         Self {
+             b_max: 8,
+             vram_floor: 256 * MIB,
+-            seq_vram_bytes: 80 * MIB,
++            seq_vram_bytes: 64 * MIB, // measured: linear state 65,863,680 B (62.8 MiB) per sequence, docs/MEMORY.md
+             stop_ids: STOP_IDS.iter().map(|&x| x as u32).collect(),
+             chunk: 64,
+             prefill_budget: 128,

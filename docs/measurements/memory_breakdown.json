@@ -1,0 +1,1505 @@
+{
+ "mode": "mirror",
+ "mapped": 3,
+ "slots": 128,
+ "kv_pages": 64,
+ "max_b": 32,
+ "max_tokens": 512,
+ "page_size": 128,
+ "classes": {
+  "cuda_context+modules": {
+   "measured_bytes": 276824064,
+   "exact_bytes": 0
+  },
+  "resident_nonexpert": {
+   "measured_bytes": 2923429888,
+   "exact_bytes": 417177600
+  },
+  "routed_experts_resident": {
+   "measured_bytes": 19623051264,
+   "exact_bytes": 19623051264
+  },
+  "host_mapped_experts": {
+   "measured_bytes": 0,
+   "exact_bytes": 1767899136
+  },
+  "kv_pool": {
+   "measured_bytes": 419430400,
+   "exact_bytes": 419430400
+  },
+  "ple_device": {
+   "measured_bytes": 140509184,
+   "exact_bytes": 0
+  },
+  "prefill_scratch": {
+   "measured_bytes": 201326592,
+   "exact_bytes": 0
+  },
+  "activations": {
+   "measured_bytes": 88080384,
+   "exact_bytes": 86319104
+  },
+  "host_pinned": {
+   "measured_bytes": 0,
+   "exact_bytes": 0
+  },
+  "expert_cache": {
+   "measured_bytes": 887095296,
+   "exact_bytes": 883957996
+  },
+  "linear_state_per_seq": {
+   "measured_bytes": 62914560,
+   "exact_bytes": 66158592
+  },
+  "batched_scratch": {
+   "measured_bytes": 8388608,
+   "exact_bytes": 8320
+  },
+  "sampling": {
+   "measured_bytes": 0,
+   "exact_bytes": 16896
+  }
+ },
+ "rows": [
+  {
+   "class": "cuda_context+modules",
+   "what": "Gpu::open (context, kernel modules) [nvidia-smi]",
+   "measured_bytes": 276824064,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.0.hc_attn",
+   "measured_bytes": 10485760,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.0.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.0.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.0.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.0.moe router+shared (derived)",
+   "measured_bytes": 6291456,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.1.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.1.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.1.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.1.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.1.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.2.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.2.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.2.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.2.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.2.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.3.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.3.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.3.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.3.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.3.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.4.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.4.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.4.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.4.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.4.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.5.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.5.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.5.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.5.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.5.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.6.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.6.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.6.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.6.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.6.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.7.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.7.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.7.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.7.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.7.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.8.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.8.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.8.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.8.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.8.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.9.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.9.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.9.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.9.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.9.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.10.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.10.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.10.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.10.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.10.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.11.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.11.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.11.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.11.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.11.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.12.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.12.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.12.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.12.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.12.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.13.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.13.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.13.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.13.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.13.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.14.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.14.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.14.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.14.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.14.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.15.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.15.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.15.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.15.ffn_*_exps (derived split)",
+   "measured_bytes": 486539264,
+   "exact_bytes": 486539264
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.15.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.16.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.16.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.16.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.16.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.16.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.17.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.17.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.17.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.17.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.17.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.18.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.18.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.18.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.18.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.18.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.19.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.19.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.19.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.19.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.19.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.20.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.20.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.20.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.20.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.20.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.21.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.21.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.21.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.21.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.21.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.22.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.22.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.22.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.22.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.22.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.23.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.23.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.23.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.23.ffn_*_exps (derived split)",
+   "measured_bytes": 522190848,
+   "exact_bytes": 522190848
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.23.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.24.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.24.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.24.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.24.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.24.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.25.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.25.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.25.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.25.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.25.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.26.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.26.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.26.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.26.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.26.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.27.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.27.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.27.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.27.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.27.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.28.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.28.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.28.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.28.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.28.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.29.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.29.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.29.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.29.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.29.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.30.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.30.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.30.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.30.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.30.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.31.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.31.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.31.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.31.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.31.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.32.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.32.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.32.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.32.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.32.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.33.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.33.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.33.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.33.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.33.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.34.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.34.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.34.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.34.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.34.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.35.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.35.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.35.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.35.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.35.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.36.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.36.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.36.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "routed_experts_resident",
+   "what": "blk.36.ffn_*_exps (derived split)",
+   "measured_bytes": 589299712,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.36.moe router+shared (derived)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.37.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.37.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.37.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.37.moe (router, shared; experts host)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "host_mapped_experts",
+   "what": "blk.37.ffn_*_exps (pinned host, not device)",
+   "measured_bytes": 0,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.38.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.38.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.38.linattn",
+   "measured_bytes": 37748736,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.38.moe (router, shared; experts host)",
+   "measured_bytes": 10485760,
+   "exact_bytes": null
+  },
+  {
+   "class": "host_mapped_experts",
+   "what": "blk.38.ffn_*_exps (pinned host, not device)",
+   "measured_bytes": 0,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.39.hc_attn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.39.hc_ffn",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.39.fullattn",
+   "measured_bytes": 35651584,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "blk.39.moe (router, shared; experts host)",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "host_mapped_experts",
+   "what": "blk.39.ffn_*_exps (pinned host, not device)",
+   "measured_bytes": 0,
+   "exact_bytes": 589299712
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "hc head",
+   "measured_bytes": 8388608,
+   "exact_bytes": null
+  },
+  {
+   "class": "resident_nonexpert",
+   "what": "output.weight (LM head)",
+   "measured_bytes": 417333248,
+   "exact_bytes": 417177600
+  },
+  {
+   "class": "kv_pool",
+   "what": "64 pages x 128 positions",
+   "measured_bytes": 419430400,
+   "exact_bytes": 419430400
+  },
+  {
+   "class": "ple_device",
+   "what": "PleGpu::new (key, value, norms, staging, scratch)",
+   "measured_bytes": 140509184,
+   "exact_bytes": null
+  },
+  {
+   "class": "prefill_scratch",
+   "what": "FullAttnScratch (max_t rows)",
+   "measured_bytes": 44040192,
+   "exact_bytes": null
+  },
+  {
+   "class": "prefill_scratch",
+   "what": "LinearScratch (max_t rows)",
+   "measured_bytes": 50331648,
+   "exact_bytes": null
+  },
+  {
+   "class": "prefill_scratch",
+   "what": "HcScratch (max_t rows)",
+   "measured_bytes": 33554432,
+   "exact_bytes": null
+  },
+  {
+   "class": "prefill_scratch",
+   "what": "MoeScratch (max_t rows)",
+   "measured_bytes": 73400320,
+   "exact_bytes": null
+  },
+  {
+   "class": "activations",
+   "what": "res_a, res_b, mixed, inject, attn_out, moe_out, head_out, emb (max_t)",
+   "measured_bytes": 54525952,
+   "exact_bytes": 54534144
+  },
+  {
+   "class": "activations",
+   "what": "logits (MAX_BATCH x vocab f32)",
+   "measured_bytes": 33554432,
+   "exact_bytes": 31784960
+  },
+  {
+   "class": "host_pinned",
+   "what": "logits_host (pinned)",
+   "measured_bytes": 0,
+   "exact_bytes": null
+  },
+  {
+   "class": "expert_cache",
+   "what": "3 layers x 128 slots (pools + tables)",
+   "measured_bytes": 887095296,
+   "exact_bytes": 883957996
+  },
+  {
+   "class": "linear_state_per_seq",
+   "what": "1 sequence: 30 linear layers (2 MiB + 96 KiB each)",
+   "measured_bytes": 62914560,
+   "exact_bytes": 65863680
+  },
+  {
+   "class": "linear_state_per_seq",
+   "what": "PLE history of 1 sequence",
+   "measured_bytes": 0,
+   "exact_bytes": 294912
+  },
+  {
+   "class": "batched_scratch",
+   "what": "BatchTables (B=32)",
+   "measured_bytes": 0,
+   "exact_bytes": 8320
+  },
+  {
+   "class": "batched_scratch",
+   "what": "BatchScratch (B=32, max_len=8192)",
+   "measured_bytes": 0,
+   "exact_bytes": null
+  },
+  {
+   "class": "batched_scratch",
+   "what": "LinearBatchScratch (B=32)",
+   "measured_bytes": 2097152,
+   "exact_bytes": null
+  },
+  {
+   "class": "batched_scratch",
+   "what": "MoeBScratch (B=32)",
+   "measured_bytes": 2097152,
+   "exact_bytes": null
+  },
+  {
+   "class": "batched_scratch",
+   "what": "qkvz, ba, HcRowsScratch, ptr tables (private in forward_b.rs)",
+   "measured_bytes": 4194304,
+   "exact_bytes": null
+  },
+  {
+   "class": "sampling",
+   "what": "Sampler cv/ci/flag (B=32, TOPK 64)",
+   "measured_bytes": 0,
+   "exact_bytes": 16512
+  },
+  {
+   "class": "sampling",
+   "what": "rng states + token ids",
+   "measured_bytes": 0,
+   "exact_bytes": 384
+  }
+ ],
+ "total_measured_bytes": 24631050240,
+ "units_note": "bytes; MiB = 2^20. measured = cuMemGetInfo delta (or nvidia-smi for the context row); exact = requested bytes. Class rows marked derived in docs/MEMORY.md.",
+ "per_expert_bytes_mapped_layers": [
+  2301952,
+  2301952,
+  2301952
+ ],
+ "open_ladder": [
+  {
+   "mapped": 3,
+   "slots": 128,
+   "kv_pages": 64,
+   "max_b": 8,
+   "num_seq": 8,
+   "steps": 4,
+   "result": "fits; 0.032 GiB free after 8 sequences and 4 batched steps",
+   "device_used_gib": 23.549,
+   "first_step_lazy_bytes": 0
+  },
+  {
+   "mapped": 3,
+   "slots": 128,
+   "kv_pages": 64,
+   "max_b": 16,
+   "num_seq": 16,
+   "steps": 2,
+   "result": "FAILS: cuMemAlloc out of memory while creating sequences (B=16 not reached)"
+  },
+  {
+   "mapped": 10,
+   "slots": 128,
+   "kv_pages": 64,
+   "max_b": 16,
+   "num_seq": 16,
+   "steps": 4,
+   "result": "fits; 1.468 GiB free after 16 sequences and 4 steps",
+   "device_used_gib": 22.114
+  },
+  {
+   "mapped": 10,
+   "slots": 128,
+   "kv_pages": 64,
+   "max_b": 32,
+   "num_seq": 32,
+   "steps": 4,
+   "result": "fits; 0.525 GiB free after 32 sequences and 4 steps (1-page prompts, ctx<=7)",
+   "device_used_gib": 23.057
+  }
+ ],
+ "numerics_check": "greedy token ids of the shared sequences are identical for mapped=3 (B=8) and mapped=10 (B=16 and B=32): e.g. step 0 seq 0..7 = [3516,1528,1814,1528,1814,1814,1814,24284] in all three runs",
+ "trace_lru_hit_rate_simulated": {
+  "note": "40 routing traces (tmp/routing), layers 37..39, LRU in expert-id wave order, warm-up 16 steps; unique experts per layer per step at B=32 = 129.3 (not the 116 in the brief)",
+  "B1_S64": 0.8428,
+  "B1_S128": 0.9442,
+  "B1_S192": 0.9631,
+  "B16_S64": 0.0,
+  "B16_S128": 0.6902,
+  "B16_S192": 0.9342,
+  "B32_S64": 0.0,
+  "B32_S128": 0.3202,
+  "B32_S192": 0.8881,
+  "B64_S128": 0.3039,
+  "B64_S192": 0.8893,
+  "misses_per_step_per_layer_B32": {
+   "S64": 129.78,
+   "S128": 87.87,
+   "S192": 14.58
+  }
+ },
+ "predicted_B_ceiling_ideal_pool": {
+  "note": "pool sized to demand (no fixed KV pool), floor 256 MiB, per-seq = linear 62.8 MiB + KV + batched row; serve config adds a fixed 400 MiB pool",
+  "M3_S64": {
+   "ctx512": 14,
+   "ctx2048": 7
+  },
+  "M3_S128": {
+   "ctx512": 9,
+   "ctx2048": 5
+  },
+  "M3_S192": {
+   "ctx512": 4,
+   "ctx2048": 2
+  },
+  "M5_S64": {
+   "ctx512": 22,
+   "ctx2048": 12
+  },
+  "M5_S128": {
+   "ctx512": 14,
+   "ctx2048": 7
+  },
+  "M5_S192": {
+   "ctx512": 6,
+   "ctx2048": 3
+  },
+  "M10_S64": {
+   "ctx512": 43,
+   "ctx2048": 23
+  },
+  "M10_S128": {
+   "ctx512": 27,
+   "ctx2048": 14
+  },
+  "M10_S192": {
+   "ctx512": 11,
+   "ctx2048": 6
+  }
+ }
+}

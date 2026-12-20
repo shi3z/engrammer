@@ -9,6 +9,7 @@ pub mod gemv;
 pub mod hc;
 pub mod linattn;
 pub mod linattn_b;
+pub mod memplan;
 pub mod mem;
 pub mod moe;
 pub mod moe_b;
