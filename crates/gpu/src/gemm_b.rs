@@ -1,0 +1,338 @@
+//! Batched decode GEMM: Y[B][rows] = X[B][K] * W^T with W quantized (Q8_0, Q4_K, Q5_K, Q6_K) or F32 / BF16.
+//! Each weight row is read from VRAM once per call for the whole batch (B <= 64). Kernels: kernels/cuda/gemm_b.cu
+//! (module "gemm_b"). Activations and accumulation are f32 on every path (no f16 rounding).
+//!
+//! Paths: `Path::Small` (B <= 8, one warp per row, all B dot products in registers) and `Path::Tile` (64 rows per
+//! block, the batch as a register tile, dequantised weights staged in shared memory). `pick` chooses per (kind, B).
+//! Launches allocate nothing on the host and never synchronise.
+use engrammer_backend_cuda::runtime::{Arg, Gpu, Stream};
+use engrammer_backend_cuda::CUdeviceptr;
+
+use crate::gemv::WKind;
+
+/// Largest batch the kernels take.
+pub const MAX_BATCH: usize = 64;
+/// Largest batch of the small path.
+pub const SMALL_MAX_B: usize = 8;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Path {
+    /// One warp per row, B <= 8.
+    Small,
+    /// f32 FMA tile, 64 rows per block.
+    Tile,
+    /// mma.sync m16n8k16 tile, f16 hi/lo split of both W and X (about 2^-22 relative per operand); split-K via `ks`.
+    Mma,
+    /// mma.sync tile with single f16 rounding of W and X (no lo parts). Measurement only.
+    MmaF16,
+}
+
+/// Path per (kind, B), from `examples/gemm_b_bench.rs` (sums over the dense shapes of each kind, RTX 3090):
+///   Q8_0 and Q6_K: Small for B <= 8, Mma for B >= 16 (Small beats the per-row GEMV B times up to B = 8; Mma wins from 16).
+///   Q4_K and Q5_K: Small for B <= 4, Mma for B >= 8 (Mma beats Small from 8).
+///   F32 / BF16 (router, indexer): not measured; Small for B <= 4, Mma otherwise (unverified).
+/// Path::Tile (f32 FMA) is never the fastest measured path, so it is not selected here.
+pub fn pick(kind: WKind, b: usize) -> Path {
+    let small_max = match kind {
+        WKind::Q8_0 | WKind::Q6K => SMALL_MAX_B,
+        WKind::Q4K | WKind::Q5K | WKind::F32 | WKind::BF16 => 4,
+    };
+    if b <= small_max { Path::Small } else { Path::Mma }
+}
+
+/// Tokens per tile launch: the smallest of 16 / 32 / 64 that holds `b`.
+fn tile_bt(b: usize) -> usize {
+    if b <= 16 {
+        16
+    } else if b <= 32 {
+        32
+    } else {
+        64
+    }
+}
+
+fn suffix(kind: WKind) -> &'static str {
+    match kind {
+        WKind::Q8_0 => "q8_0",
+        WKind::Q4K => "q4_k",
+        WKind::Q5K => "q5_k",
+        WKind::Q6K => "q6_k",
+        WKind::F32 => "f32",
+        WKind::BF16 => "bf16",
+    }
+}
+
+// Kernel names as static strings (no allocation on the launch path). Small kernels exist for batch widths 1, 2, 4, 8.
+fn small_name(kind: WKind, bm: usize) -> &'static str {
+    match (kind, bm) {
+        (WKind::Q8_0, 1) => "gemm_b_small1_q8_0",
+        (WKind::Q8_0, 2) => "gemm_b_small2_q8_0",
+        (WKind::Q8_0, 4) => "gemm_b_small4_q8_0",
+        (WKind::Q8_0, _) => "gemm_b_small8_q8_0",
+        (WKind::Q4K, 1) => "gemm_b_small1_q4_k",
+        (WKind::Q4K, 2) => "gemm_b_small2_q4_k",
+        (WKind::Q4K, 4) => "gemm_b_small4_q4_k",
+        (WKind::Q4K, _) => "gemm_b_small8_q4_k",
+        (WKind::Q5K, 1) => "gemm_b_small1_q5_k",
+        (WKind::Q5K, 2) => "gemm_b_small2_q5_k",
+        (WKind::Q5K, 4) => "gemm_b_small4_q5_k",
+        (WKind::Q5K, _) => "gemm_b_small8_q5_k",
+        (WKind::Q6K, 1) => "gemm_b_small1_q6_k",
+        (WKind::Q6K, 2) => "gemm_b_small2_q6_k",
+        (WKind::Q6K, 4) => "gemm_b_small4_q6_k",
+        (WKind::Q6K, _) => "gemm_b_small8_q6_k",
+        (WKind::F32, 1) => "gemm_b_small1_f32",
+        (WKind::F32, 2) => "gemm_b_small2_f32",
+        (WKind::F32, 4) => "gemm_b_small4_f32",
+        (WKind::F32, _) => "gemm_b_small8_f32",
+        (WKind::BF16, 1) => "gemm_b_small1_bf16",
+        (WKind::BF16, 2) => "gemm_b_small2_bf16",
+        (WKind::BF16, 4) => "gemm_b_small4_bf16",
+        (WKind::BF16, _) => "gemm_b_small8_bf16",
+    }
+}
+
+fn tile_name(kind: WKind, bt: usize) -> &'static str {
+    match (kind, bt) {
+        (WKind::Q8_0, 16) => "gemm_b_tile16_q8_0",
+        (WKind::Q8_0, 32) => "gemm_b_tile32_q8_0",
+        (WKind::Q8_0, _) => "gemm_b_tile64_q8_0",
+        (WKind::Q4K, 16) => "gemm_b_tile16_q4_k",
+        (WKind::Q4K, 32) => "gemm_b_tile32_q4_k",
+        (WKind::Q4K, _) => "gemm_b_tile64_q4_k",
+        (WKind::Q5K, 16) => "gemm_b_tile16_q5_k",
+        (WKind::Q5K, 32) => "gemm_b_tile32_q5_k",
+        (WKind::Q5K, _) => "gemm_b_tile64_q5_k",
+        (WKind::Q6K, 16) => "gemm_b_tile16_q6_k",
+        (WKind::Q6K, 32) => "gemm_b_tile32_q6_k",
+        (WKind::Q6K, _) => "gemm_b_tile64_q6_k",
+        (WKind::F32, 16) => "gemm_b_tile16_f32",
+        (WKind::F32, 32) => "gemm_b_tile32_f32",
+        (WKind::F32, _) => "gemm_b_tile64_f32",
+        (WKind::BF16, 16) => "gemm_b_tile16_bf16",
+        (WKind::BF16, 32) => "gemm_b_tile32_bf16",
+        (WKind::BF16, _) => "gemm_b_tile64_bf16",
+    }
+}
+
+/// mma tile kernel names. variant: 0 = split f16 (plain), 1 = single f16, 2 = split f16 with row argmax.
+fn mma_name(kind: WKind, bt: usize, variant: u8) -> &'static str {
+    match (kind, bt, variant) {
+        (WKind::Q8_0, 8, 0) => "gemm_b_mma8_q8_0",
+        (WKind::Q8_0, 16, 0) => "gemm_b_mma16_q8_0",
+        (WKind::Q8_0, 32, 0) => "gemm_b_mma32_q8_0",
+        (WKind::Q8_0, _, 0) => "gemm_b_mma64_q8_0",
+        (WKind::Q8_0, 8, 1) => "gemm_b_mmaf8_q8_0",
+        (WKind::Q8_0, 16, 1) => "gemm_b_mmaf16_q8_0",
+        (WKind::Q8_0, 32, 1) => "gemm_b_mmaf32_q8_0",
+        (WKind::Q8_0, _, 1) => "gemm_b_mmaf64_q8_0",
+        (WKind::Q8_0, 8, _) => "gemm_b_mmaargmax8_q8_0",
+        (WKind::Q8_0, 16, _) => "gemm_b_mmaargmax16_q8_0",
+        (WKind::Q8_0, 32, _) => "gemm_b_mmaargmax32_q8_0",
+        (WKind::Q8_0, _, _) => "gemm_b_mmaargmax64_q8_0",
+        (WKind::Q4K, 8, 0) => "gemm_b_mma8_q4_k",
+        (WKind::Q4K, 16, 0) => "gemm_b_mma16_q4_k",
+        (WKind::Q4K, 32, 0) => "gemm_b_mma32_q4_k",
+        (WKind::Q4K, _, 0) => "gemm_b_mma64_q4_k",
+        (WKind::Q4K, 8, 1) => "gemm_b_mmaf8_q4_k",
+        (WKind::Q4K, 16, 1) => "gemm_b_mmaf16_q4_k",
+        (WKind::Q4K, 32, 1) => "gemm_b_mmaf32_q4_k",
+        (WKind::Q4K, _, 1) => "gemm_b_mmaf64_q4_k",
+        (WKind::Q4K, 8, _) => "gemm_b_mmaargmax8_q4_k",
+        (WKind::Q4K, 16, _) => "gemm_b_mmaargmax16_q4_k",
+        (WKind::Q4K, 32, _) => "gemm_b_mmaargmax32_q4_k",
+        (WKind::Q4K, _, _) => "gemm_b_mmaargmax64_q4_k",
+        (WKind::Q5K, 8, 0) => "gemm_b_mma8_q5_k",
+        (WKind::Q5K, 16, 0) => "gemm_b_mma16_q5_k",
+        (WKind::Q5K, 32, 0) => "gemm_b_mma32_q5_k",
+        (WKind::Q5K, _, 0) => "gemm_b_mma64_q5_k",
+        (WKind::Q5K, 8, 1) => "gemm_b_mmaf8_q5_k",
+        (WKind::Q5K, 16, 1) => "gemm_b_mmaf16_q5_k",
+        (WKind::Q5K, 32, 1) => "gemm_b_mmaf32_q5_k",
+        (WKind::Q5K, _, 1) => "gemm_b_mmaf64_q5_k",
+        (WKind::Q5K, 8, _) => "gemm_b_mmaargmax8_q5_k",
+        (WKind::Q5K, 16, _) => "gemm_b_mmaargmax16_q5_k",
+        (WKind::Q5K, 32, _) => "gemm_b_mmaargmax32_q5_k",
+        (WKind::Q5K, _, _) => "gemm_b_mmaargmax64_q5_k",
+        (WKind::Q6K, 8, 0) => "gemm_b_mma8_q6_k",
+        (WKind::Q6K, 16, 0) => "gemm_b_mma16_q6_k",
+        (WKind::Q6K, 32, 0) => "gemm_b_mma32_q6_k",
+        (WKind::Q6K, _, 0) => "gemm_b_mma64_q6_k",
+        (WKind::Q6K, 8, 1) => "gemm_b_mmaf8_q6_k",
+        (WKind::Q6K, 16, 1) => "gemm_b_mmaf16_q6_k",
+        (WKind::Q6K, 32, 1) => "gemm_b_mmaf32_q6_k",
+        (WKind::Q6K, _, 1) => "gemm_b_mmaf64_q6_k",
+        (WKind::Q6K, 8, _) => "gemm_b_mmaargmax8_q6_k",
+        (WKind::Q6K, 16, _) => "gemm_b_mmaargmax16_q6_k",
+        (WKind::Q6K, 32, _) => "gemm_b_mmaargmax32_q6_k",
+        (WKind::Q6K, _, _) => "gemm_b_mmaargmax64_q6_k",
+        (WKind::F32, 8, 0) => "gemm_b_mma8_f32",
+        (WKind::F32, 16, 0) => "gemm_b_mma16_f32",
+        (WKind::F32, 32, 0) => "gemm_b_mma32_f32",
+        (WKind::F32, _, 0) => "gemm_b_mma64_f32",
+        (WKind::F32, 8, 1) => "gemm_b_mmaf8_f32",
+        (WKind::F32, 16, 1) => "gemm_b_mmaf16_f32",
+        (WKind::F32, 32, 1) => "gemm_b_mmaf32_f32",
+        (WKind::F32, _, 1) => "gemm_b_mmaf64_f32",
+        (WKind::F32, 8, _) => "gemm_b_mmaargmax8_f32",
+        (WKind::F32, 16, _) => "gemm_b_mmaargmax16_f32",
+        (WKind::F32, 32, _) => "gemm_b_mmaargmax32_f32",
+        (WKind::F32, _, _) => "gemm_b_mmaargmax64_f32",
+        (WKind::BF16, 8, 0) => "gemm_b_mma8_bf16",
+        (WKind::BF16, 16, 0) => "gemm_b_mma16_bf16",
+        (WKind::BF16, 32, 0) => "gemm_b_mma32_bf16",
+        (WKind::BF16, _, 0) => "gemm_b_mma64_bf16",
+        (WKind::BF16, 8, 1) => "gemm_b_mmaf8_bf16",
+        (WKind::BF16, 16, 1) => "gemm_b_mmaf16_bf16",
+        (WKind::BF16, 32, 1) => "gemm_b_mmaf32_bf16",
+        (WKind::BF16, _, 1) => "gemm_b_mmaf64_bf16",
+        (WKind::BF16, 8, _) => "gemm_b_mmaargmax8_bf16",
+        (WKind::BF16, 16, _) => "gemm_b_mmaargmax16_bf16",
+        (WKind::BF16, 32, _) => "gemm_b_mmaargmax32_bf16",
+        (WKind::BF16, _, _) => "gemm_b_mmaargmax64_bf16",
+    }
+}
+
+/// mma tile width: 8 / 16 / 32 / 64 tokens (smallest that holds b).
+fn mma_bt(b: usize) -> usize {
+    if b <= 8 { 8 } else if b <= 16 { 16 } else if b <= 32 { 32 } else { 64 }
+}
+
+fn argmax_name(kind: WKind, bt: usize) -> &'static str {
+    match (kind, bt) {
+        (WKind::Q8_0, 16) => "gemm_b_argmax16_q8_0",
+        (WKind::Q8_0, 32) => "gemm_b_argmax32_q8_0",
+        (WKind::Q8_0, _) => "gemm_b_argmax64_q8_0",
+        (WKind::Q4K, 16) => "gemm_b_argmax16_q4_k",
+        (WKind::Q4K, 32) => "gemm_b_argmax32_q4_k",
+        (WKind::Q4K, _) => "gemm_b_argmax64_q4_k",
+        (WKind::Q5K, 16) => "gemm_b_argmax16_q5_k",
+        (WKind::Q5K, 32) => "gemm_b_argmax32_q5_k",
+        (WKind::Q5K, _) => "gemm_b_argmax64_q5_k",
+        (WKind::Q6K, 16) => "gemm_b_argmax16_q6_k",
+        (WKind::Q6K, 32) => "gemm_b_argmax32_q6_k",
+        (WKind::Q6K, _) => "gemm_b_argmax64_q6_k",
+        (WKind::F32, 16) => "gemm_b_argmax16_f32",
+        (WKind::F32, 32) => "gemm_b_argmax32_f32",
+        (WKind::F32, _) => "gemm_b_argmax64_f32",
+        (WKind::BF16, 16) => "gemm_b_argmax16_bf16",
+        (WKind::BF16, 32) => "gemm_b_argmax32_bf16",
+        (WKind::BF16, _) => "gemm_b_argmax64_bf16",
+    }
+}
+
+fn check_shape(kind: WKind, rows: usize, k: usize, b: usize) -> Result<(), String> {
+    check_shape_ks(kind, rows, k, b, 1)
+}
+
+/// As `check_shape`, for a K split into `ks` parts (each part must keep the block granularity).
+fn check_shape_ks(kind: WKind, rows: usize, k: usize, b: usize, ks: usize) -> Result<(), String> {
+    if b == 0 || b > MAX_BATCH {
+        return Err(format!("gemm_b batch {b} outside 1..={MAX_BATCH}"));
+    }
+    if rows == 0 || ks == 0 {
+        return Err("gemm_b with zero rows or zero splits".into());
+    }
+    let kq = matches!(kind, WKind::Q4K | WKind::Q5K | WKind::Q6K);
+    let gran = if kq { 256 } else { 64 };
+    if k % (gran * ks) != 0 {
+        return Err(format!("gemm_b K={k} with {ks} splits: parts must be multiples of {gran} for {kind:?}"));
+    }
+    Ok(())
+}
+
+/// Y[b * rows + r] = sum_k X[b * k + j] * dequant(W[r][j]) for b in 0..batch, r in 0..rows, on the path `pick(kind, batch)`.
+/// `w`: `rows` consecutive GGUF rows of `k` values (F32 / BF16 rows as in gemv.rs); `x`: batch * k f32; `y`: batch * rows f32.
+pub fn gemm_b(gpu: &Gpu, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize,
+              batch: usize, s: &Stream) -> Result<(), String> {
+    gemm_b_path(gpu, pick(kind, batch), kind, w, x, y, rows, k, batch, s)
+}
+
+/// As `gemm_b`, on an explicit path (used by the benchmark and the tests). No split-K, no scratch.
+#[allow(clippy::too_many_arguments)]
+pub fn gemm_b_path(gpu: &Gpu, path: Path, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdeviceptr, rows: usize,
+                   k: usize, batch: usize, s: &Stream) -> Result<(), String> {
+    gemm_b_split(gpu, path, kind, w, x, y, 0, rows, k, batch, 1, s)
+}
+
+/// Full form: `ks` splits of K (mma paths only; ks > 1 needs `scratch` of `split_scratch_bytes(rows, batch, ks)` bytes).
+#[allow(clippy::too_many_arguments)]
+pub fn gemm_b_split(gpu: &Gpu, path: Path, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdeviceptr, scratch: CUdeviceptr,
+                    rows: usize, k: usize, batch: usize, ks: usize, s: &Stream) -> Result<(), String> {
+    check_shape_ks(kind, rows, k, batch, ks)?;
+    let args = [Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(y), Arg::I32(rows as i32), Arg::I32(k as i32), Arg::I32(batch as i32)];
+    match path {
+        Path::Small => {
+            if ks != 1 { return Err("small path takes no split-K".into()); }
+            if batch > SMALL_MAX_B {
+                return Err(format!("small path takes B <= {SMALL_MAX_B}, got {batch}"));
+            }
+            let bm = batch.next_power_of_two();
+            gpu.launch("gemm_b", small_name(kind, bm), [rows.div_ceil(8) as u32, 1, 1], [256, 1, 1], 0, s, &args)
+        }
+        Path::Tile => {
+            if ks != 1 { return Err("tile path takes no split-K".into()); }
+            let bt = tile_bt(batch);
+            gpu.launch("gemm_b", tile_name(kind, bt), [rows.div_ceil(64) as u32, 1, 1], [256, 1, 1], 0, s, &args)
+        }
+        Path::Mma | Path::MmaF16 => {
+            let variant = if path == Path::Mma { 0 } else { 1 };
+            let bt = mma_bt(batch);
+            let grid = [rows.div_ceil(64) as u32, 1, ks as u32];
+            if ks == 1 {
+                return gpu.launch("gemm_b", mma_name(kind, bt, variant), grid, [128, 1, 1], 0, s, &args);
+            }
+            let need = split_scratch_bytes(rows, batch, ks);
+            if scratch == 0 || need == 0 {
+                return Err("split-K needs scratch".into());
+            }
+            gpu.launch("gemm_b", mma_name(kind, bt, variant), grid, [128, 1, 1], 0, s,
+                       &[Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(scratch), Arg::I32(rows as i32), Arg::I32(k as i32),
+                         Arg::I32(batch as i32)])?;
+            let n = batch * rows;
+            gpu.launch("gemm_b", "gemm_b_splitk_reduce", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
+                       &[Arg::Ptr(scratch), Arg::Ptr(y), Arg::I32(n as i32), Arg::I32(ks as i32)])
+        }
+    }
+}
+
+/// Partial-output scratch of a split-K launch: ks * batch * rows f32. Zero for ks == 1.
+pub fn split_scratch_bytes(rows: usize, batch: usize, ks: usize) -> usize {
+    if ks <= 1 { 0 } else { ks * batch * rows * 4 }
+}
+
+/// Scratch needed by `lm_head_argmax`: the logits of the small path (batch * rows f32) followed by the per-block
+/// partials of the tile path (batch * ceil(rows / 64) * 8 bytes).
+pub fn argmax_scratch_bytes(rows: usize, batch: usize) -> usize {
+    batch * rows * 4 + batch * rows.div_ceil(64) * 8
+}
+
+/// Top-1 row per token: ids[t] (i32, device) = argmax_r sum_k X[t][k] * W[r][k]. Ties go to the lowest index.
+/// batch <= 8: the small GEMV path writes the logits into `scratch`, then a row-wise argmax reduces them.
+/// batch > 8: the mma tile (split f16 operands) reduces each 64-row block on the fly; logits are never written.
+/// `scratch` holds `argmax_scratch_bytes(rows, batch)` bytes.
+#[allow(clippy::too_many_arguments)]
+pub fn lm_head_argmax(gpu: &Gpu, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, ids: CUdeviceptr, scratch: CUdeviceptr,
+                      rows: usize, k: usize, batch: usize, s: &Stream) -> Result<(), String> {
+    check_shape(kind, rows, k, batch)?;
+    if batch <= SMALL_MAX_B {
+        let logits = scratch;
+        gemm_b_path(gpu, Path::Small, kind, w, x, logits, rows, k, batch, s)?;
+        return gpu.launch("gemm_b", "gemm_b_rows_argmax", [batch as u32, 1, 1], [256, 1, 1], 0, s,
+                          &[Arg::Ptr(logits), Arg::I32(rows as i32), Arg::Ptr(ids)]);
+    }
+    let nblk = rows.div_ceil(64);
+    let pval = scratch;
+    let pidx = scratch + (batch * rows * 4) as CUdeviceptr;
+    let bt = mma_bt(batch);
+    gpu.launch("gemm_b", mma_name(kind, bt, 2), [nblk as u32, 1, 1], [128, 1, 1], 0, s,
+               &[Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(pval), Arg::Ptr(pidx), Arg::I32(rows as i32), Arg::I32(k as i32),
+                 Arg::I32(batch as i32)])?;
+    gpu.launch("gemm_b", "gemm_b_argmax_final", [batch as u32, 1, 1], [256, 1, 1], 0, s,
+               &[Arg::Ptr(pval), Arg::Ptr(pidx), Arg::I32(nblk as i32), Arg::Ptr(ids)])
+}
+
+/// Name of the kind for diagnostics.
+pub fn kind_name(kind: WKind) -> &'static str {
+    suffix(kind)
+}
