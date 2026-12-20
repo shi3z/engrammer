@@ -4,7 +4,7 @@
 //!
 //! Buffers are allocated in `GpuModel::open` (weights, KV pool, scratch, activations); nothing is allocated per token.
 //! The forward call issues kernels only; synchronisation happens once, at the end, to read the logits.
-use engrammer_backend_cuda::runtime::{Arg, Gpu, PinnedBuf, Stream};
+use engrammer_backend_cuda::runtime::{Arg, Event, Gpu, PinnedBuf, Stream};
 use engrammer_backend_cuda::{CUdeviceptr, DeviceBuf};
 use engrammer_gguf::GgufFile;
 use engrammer_model::full_attention::compress_ratios;
@@ -21,6 +21,8 @@ use crate::linattn::{self, LinearScratch, LinearStateGpu, LinearWeightsGpu};
 use crate::mem::{upload_tensor, DeviceTensor};
 use crate::expert_cache::{ExpertCache, LayerSpec};
 use crate::moe::{moe_forward, moe_forward_cached, MoeLayer, MoeScratch};
+use crate::moe_b::{self, MoeBScratch};
+use crate::prefill::{self, AttnPfScratch, HcPfScratch, LinearPrefillScratch, MOE_CHUNK, MOE_CHUNK_CACHED, MOE_F32_TH};
 
 /// Device expert cache for the mapped layers. Sized for MAX_BATCH tokens (waves of `moe_b::forward_cached` issue up to
 /// MAX_BATCH * n_expert_used pairs per call). The per-call `decode_batch` / `forward` paths gate on EXPERT_CACHE_MAX_T.
@@ -96,6 +98,24 @@ pub struct GpuModel {
     /// Stage timing of `decode_batch` (reference path), see `set_ref_profiling`.
     pub(crate) ref_prof: Option<Vec<(&'static str, f64)>>,
     pub(crate) ref_last: std::time::Instant,
+    /// Event stage marks of `run` (name, event recorded at the end of the stage). Measurement only; see
+    /// `set_prefill_profiling`.
+    pub(crate) pf_prof: Option<Vec<(&'static str, Event)>>,
+    /// Scratch of the batched prefill path (t > 1): linear attention, hc mixes, MoE in chunks of MOE_CHUNK tokens.
+    pub(crate) lin_pf: LinearPrefillScratch,
+    pub(crate) hc_pf: HcPfScratch,
+    pub(crate) moe_bs: MoeBScratch,
+    pub(crate) attn_pf: AttnPfScratch,
+}
+
+/// Records a stage event on `s` when profiling is on (no synchronisation).
+fn pf_mark(prof: &mut Option<Vec<(&'static str, Event)>>, s: &Stream, name: &'static str) -> Result<(), String> {
+    if let Some(v) = prof.as_mut() {
+        let e = Event::new()?;
+        e.record(s)?;
+        v.push((name, e));
+    }
+    Ok(())
 }
 
 /// Largest number of sequences decoded in one call.
@@ -157,6 +177,10 @@ impl GpuModel {
         let lin_scratch = LinearScratch::new(&gpu, max_t)?;
         let hc_scratch = HcScratch::new(&gpu, &hc_cfg, max_t)?;
         let moe_scratch = MoeScratch::new(&gpu, &layers[0].moe, max_t)?;
+        let lin_pf = LinearPrefillScratch::new(&gpu, max_t)?;
+        let hc_pf = HcPfScratch::new(&gpu, &hc_cfg, max_t)?;
+        let moe_bs = MoeBScratch::new(&gpu, &layers[0].moe, MOE_CHUNK)?;
+        let attn_pf = AttnPfScratch::new(&gpu, &fa_cfg, limits.page_size, max_t, limits.page_size * limits.kv_pages)?;
         eprintln!("load: scratch, device free {} MiB", gpu.mem_info().0 >> 20);
 
         let cpu = Weights::new(GgufFile::open(shards).map_err(|e| e.to_string())?);
@@ -203,6 +227,11 @@ impl GpuModel {
             bat: None,
             ref_prof: None,
             ref_last: std::time::Instant::now(),
+            pf_prof: None,
+            lin_pf,
+            hc_pf,
+            moe_bs,
+            attn_pf,
         })
     }
 
@@ -240,12 +269,33 @@ impl GpuModel {
         Ok((logits, tr))
     }
 
+    /// Stage timing of `run` with CUDA events (no host sync inside the call; the events are read after the final
+    /// logits sync). Measurement only.
+    pub fn set_prefill_profiling(&mut self, on: bool) {
+        self.pf_prof = if on { Some(Vec::new()) } else { None };
+    }
+
+    /// Accumulated stage times of `run` (name, ms) since the last call, summed over layers; resets them.
+    pub fn take_prefill_profile(&mut self) -> Vec<(&'static str, f32)> {
+        let Some(marks) = self.pf_prof.as_mut().map(std::mem::take) else { return Vec::new() };
+        let mut out: Vec<(&'static str, f32)> = Vec::new();
+        for w in marks.windows(2) {
+            let ms = w[1].1.elapsed_ms(&w[0].1).unwrap_or(0.0);
+            match out.iter_mut().find(|(n, _)| *n == w[1].0) {
+                Some(e) => e.1 += ms,
+                None => out.push((w[1].0, ms)),
+            }
+        }
+        out
+    }
+
     fn run(&mut self, seq: &mut Sequence, tokens: &[u32], mut trace: Option<&mut Vec<Vec<f32>>>) -> Result<Vec<f32>, String> {
         let t = tokens.len();
         assert!(t >= 1 && t <= self.limits.max_tokens, "token count {t} out of range");
         let ne = self.hp.n_embd;
         let hcd = self.hc_cfg.dim();
         let hc_n = self.hc_cfg.hc;
+        pf_mark(&mut self.pf_prof, &self.s, "start")?;
 
         // embedding rows (CPU lookup of quantized rows, the only host-side tensor data per call)
         {
@@ -258,6 +308,7 @@ impl GpuModel {
             }
             self.gpu.h2d_async(self.emb.ptr, self.emb_host.as_slice().as_ptr(), t * ne * 4, &self.s)?;
         }
+        pf_mark(&mut self.pf_prof, &self.s, "embed")?;
         // PLE rows: gathered on the CPU and copied on the PLE copy stream; the block runs at layer 1
         self.ple.stage(&self.gpu, &mut seq.ple, 0, tokens)?;
 
@@ -265,40 +316,94 @@ impl GpuModel {
         let mut cur = self.res_a.ptr;
         let mut nxt = self.res_b.ptr;
 
+        // batched path for multi-token calls (projections as GEMMs, MoE through moe_b); single tokens and the routing
+        // trace keep the per-token kernels
+        let pf = t > 1 && self.routing_trace.is_none();
         for il in 0..self.hp.n_layer {
             if il == 1 {
                 self.ple.wait_staged(0)?;
                 self.ple.apply(&self.gpu, &mut seq.ple, 0, cur, &self.s)?;
+                pf_mark(&mut self.pf_prof, &self.s, "ple")?;
             }
             let layer = &self.layers[il];
             // attention / linear attention
-            hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
-                       self.mixed.ptr, self.inject.ptr, &self.s)?;
+            if pf {
+                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_pf, t, cur,
+                                   self.mixed.ptr, self.inject.ptr, &self.s)?;
+            } else {
+                hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
+                           self.mixed.ptr, self.inject.ptr, &self.s)?;
+            }
+            pf_mark(&mut self.pf_prof, &self.s, "hc_mix")?;
             match &layer.attn {
                 Attn::Linear(w) => {
                     let st = seq.lin[il].as_mut().ok_or("missing linear state")?;
-                    linattn::prefill(&self.gpu, &self.s, &self.lin_dims, w, st, &mut self.lin_scratch,
-                                     self.mixed.ptr, self.attn_out.ptr, t)?;
+                    if pf {
+                        prefill::linattn_block(&self.gpu, &self.s, &self.lin_dims, w, st, &self.lin_pf,
+                                               self.mixed.ptr, self.attn_out.ptr, t)?;
+                    } else {
+                        linattn::prefill(&self.gpu, &self.s, &self.lin_dims, w, st, &mut self.lin_scratch,
+                                         self.mixed.ptr, self.attn_out.ptr, t)?;
+                    }
+                    pf_mark(&mut self.pf_prof, &self.s, "lin_attn")?;
                 }
                 Attn::Full(fa) => {
-                    fa.forward(&self.gpu, &self.s, &mut self.pool, &mut seq.table, &mut self.fa_scratch,
-                               seq.pos, t, self.mixed.ptr, self.attn_out.ptr)?;
+                    if pf {
+                        prefill::fullattn_pf(&self.gpu, &self.s, fa, &mut self.pool, &mut seq.table, &mut self.attn_pf,
+                                             seq.pos, t, self.mixed.ptr, self.attn_out.ptr)?;
+                    } else {
+                        fa.forward(&self.gpu, &self.s, &mut self.pool, &mut seq.table, &mut self.fa_scratch,
+                                   seq.pos, t, self.mixed.ptr, self.attn_out.ptr)?;
+                    }
+                    pf_mark(&mut self.pf_prof, &self.s, "full_attn")?;
                 }
             }
             hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
             std::mem::swap(&mut cur, &mut nxt);
+            pf_mark(&mut self.pf_prof, &self.s, "attn_combine")?;
 
             // MoE block
-            hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
-                       self.mixed.ptr, self.inject.ptr, &self.s)?;
-            match self.expert_cache.as_mut() {
-                Some(c) if t <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {
-                    let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
-                    moe_forward_cached(&self.gpu, &layer.moe, &self.moe_scratch, c, ci,
-                                       self.mixed.ptr, self.moe_out.ptr, t, &self.s)?
-                }
-                _ => moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, t, &self.s)?,
+            if pf {
+                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_pf, t, cur,
+                                   self.mixed.ptr, self.inject.ptr, &self.s)?;
+            } else {
+                hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
+                           self.mixed.ptr, self.inject.ptr, &self.s)?;
             }
+            pf_mark(&mut self.pf_prof, &self.s, "hc_mix")?;
+            if pf {
+                // MoE is per token: chunks of MOE_CHUNK rows, each expert's weights read once per chunk
+                // the expert cache takes at most MAX_BATCH * n_expert_used pairs per call (32 tokens), resident layers 64
+                let mut c0 = 0usize;
+                while c0 < t {
+                    let off = (c0 * ne * 4) as u64;
+                    match self.expert_cache.as_mut() {
+                        Some(cache) if !layer.moe.backing.is_empty() => {
+                            let c = (t - c0).min(MOE_CHUNK_CACHED);
+                            let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
+                            moe_b::forward_cached(&self.gpu, &layer.moe, &self.moe_bs, cache, ci, self.mixed.ptr + off,
+                                                  self.moe_out.ptr + off, c, MOE_F32_TH, &self.s)?;
+                            c0 += c;
+                        }
+                        _ => {
+                            let c = (t - c0).min(MOE_CHUNK);
+                            moe_b::forward(&self.gpu, &layer.moe, &self.moe_bs, self.mixed.ptr + off,
+                                           self.moe_out.ptr + off, c, MOE_F32_TH, &self.s)?;
+                            c0 += c;
+                        }
+                    }
+                }
+            } else {
+                match self.expert_cache.as_mut() {
+                    Some(c) if t <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {
+                        let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
+                        moe_forward_cached(&self.gpu, &layer.moe, &self.moe_scratch, c, ci,
+                                           self.mixed.ptr, self.moe_out.ptr, t, &self.s)?
+                    }
+                    _ => moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, t, &self.s)?,
+                }
+            }
+            pf_mark(&mut self.pf_prof, &self.s, "moe")?;
             if self.routing_trace.is_some() {
                 let nu = self.hp.n_expert_used;
                 let mut host = vec![0u8; t * nu * 4];
@@ -314,6 +419,7 @@ impl GpuModel {
             }
             hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
             std::mem::swap(&mut cur, &mut nxt);
+            pf_mark(&mut self.pf_prof, &self.s, "moe_combine")?;
             if let Some(tr) = trace.as_deref_mut() {
                 self.s.sync()?;
                 let mut host = vec![0u8; t * hcd * 4];
@@ -328,6 +434,7 @@ impl GpuModel {
         hc::hc_head(&self.gpu, &self.hc_cfg, &self.head, &self.hc_scratch, 1, last, self.head_out.ptr, &self.s)?;
         let kind = self.output.wkind().ok_or("output.weight has no GEMV kernel")?;
         gemv(&self.gpu, kind, self.output.ptr(), self.head_out.ptr, self.logits.ptr, self.hp.vocab, ne, &self.s)?;
+        pf_mark(&mut self.pf_prof, &self.s, "head")?;
         self.gpu.d2h_async(self.logits_host.as_mut_slice().as_mut_ptr(), self.logits.ptr, self.hp.vocab * 4, &self.s)?;
         self.s.sync()?;
         let _ = hc_n;
