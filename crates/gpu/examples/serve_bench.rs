@@ -1,22 +1,27 @@
 //! Serving benchmark of the continuous-batching scheduler (`engrammer_gpu::sched`).
 //!
-//! Closed-loop steady load: the driver keeps 8 requests outstanding (queued or active); each finished request is
-//! replaced at once. Every request has a 128-token prompt (synthetic ids) and 64 new tokens; EOG is disabled so each
-//! request produces exactly 64 tokens. A 16-token warm-up request runs first and is not timed.
-//! Reports: aggregate and per-sequence tokens/s, TTFT per request, steps, average decode batch, launches and host
-//! syncs per step (runtime counters), prefill cost, VRAM free.
+//! Modes (first argument):
+//! - `mixed` (default): closed loop of 8 outstanding requests, 12 in total, alternating 128-token and 2048-token
+//!   prompts, 64 new tokens each, EOG disabled. Reports aggregate tokens/s, TTFT p50/p95, inter-token latency p50/p95,
+//!   decode tokens/s in steps that ran a prefill chunk vs steps that did not, and the scheduler counters.
+//! - `interfere`: decode step time (a) 8 sequences of 128 tokens, no prefill; (b) 7 of 128 tokens plus one 2048-token
+//!   prompt admitted at once: the decode time of the steps that ran a prefill chunk vs those that did not.
+//! - `prefix`: a 512-token system prompt stored as a checkpoint; requests = system prompt + a different 24-token
+//!   question, 16 new tokens. Cold (checkpoint cleared) vs warm (checkpoint restored): TTFT and token-id equality.
 //!
-//! Run: `flock $CLAUDE_JOB_DIR/tmp/gpu.lock cargo run --release -p engrammer-gpu --example serve_bench -- [total_requests]`
-//! Default total_requests = 24 (three waves of 8). Model directory: env `ENGRAMMER_GGUF_DIR`.
+//! Every step prints one progress line on stderr. A step limit and a no-progress guard abort the run (exit 2).
+//! Run one at a time under the lock: `flock $CLAUDE_JOB_DIR/tmp/gpu.lock cargo run --release -p engrammer-gpu --example serve_bench -- <mode>`
+//! Model directory: env `ENGRAMMER_GGUF_DIR`.
 use std::path::PathBuf;
 use std::time::Instant;
 
 use engrammer_gpu::forward::{GpuModel, Limits};
-use engrammer_gpu::sched::{self, Request, SchedConfig, Scheduler, MIB};
+use engrammer_gpu::sched::{self, Finished, Request, SchedConfig, Scheduler, StepReport, MIB};
 
 const CONCURRENCY: usize = 8;
-const PROMPT: usize = 128;
 const MAX_NEW: usize = 64;
+const MAX_STEPS: u64 = 20000;
+const STALL_STEPS: u64 = 50;
 
 fn shards() -> Vec<PathBuf> {
     let dir = std::env::var("ENGRAMMER_GGUF_DIR")
@@ -31,101 +36,181 @@ fn prompt(j: usize, len: usize) -> Vec<u32> {
     (0..len).map(|k| ((j * 7919 + k * 104729) % 200_000 + 100) as u32).collect()
 }
 
-fn median(v: &mut [f64]) -> f64 {
+fn pct(v: &mut [f64], p: f64) -> f64 {
+    if v.is_empty() {
+        return 0.0;
+    }
     v.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    if v.is_empty() { 0.0 } else { v[v.len() / 2] }
+    v[((v.len() - 1) as f64 * p).round() as usize]
 }
 
-/// One scheduler step with a progress line on stderr. Counts consecutive steps without progress (no admission, prefill,
-/// decode or finish); aborts with the admission refusal reason after STALL_STEPS of them.
-fn run_step(sched: &mut Scheduler, m: &mut GpuModel, tag: &str, stall: &mut u64) -> sched::StepReport {
+/// One scheduler step with a progress line on stderr and the no-progress guard.
+fn run_step(sched: &mut Scheduler, m: &mut GpuModel, tag: &str, stall: &mut u64, log: &mut Vec<(StepReport, f64)>) {
+    let t = Instant::now();
     let rep = sched.step(m).expect("scheduler step");
-    eprintln!("[{tag}] step {} active {} queued {} admitted {} prefill_tok {} decode_b {} finished {} refusal {:?} free {:.0} MiB decode_ms {:.1}",
-              rep.step, rep.active_after, rep.queued_after, rep.admitted, rep.prefill_tokens, rep.decode_b, rep.finished,
-              rep.refusal, rep.free_vram as f64 / MIB as f64, rep.decode_ms);
+    let wall = t.elapsed().as_secs_f64() * 1e3;
+    eprintln!("[{tag}] step {} active {} queued {} admitted {} restored {} chunk_tok {} chunk_ms {:.0} decode_b {} decode_ms {:.1} finished {} refusal {:?} free {:.0} MiB",
+              rep.step, rep.active_after, rep.queued_after, rep.admitted, rep.restored_tokens, rep.prefill_tokens,
+              rep.prefill_ms, rep.decode_b, rep.decode_ms, rep.finished, rep.refusal, rep.free_vram as f64 / MIB as f64);
     let progress = rep.admitted > 0 || rep.prefill_tokens > 0 || rep.decode_b > 0 || rep.finished > 0;
     *stall = if progress { 0 } else { *stall + 1 };
-    if *stall >= 50 {
-        eprintln!("ABORT: no progress for 50 steps; active {} queued {} refusal {:?} free {:.0} MiB",
-                  rep.active_after, rep.queued_after, rep.refusal, rep.free_vram as f64 / MIB as f64);
+    if *stall >= STALL_STEPS || sched.stats.steps > MAX_STEPS {
+        eprintln!("ABORT: stall {} steps {} active {} queued {} refusal {:?} free {:.0} MiB",
+                  *stall, sched.stats.steps, rep.active_after, rep.queued_after, rep.refusal, rep.free_vram as f64 / MIB as f64);
         std::process::exit(2);
     }
-    rep
+    log.push((rep, wall));
 }
 
-fn main() {
-    let total: usize = std::env::args().nth(1).and_then(|a| a.parse().ok()).unwrap_or(24);
+fn drain(sched: &mut Scheduler, m: &mut GpuModel, tag: &str, log: &mut Vec<(StepReport, f64)>) -> Vec<Finished> {
+    let mut fin = Vec::new();
+    let mut stall = 0;
+    while !sched.is_idle() {
+        run_step(sched, m, tag, &mut stall, log);
+        fin.extend(sched.take_finished());
+    }
+    fin
+}
+
+fn open_model() -> (GpuModel, SchedConfig) {
     let limits = Limits { max_tokens: 512, page_size: 128, kv_pages: 64, mapped_expert_layers: 3 };
     let mut m = GpuModel::open(&shards(), 0, limits).expect("open model");
     m.prepare_batched(CONCURRENCY).expect("prepare_batched");
-    let (free0, total_mem) = m.vram_free_total();
-    println!("model open: VRAM free {:.0} MiB of {:.0} MiB, mapped expert layers {}",
-             free0 as f64 / MIB as f64, total_mem as f64 / MIB as f64, limits.mapped_expert_layers);
+    let (free, total) = m.vram_free_total();
+    println!("model open: VRAM free {:.0} MiB of {:.0} MiB, mapped expert layers {}, chunk/budget 64/128",
+             free as f64 / MIB as f64, total as f64 / MIB as f64, limits.mapped_expert_layers);
+    // bench admission: 8 concurrent sequences of ~63 MiB state need a lower VRAM floor than the default 256 MiB
+    // (the model leaves ~555 MiB free after open). The floor is a margin for transient allocations; OOM would error.
+    (m, SchedConfig { b_max: CONCURRENCY, stop_ids: Vec::new(), vram_floor: 24 * MIB, seq_vram_bytes: 64 * MIB,
+                      ..Default::default() })
+}
 
-    let cfg = SchedConfig { b_max: CONCURRENCY, stop_ids: Vec::new(), ..Default::default() };
+fn mixed(m: &mut GpuModel, cfg: SchedConfig) {
+    let total = 12usize;
     let mut sched = Scheduler::new(cfg);
-
-    // hard limits: the loop can never run forever
-    const MAX_STEPS: u64 = 5000;
-    const STALL_STEPS: u64 = 50;
-
-    // warm-up (not timed)
-    sched.submit(&m, Request { id: u64::MAX, prompt: prompt(999, 16), max_new: 4 }).unwrap();
-    let mut stall = 0u64;
-    while !sched.is_idle() {
-        let rep = run_step(&mut sched, &mut m, "warm-up", &mut stall);
-        if sched.stats.steps > MAX_STEPS { panic!("warm-up exceeded {MAX_STEPS} steps"); }
-        let _ = rep;
-    }
-    sched.take_finished();
+    // warm-up (not timed): one short request
+    sched.submit(m, Request { id: u64::MAX, prompt: prompt(999, 16), max_new: 4 }).unwrap();
+    let mut junk = Vec::new();
+    drain(&mut sched, m, "warm", &mut junk);
     sched.stats = Default::default();
     sched.stats.min_free_vram = usize::MAX;
 
-    // closed loop: keep CONCURRENCY requests outstanding until `total` have been submitted
+    let plen = |j: usize| if j % 2 == 0 { 128 } else { 2048 };
     let t0 = Instant::now();
     let mut submitted = 0usize;
     let mut fin = Vec::new();
-    stall = 0;
+    let mut log = Vec::new();
+    let mut stall = 0;
     while submitted < total || !sched.is_idle() {
         while submitted < total && sched.queued() + sched.active_len() < CONCURRENCY {
-            sched.submit(&m, Request { id: submitted as u64, prompt: prompt(submitted, PROMPT), max_new: MAX_NEW }).unwrap();
+            sched.submit(m, Request { id: submitted as u64, prompt: prompt(submitted, plen(submitted)), max_new: MAX_NEW }).unwrap();
             submitted += 1;
         }
-        run_step(&mut sched, &mut m, "bench", &mut stall);
+        run_step(&mut sched, m, "mixed", &mut stall, &mut log);
         fin.extend(sched.take_finished());
-        if sched.stats.steps > MAX_STEPS {
-            eprintln!("ABORT: exceeded {MAX_STEPS} steps; finished {} of {total}", fin.len());
-            std::process::exit(2);
-        }
     }
     let wall = t0.elapsed().as_secs_f64();
-    let (free1, _) = m.vram_free_total();
-
     let tokens: usize = fin.iter().map(|f| f.tokens.len()).sum();
     let mut ttft: Vec<f64> = fin.iter().map(|f| (f.first_token - f.arrived).as_secs_f64() * 1e3).collect();
-    // per-sequence rate after the first token: (tokens - 1) / (done - first token)
-    let per_seq: Vec<f64> = fin.iter()
-        .map(|f| (f.tokens.len() - 1) as f64 / (f.done - f.first_token).as_secs_f64())
+    let mut itl: Vec<f64> = fin.iter()
+        .flat_map(|f| f.times.windows(2).map(|w| (w[1] - w[0]).as_secs_f64() * 1e3).collect::<Vec<_>>())
         .collect();
+    // decode tokens per second of the steps with and without a prefill chunk (wall time of the whole step)
+    let (mut ct, mut cw, mut nt, mut nw) = (0usize, 0f64, 0usize, 0f64);
+    for (r, w) in &log {
+        if r.prefill_tokens > 0 { ct += r.decode_b; cw += w; } else { nt += r.decode_b; nw += w; }
+    }
+    let chunk_steps = log.iter().filter(|(r, _)| r.prefill_tokens > 0).count();
+    let mut long_ttft: Vec<f64> = fin.iter().filter(|f| f.id % 2 == 1)
+        .map(|f| (f.first_token - f.arrived).as_secs_f64() * 1e3).collect();
     let st = &sched.stats;
-    let steps = st.steps as f64;
-    let dsteps = st.decode_steps.max(1) as f64;
-    let prefill_per_req = st.prefill_ms / st.prefills.max(1) as f64;
-    let ttft_max = ttft.iter().cloned().fold(0.0, f64::max);
-    println!("requests {} (tokens {}), wall {:.2} s, concurrency {}", fin.len(), tokens, wall, CONCURRENCY);
+    println!("mixed: requests {} (128- and 2048-token prompts alternating), tokens {}, wall {:.1} s, concurrency {}",
+             fin.len(), tokens, wall, CONCURRENCY);
     println!("aggregate tokens/s {:.2}", tokens as f64 / wall);
-    println!("per-sequence tokens/s (median) {:.2}, mean {:.2}", median(&mut per_seq.clone()),
-             per_seq.iter().sum::<f64>() / per_seq.len() as f64);
-    println!("TTFT ms: median {:.1}, max {:.1}", median(&mut ttft), ttft_max);
-    println!("prefill: {} prompts, {:.1} ms each (128 tokens)", st.prefills, prefill_per_req);
-    println!("steps {}, decode steps {}, average decode batch {:.2}, max batch {}, max active {}",
-             st.steps, st.decode_steps, st.decode_seq_sum as f64 / dsteps, st.max_batch, st.max_active);
-    println!("per scheduler step: launches {:.1}, host syncs {:.2}", st.launches as f64 / steps, st.syncs as f64 / steps);
-    println!("per decode step (decode call only): launches {:.1}, host syncs {:.2}",
-             st.decode_launches as f64 / dsteps, st.decode_syncs as f64 / dsteps);
-    println!("decode time per step {:.2} ms, prefill time total {:.1} ms",
-             st.decode_ms / dsteps, st.prefill_ms);
-    println!("VRAM free: after open {:.0} MiB, end {:.0} MiB, min at step boundaries {:.0} MiB",
-             free0 as f64 / MIB as f64, free1 as f64 / MIB as f64, st.min_free_vram as f64 / MIB as f64);
-    println!("prefix hits (detected, not shared) {}, shareable tokens {}", st.prefix_hits, st.prefix_shareable_tokens);
+    println!("TTFT ms: p50 {:.0}, p95 {:.0}  (2048-token prompts: p50 {:.0}, p95 {:.0})",
+             pct(&mut ttft.clone(), 0.5), pct(&mut ttft.clone(), 0.95), pct(&mut long_ttft.clone(), 0.5), pct(&mut long_ttft, 0.95));
+    let n_itl = itl.len();
+    println!("inter-token latency ms: p50 {:.1}, p95 {:.1}, n {}", pct(&mut itl.clone(), 0.5), pct(&mut itl, 0.95), n_itl);
+    println!("steps {}, chunk steps {}, prefill chunks {}, prompts completed {}, average decode batch {:.2}",
+             st.steps, chunk_steps, st.chunks, st.prefills, st.decode_seq_sum as f64 / st.decode_steps.max(1) as f64);
+    println!("decode tokens/s in steps with a prefill chunk {:.2} ({} tokens / {:.1} s of steps), without {:.2} ({} tokens / {:.1} s)",
+             ct as f64 / (cw / 1e3), ct, cw / 1e3, nt as f64 / (nw / 1e3).max(1e-9), nt, nw / 1e3);
+    println!("prefill chunk time: {:.0} ms total over {} chunks", st.prefill_ms, st.chunks);
+    println!("VRAM min at step boundaries {:.0} MiB", st.min_free_vram as f64 / MIB as f64);
+}
+
+fn interfere(m: &mut GpuModel, cfg: SchedConfig) {
+    // (a) 8 short sequences, no prefill
+    let mut s = Scheduler::new(cfg.clone());
+    for j in 0..8 {
+        s.submit(m, Request { id: j, prompt: prompt(j as usize, 128), max_new: MAX_NEW }).unwrap();
+    }
+    let mut log = Vec::new();
+    drain(&mut s, m, "A", &mut log);
+    let mut a: Vec<f64> = log.iter().filter(|(r, _)| r.decode_b == 8).map(|(r, _)| r.decode_ms).collect();
+    println!("(a) 8x128 no prefill: decode step ms mean {:.1}, p50 {:.1}, n {}",
+             a.iter().sum::<f64>() / a.len() as f64, pct(&mut a.clone(), 0.5), a.len());
+    // (b) 7 short + 1 long (2048) admitted together
+    let mut s = Scheduler::new(cfg);
+    s.submit(m, Request { id: 100, prompt: prompt(100, 2048), max_new: MAX_NEW }).unwrap();
+    for j in 0..7 {
+        s.submit(m, Request { id: j, prompt: prompt(j as usize, 128), max_new: MAX_NEW }).unwrap();
+    }
+    let mut log = Vec::new();
+    drain(&mut s, m, "B", &mut log);
+    let mut with: Vec<f64> = log.iter().filter(|(r, _)| r.prefill_tokens > 0 && r.decode_b > 0).map(|(r, _)| r.decode_ms).collect();
+    let mut without: Vec<f64> = log.iter().filter(|(r, _)| r.prefill_tokens == 0 && r.decode_b > 0).map(|(r, _)| r.decode_ms).collect();
+    let mean = |v: &Vec<f64>| if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 };
+    println!("(b) 7x128 + 1x2048: decode step ms with a prefill chunk mean {:.1} p50 {:.1} (n {}); without chunk mean {:.1} p50 {:.1} (n {})",
+             mean(&with), pct(&mut with.clone(), 0.5), with.len(), mean(&without), pct(&mut without.clone(), 0.5), without.len());
+    let chunk_ms: Vec<f64> = log.iter().filter(|(r, _)| r.prefill_tokens > 0).map(|(r, _)| r.prefill_ms).collect();
+    println!("(b) prefill chunk ms mean {:.1} over {} chunks of {} tokens", mean(&chunk_ms), chunk_ms.len(), 64);
+}
+
+fn prefix(m: &mut GpuModel, cfg: SchedConfig) {
+    let system = prompt(777, 512);
+    let mut s = Scheduler::new(cfg);
+    let t = Instant::now();
+    s.store_checkpoint(m, &system).expect("store checkpoint");
+    let (n, bytes) = s.checkpoint_info();
+    println!("checkpoint of 512-token prefix stored in {:.0} ms: {} checkpoint(s), {:.1} MiB device",
+             t.elapsed().as_secs_f64() * 1e3, n, bytes as f64 / MIB as f64);
+    let mut junk = Vec::new();
+    let mut cold_ttft = Vec::new();
+    let mut warm_ttft = Vec::new();
+    let mut equal = true;
+    for q in 0..3usize {
+        let mut req = system.clone();
+        req.extend(prompt(500 + q, 24));
+        // cold: checkpoint cleared
+        s.clear_checkpoints(m).unwrap();
+        s.submit(m, Request { id: 10 * q as u64, prompt: req.clone(), max_new: 16 }).unwrap();
+        let cold = drain(&mut s, m, "cold", &mut junk);
+        cold_ttft.push((cold[0].first_token - cold[0].arrived).as_secs_f64() * 1e3);
+        // warm: checkpoint stored again, same request
+        s.store_checkpoint(m, &system).unwrap();
+        s.submit(m, Request { id: 10 * q as u64 + 1, prompt: req.clone(), max_new: 16 }).unwrap();
+        let warm = drain(&mut s, m, "warm", &mut junk);
+        warm_ttft.push((warm[0].first_token - warm[0].arrived).as_secs_f64() * 1e3);
+        let same = cold[0].tokens == warm[0].tokens;
+        equal &= same;
+        println!("question {q}: cold TTFT {:.0} ms, warm TTFT {:.0} ms, ids equal {same} ({} tokens)",
+                 cold_ttft[q], warm_ttft[q], cold[0].tokens.len());
+    }
+    println!("prefix: cold TTFT median {:.0} ms, warm TTFT median {:.0} ms, all ids equal: {equal}",
+             pct(&mut cold_ttft.clone(), 0.5), pct(&mut warm_ttft.clone(), 0.5));
+    println!("checkpoint hits {} (tokens skipped {}), sched steps {}", s.stats.checkpoint_hits, s.stats.checkpoint_tokens, s.stats.steps);
+    s.clear_checkpoints(m).unwrap();
+    let _ = sched::prefix_key(&system);
+}
+
+fn main() {
+    let mode = std::env::args().nth(1).unwrap_or_else(|| "mixed".into());
+    let (mut m, cfg) = open_model();
+    match mode.as_str() {
+        "mixed" => mixed(&mut m, cfg),
+        "interfere" => interfere(&mut m, cfg),
+        "prefix" => prefix(&mut m, cfg),
+        other => panic!("unknown mode {other}"),
+    }
 }

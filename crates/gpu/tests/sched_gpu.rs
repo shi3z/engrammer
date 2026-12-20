@@ -40,7 +40,7 @@ fn cfg(b_max: usize) -> SchedConfig {
 
 #[test]
 fn admission_slots_pages_vram() {
-    let c = SchedConfig { b_max: 8, vram_floor: 256 * MIB, seq_vram_bytes: 80 * MIB, stop_ids: stops() };
+    let c = SchedConfig { b_max: 8, vram_floor: 256 * MIB, seq_vram_bytes: 80 * MIB, stop_ids: stops(), ..Default::default() };
     let ok_free = 256 * MIB + 80 * MIB;
     // slots bind first
     assert_eq!(admission_check(&c, 8, 0, 1, 64, usize::MAX), Err(Refusal::Slots));
