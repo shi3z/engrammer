@@ -238,8 +238,110 @@ fn profile(m: &mut GpuModel) {
     chunk_profile(m, "full", 64, 32);
 }
 
+/// Mixed workload with instrumentation (`sweep` mode): mapped expert layers and a device ballast set the headroom.
+/// Prints one `RUN` line of key=value pairs.
+fn sweep(mapped: usize, ballast_target_mib: usize, reqs: usize) {
+    use engrammer_backend_cuda::runtime::stats;
+    use std::collections::BTreeMap;
+    let limits = Limits { max_tokens: 512, page_size: 128, kv_pages: 64, mapped_expert_layers: mapped };
+    let t_open = Instant::now();
+    let mut m = GpuModel::open(&shards(), 0, limits).expect("open model");
+    m.prepare_batched(CONCURRENCY).expect("prepare_batched");
+    let open_s = t_open.elapsed().as_secs_f64();
+    let free_open = m.vram_free_total().0;
+    // ballast: reduce the free memory to the target (keeps the expert cache and KV pool unchanged)
+    let mut ballast = Vec::new();
+    if ballast_target_mib > 0 {
+        let target = ballast_target_mib * MIB;
+        if free_open > target {
+            ballast.push(m.gpu.alloc(free_open - target).expect("ballast"));
+        }
+    }
+    let free_after = m.vram_free_total().0;
+    let cfg = SchedConfig { b_max: CONCURRENCY, stop_ids: Vec::new(), vram_floor: 24 * MIB, seq_vram_bytes: 64 * MIB,
+                            ..Default::default() };
+    let slots = engrammer_gpu::forward::EXPERT_CACHE_SLOTS;
+    let mut sched = Scheduler::new(cfg);
+    sched.submit(&m, Request { id: u64::MAX, prompt: prompt(999, 16), max_new: 4 }).unwrap();
+    let mut junk = Vec::new();
+    drain(&mut sched, &mut m, "warm", &mut junk);
+    sched.stats = Default::default();
+    sched.stats.min_free_vram = usize::MAX;
+    m.set_prefill_profiling(true);
+    if let Some(c) = m.expert_cache.as_ref() { c.reset_counters(&m.gpu).unwrap(); }
+    let _ = m.take_prefill_profile();
+
+    let plen = |j: usize| if j % 2 == 0 { 128 } else { 2048 };
+    let snap0 = stats::snapshot();
+    let t_lock0 = Instant::now();
+    let mut submitted = 0usize;
+    let mut fin = Vec::new();
+    let mut log: Vec<(StepReport, f64)> = Vec::new();
+    let mut stage: BTreeMap<&'static str, f64> = BTreeMap::new();
+    let mut chunk_launches: Vec<u64> = Vec::new();
+    let mut sched_cpu_ms = 0f64;
+    let mut stall = 0;
+    let t0 = Instant::now();
+    while submitted < reqs || !sched.is_idle() {
+        while submitted < reqs && sched.queued() + sched.active_len() < CONCURRENCY {
+            sched.submit(&m, Request { id: submitted as u64, prompt: prompt(submitted, plen(submitted)), max_new: MAX_NEW }).unwrap();
+            submitted += 1;
+        }
+        let l0 = stats::snapshot().launches;
+        run_step(&mut sched, &mut m, "sweep", &mut stall, &mut log);
+        let (rep, wall) = log.last().unwrap().clone();
+        sched_cpu_ms += wall - rep.decode_ms - rep.prefill_ms;
+        if rep.prefill_tokens > 0 {
+            chunk_launches.push(stats::snapshot().launches - l0 - rep.decode_launches);
+            for (n, v) in m.take_prefill_profile() {
+                *stage.entry(n).or_insert(0.0) += v as f64;
+            }
+        } else {
+            let _ = m.take_prefill_profile();
+        }
+        fin.extend(sched.take_finished());
+    }
+    let wall = t0.elapsed().as_secs_f64();
+    let lock_wall = t_lock0.elapsed().as_secs_f64();
+    let snap1 = stats::snapshot();
+    let tokens: usize = fin.iter().map(|f| f.tokens.len()).sum();
+    let chunks: Vec<f64> = log.iter().filter(|(r, _)| r.prefill_tokens > 0).map(|(r, _)| r.prefill_ms).collect();
+    let mut cv = chunks.clone();
+    let (ct, cw, nt, nw) = log.iter().fold((0usize, 0f64, 0usize, 0f64), |a, (r, w)| {
+        if r.prefill_tokens > 0 { (a.0 + r.decode_b, a.1 + w, a.2, a.3) } else { (a.0, a.1, a.2 + r.decode_b, a.3 + w) }
+    });
+    let (hits, misses) = match m.expert_cache.as_ref() { Some(c) => c.counters(&m.gpu).unwrap(), None => (0, 0) };
+    let mut ttft: Vec<f64> = fin.iter().map(|f| (f.first_token - f.arrived).as_secs_f64() * 1e3).collect();
+    let st = &sched.stats;
+    let nchunk = chunks.len().max(1) as f64;
+    let stage_s: Vec<String> = stage.iter().map(|(n, v)| format!("{n}={:.1}", v / nchunk)).collect();
+    println!("RUN mapped={mapped} slots={slots} ballast_target_mib={ballast_target_mib} free_open_mib={:.0} free_after_ballast_mib={:.0} \
+open_s={open_s:.1} reqs={} tokens={tokens} wall_s={wall:.1} lock_held_s={lock_wall:.1} tok_s={:.2} \
+max_active={} avg_decode_b={:.2} steps={} chunk_steps={} chunk_p50_ms={:.0} chunk_p90_ms={:.0} chunk_mean_ms={:.0} \
+decode_tok_s_with_chunk={:.2} decode_tok_s_without_chunk={:.2} ttft_p50_ms={:.0} ttft_p90_ms={:.0} \
+launches_per_chunk={} launches_per_step={:.1} syncs_per_step={:.2} h2d_mib={:.1} d2h_kib={:.1} \
+expert_hits={hits} expert_misses={misses} sched_cpu_ms_per_step={:.2} deferred_vram={} deferred_pages={} \
+stage_ms_per_chunk=[{}]",
+             free_open as f64 / MIB as f64, free_after as f64 / MIB as f64, fin.len(), tokens as f64 / wall,
+             st.max_active, st.decode_seq_sum as f64 / st.decode_steps.max(1) as f64, st.steps,
+             log.iter().filter(|(r, _)| r.prefill_tokens > 0).count(),
+             pct(&mut cv.clone(), 0.5), pct(&mut cv, 0.9), chunks.iter().sum::<f64>() / nchunk,
+             ct as f64 / (cw / 1e3).max(1e-9), nt as f64 / (nw / 1e3).max(1e-9),
+             pct(&mut ttft.clone(), 0.5), pct(&mut ttft, 0.9),
+             chunk_launches.first().copied().unwrap_or(0), (snap1.launches - snap0.launches) as f64 / st.steps.max(1) as f64,
+             (snap1.syncs - snap0.syncs) as f64 / st.steps.max(1) as f64,
+             (snap1.h2d_bytes - snap0.h2d_bytes) as f64 / MIB as f64, (snap1.d2h_bytes - snap0.d2h_bytes) as f64 / 1024.0,
+             sched_cpu_ms / st.steps.max(1) as f64, st.deferred_vram, st.deferred_pages, stage_s.join(" "));
+    drop(ballast);
+}
+
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "mixed".into());
+    if mode == "sweep" {
+        let a: Vec<usize> = std::env::args().skip(2).map(|x| x.parse().unwrap()).collect();
+        sweep(a[0], a[1], a[2]);
+        return;
+    }
     let (mut m, cfg) = open_model();
     match mode.as_str() {
         "mixed" => mixed(&mut m, cfg),
