@@ -23,12 +23,23 @@ name = "engrammer-gguf"
 version = "0.1.0"
 
 [[package]]
+name = "engrammer-gpu"
+version = "0.1.0"
+dependencies = [
+ "engrammer-backend-cuda",
+ "engrammer-gguf",
+ "engrammer-model",
+ "engrammer-tokenizer",
+]
+
+[[package]]
 name = "engrammer-model"
 version = "0.1.0"
 dependencies = [
  "engrammer-gguf",
  "engrammer-ops",
  "engrammer-quantization",
+ "engrammer-tokenizer",
 ]
 
 [[package]]
