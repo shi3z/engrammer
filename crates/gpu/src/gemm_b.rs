@@ -27,15 +27,17 @@ pub enum Path {
     MmaF16,
 }
 
-/// Path per (kind, B), from `examples/gemm_b_bench.rs` (sums over the dense shapes of each kind, RTX 3090):
-///   Q8_0 and Q6_K: Small for B <= 8, Mma for B >= 16 (Small beats the per-row GEMV B times up to B = 8; Mma wins from 16).
-///   Q4_K and Q5_K: Small for B <= 4, Mma for B >= 8 (Mma beats Small from 8).
-///   F32 / BF16 (router, indexer): not measured; Small for B <= 4, Mma otherwise (unverified).
-/// Path::Tile (f32 FMA) is never the fastest measured path, so it is not selected here.
+/// Path per (kind, B). Measured with `examples/gemm_b_bw.rs` (RTX 3090, ms summed over the dense shapes of each kind,
+/// ks = 1 on the mma path because `gemm_b` has no scratch for split-K):
+///   Q8_0: Small for B <= 8 (B = 8: small 0.139 ms vs mma 0.147 ms), Mma for B >= 16.
+///   Q4_K, Q5_K: Small for B <= 8 (B = 8: Q4 0.022 vs 0.047 ms, Q5 0.038 vs 0.076 ms), Mma for B >= 16.
+///   Q6_K: Small for B <= 8 (B = 8: 0.011 vs 0.015 ms), Mma for B >= 16.
+///   F32 / BF16 (router, indexer): not re-measured; Small for B <= 4, Mma otherwise.
+/// Path::Tile (f32 FMA) is never the fastest measured path (up to 0.7 ms at B = 64), so it is not selected here.
 pub fn pick(kind: WKind, b: usize) -> Path {
     let small_max = match kind {
-        WKind::Q8_0 | WKind::Q6K => SMALL_MAX_B,
-        WKind::Q4K | WKind::Q5K | WKind::F32 | WKind::BF16 => 4,
+        WKind::Q8_0 | WKind::Q4K | WKind::Q5K | WKind::Q6K => SMALL_MAX_B,
+        WKind::F32 | WKind::BF16 => 4,
     };
     if b <= small_max { Path::Small } else { Path::Mma }
 }
@@ -276,6 +278,10 @@ pub fn gemm_b_split(gpu: &Gpu, path: Path, kind: WKind, w: CUdeviceptr, x: CUdev
             gpu.launch("gemm_b", tile_name(kind, bt), [rows.div_ceil(64) as u32, 1, 1], [256, 1, 1], 0, s, &args)
         }
         Path::Mma | Path::MmaF16 => {
+            // The v2 mma kernels stage 256-value superblocks: Q8_0 needs each K part to be a multiple of 256.
+            if kind == WKind::Q8_0 && (k / ks) % 256 != 0 {
+                return Err(format!("gemm_b mma path: Q8_0 needs K / splits multiple of 256, got K={k} splits={ks}"));
+            }
             let variant = if path == Path::Mma { 0 } else { 1 };
             let bt = mma_bt(batch);
             let grid = [rows.div_ceil(64) as u32, 1, ks as u32];
@@ -320,6 +326,9 @@ pub fn lm_head_argmax(gpu: &Gpu, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, id
         gemm_b_path(gpu, Path::Small, kind, w, x, logits, rows, k, batch, s)?;
         return gpu.launch("gemm_b", "gemm_b_rows_argmax", [batch as u32, 1, 1], [256, 1, 1], 0, s,
                           &[Arg::Ptr(logits), Arg::I32(rows as i32), Arg::Ptr(ids)]);
+    }
+    if kind == WKind::Q8_0 && k % 256 != 0 {
+        return Err(format!("lm_head_argmax mma path: Q8_0 needs K multiple of 256, got {k}"));
     }
     let nblk = rows.div_ceil(64);
     let pval = scratch;

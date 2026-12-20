@@ -11,7 +11,9 @@
 //                                index: pval[t * nblk + blk], pidx[t * nblk + blk]. Logits are never stored.
 //   gemm_b_argmax_final          One block per token: reduces the nblk partials to ids[t] (lowest index on ties).
 // Activations X are f32 and read as f32; accumulation is f32 (no f16 rounding on any path).
-// Requirements (checked by the Rust wrapper): K % 256 == 0 for the K-quants, K % 64 == 0 otherwise.
+// gemm_b_mma<BT>_<kind> / gemm_b_mmaf / gemm_b_mmaargmax: mma v2 for Q8_0 / Q4_K / Q5_K / Q6_K (gb_mma2): exact
+// integer weights, f16 hi/lo X, scales applied per k16 step; F32 / BF16 use the v1 split-both-operands kernel.
+// Requirements (checked by the Rust wrapper): K % 256 == 0 for the K-quants and for the Q8_0 mma path, K % 64 otherwise.
 #include <stdint.h>
 #include <cuda_fp16.h>
 
@@ -416,6 +418,7 @@ GB_ALL_ENTRIES(bf16, GB_BF16)
 // =====================================================================================================================
 // mma path: block = 4 warps (128 threads) owns 64 weight rows; warp w owns rows 16w..16w+15 and all BT tokens.
 // mma.sync.m16n8k16 (row.col, f16 inputs, f32 accumulators): M = weight rows, N = tokens, K = 16 values of the chunk.
+// Used by F32 / BF16 only; Q8_0 / Q4_K / Q5_K / Q6_K use gb_mma2 (below), which needs one split operand.
 // Operands are f16 hi/lo pairs: W = Wh + Wl and X = Xh + Xl, so that the product of the two hi/lo expansions is
 // accurate to about 2^-22 relative per term. WS / XS select whether the lo parts are used (WS = XS = false is a
 // single f16 rounding of both operands). The k chunk is 32 values (two k16 steps), staged in smem with padding.
@@ -618,6 +621,286 @@ extern "C" __global__ void __launch_bounds__(256) gemm_b_rows_argmax(const float
     if (tid == 0) ids[t] = si[0];
 }
 
+// =====================================================================================================================
+// mma v2 (Q8_0, Q4_K, Q5_K, Q6_K). The mma weight operand is the exact integer q of each value (|q| <= 127, exact in
+// f16). The block scale a and the K-quant minimum m act on the f32 partial sums of each k16 step:
+//   w = a q - m,  Y[t][r] += sum_s ( a[r][s] * P[t][r][s] - m[r][s] * SX[t][s] ),
+//   P = sum_{k in s} X[t][k] q[r][k],  SX = sum_{k in s} X[t][k]   (f32 on the staging side).
+// X is split into f16 hi + lo (XS): two mma per k16 step instead of four (v1 split both operands). Staging: 256 values
+// (one K-quant superblock; 8 Q8_0 blocks) of raw weight bytes per row by 16-byte cp.async, double buffered. X: 32
+// values per substep, f32 from global with register prefetch, split to f16 in smem. Block = 128 threads, 64 rows.
+__device__ __forceinline__ void cp_async16(void* dst, const void* src) {
+    const unsigned d = (unsigned)__cvta_generic_to_shared(dst);
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n" ::"r"(d), "l"(src) : "memory");
+}
+__device__ __forceinline__ void cp_async_commit() { asm volatile("cp.async.commit_group;\n" ::: "memory"); }
+__device__ __forceinline__ void cp_async_wait_all() { asm volatile("cp.async.wait_group 0;\n" ::: "memory"); }
+
+template <int KIND> __host__ __device__ constexpr int gb_sbb() { return KIND == GB_Q8 ? 272 : KIND == GB_Q4 ? 144 : KIND == GB_Q5 ? 176 : 210; }
+// 16-byte chunks staged per row and superblock (Q6_K: 210-byte superblocks are not 16-byte aligned; the window covers them).
+template <int KIND> __host__ __device__ constexpr int gb_n16() { return KIND == GB_Q8 ? 17 : KIND == GB_Q4 ? 9 : KIND == GB_Q5 ? 11 : 15; }
+
+// Exact integer weight q of value e (0..255) of a superblock at raw.
+template <int KIND>
+__device__ __forceinline__ int gb_qv(const uint8_t* raw, int e) {
+    if constexpr (KIND == GB_Q8) {
+        return (int)(int8_t)raw[(e >> 5) * 34 + 2 + (e & 31)];
+    } else if constexpr (KIND == GB_Q4 || KIND == GB_Q5) {
+        const int s = e >> 5, c = s >> 1, lo = e & 31;
+        const uint8_t byte = raw[(KIND == GB_Q4 ? 16 : 48) + c * 32 + lo];
+        int nib = (s & 1) ? (byte >> 4) : (byte & 15);
+        if constexpr (KIND == GB_Q5) nib += ((raw[16 + lo] >> s) & 1) ? 16 : 0;
+        return nib;
+    } else {
+        const int h = e >> 7, qq = (e >> 5) & 3, ll = e & 31;
+        const uint8_t src = raw[h * 64 + (qq & 1) * 32 + ll];
+        const int nib = (qq >> 1) ? (src >> 4) : (src & 15);
+        return (nib | (((raw[128 + h * 32 + ll] >> (2 * qq)) & 3) << 4)) - 32;
+    }
+}
+
+// Scale a and minimum m of the k16 step starting at value e (w = a * q - m for every value of the step).
+template <int KIND>
+__device__ __forceinline__ void gb_am(const uint8_t* raw, int e, float* a, float* m) {
+    if constexpr (KIND == GB_Q8) {
+        *a = gb_f16(raw + (e >> 5) * 34);
+        *m = 0.f;
+    } else if constexpr (KIND == GB_Q4 || KIND == GB_Q5) {
+        const float d = gb_f16(raw), dmin = gb_f16(raw + 2);
+        uint8_t sc, mn;
+        gb_scale_min_k4(e >> 5, raw + 4, &sc, &mn);
+        *a = d * (float)sc;
+        *m = dmin * (float)mn;
+    } else {
+        const int h = e >> 7, qq = (e >> 5) & 3, ll16 = (e & 31) >> 4;
+        *a = gb_f16(raw + 208) * (float)(int8_t)raw[192 + h * 8 + 2 * qq + ll16];
+        *m = 0.f;
+    }
+}
+
+template <int KIND, int BT, bool XS, bool ARG>
+__device__ __forceinline__ void gb_mma2(const uint8_t* __restrict__ W, const float* __restrict__ X, float* __restrict__ Y,
+                                        float* __restrict__ pval, int* __restrict__ pidx, int rows, int K, int B) {
+    constexpr int NT = BT / 8, PKX = 40;
+    constexpr int NXI = (BT * 8 + 127) / 128;  // float4 activation slots per thread per substep (BT * 8 float4 in all)
+    constexpr int SBB = gb_sbb<KIND>(), N16 = gb_n16<KIND>(), WSTR = 16 * N16 + 16;
+    constexpr bool HAS_MIN = KIND == GB_Q4 || KIND == GB_Q5;
+    __shared__ __align__(16) uint8_t wsm[2 * 64 * WSTR];          // [buf][row][raw superblock bytes]
+    __shared__ __align__(16) __half xsm[2 * BT * PKX];            // [hi | lo][token][k within substep]
+    __shared__ float sxs[HAS_MIN ? BT * 16 : 1];                  // [token][k16 step of the superblock] sums of X
+    const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31, g = lane >> 2, q = lane & 3;
+    const int r0 = blockIdx.x * 64;
+    const int kper = K / gridDim.z, kbeg = blockIdx.z * kper;
+    const int nsub = kper / 32, nsb = kper / 256, sb0 = kbeg / 256;
+    float* Yo = Y + (size_t)blockIdx.z * B * rows;
+    const size_t rbytes = gb_row_bytes<KIND>(K);
+    const size_t wend = (size_t)rows * rbytes;
+
+    // raw bytes of superblock sb (absolute index) of the 64 rows into buffer bi; OOB rows are zeroed
+    auto load_w = [&](int sb, int bi) {
+        for (int idx = tid; idx < 64 * N16; idx += 128) {
+            const int r = idx / N16, j = idx - r * N16;
+            uint8_t* dst = wsm + (bi * 64 + r) * WSTR + 16 * j;
+            const int row = r0 + r;
+            if (row >= rows) {
+                *reinterpret_cast<int4*>(dst) = make_int4(0, 0, 0, 0);
+                continue;
+            }
+            const size_t sbase = (size_t)row * rbytes + (size_t)sb * SBB;
+            const size_t wbase = sbase & ~(size_t)15;
+            if constexpr (KIND == GB_Q6) {
+                if (16 * j >= (int)(sbase & 15) + SBB) continue;  // beyond the superblock: never read
+                if (wbase + 16 * j + 16 > wend) {                 // last bytes of the tensor: byte-wise, bounded
+                    for (int b = 0; b < 16; ++b) {
+                        const size_t p = wbase + 16 * j + b;
+                        dst[b] = p < wend ? W[p] : 0;
+                    }
+                    continue;
+                }
+            }
+            cp_async16(dst, W + wbase + 16 * j);
+        }
+    };
+    float4 xr[NXI];
+    // activations of substep s (32 values of the split, all tokens): f32 registers
+    auto load_x = [&](int s) {
+        const int kb = kbeg + 32 * s;
+        #pragma unroll
+        for (int i = 0; i < NXI; ++i) {
+            const int idx = tid + 128 * i, t = idx >> 3, q8 = idx & 7;
+            xr[i] = make_float4(0.f, 0.f, 0.f, 0.f);
+            if (idx < BT * 8 && t < B) xr[i] = *reinterpret_cast<const float4*>(X + (size_t)t * K + kb + 4 * q8);
+        }
+    };
+    auto store_x = [&](int s) {
+        const int u = s & 7;
+        #pragma unroll
+        for (int i = 0; i < NXI; ++i) {
+            const int idx = tid + 128 * i, t = idx >> 3, q8 = idx & 7;
+            if (idx >= BT * 8) continue;  // BT = 8: the upper half of the block has no slot (uniform per warp)
+            __half2 h0, h1, l0, l1;
+            gb_split2(xr[i].x, xr[i].y, &h0, &l0);
+            gb_split2(xr[i].z, xr[i].w, &h1, &l1);
+            *reinterpret_cast<__half2*>(&xsm[t * PKX + 4 * q8]) = h0;
+            *reinterpret_cast<__half2*>(&xsm[t * PKX + 4 * q8 + 2]) = h1;
+            if (XS) {
+                *reinterpret_cast<__half2*>(&xsm[BT * PKX + t * PKX + 4 * q8]) = l0;
+                *reinterpret_cast<__half2*>(&xsm[BT * PKX + t * PKX + 4 * q8 + 2]) = l1;
+            }
+            if constexpr (HAS_MIN) {
+                // the 8 lanes of a token hold its 32 values: lanes 0..3 -> k16 step 2u, lanes 4..7 -> 2u + 1
+                float v = xr[i].x + xr[i].y + xr[i].z + xr[i].w;
+                v += __shfl_xor_sync(0xffffffff, v, 1);
+                v += __shfl_xor_sync(0xffffffff, v, 2);
+                if ((q8 & 3) == 0) sxs[t * 16 + 2 * u + (q8 >> 2)] = v;
+            }
+        }
+    };
+    float acc[NT][4];
+    #pragma unroll
+    for (int nt = 0; nt < NT; ++nt)
+        #pragma unroll
+        for (int j = 0; j < 4; ++j) acc[nt][j] = 0.f;
+
+    // substep s: two k16 steps; weight rows of this warp: rA = 16 warp + g, rB = rA + 8
+    auto compute = [&](int s, int cur) {
+        const int u = s & 7, sbl = s >> 3;
+        const int rA = warp * 16 + g, rB = rA + 8;
+        const uint8_t* pA = wsm + (cur * 64 + rA) * WSTR;
+        const uint8_t* pB = wsm + (cur * 64 + rB) * WSTR;
+        if constexpr (KIND == GB_Q6) {
+            const size_t sbA = (size_t)(r0 + rA) * rbytes + (size_t)(sb0 + sbl) * SBB;
+            const size_t sbB = (size_t)(r0 + rB) * rbytes + (size_t)(sb0 + sbl) * SBB;
+            pA += sbA & 15;
+            pB += sbB & 15;
+        }
+        #pragma unroll
+        for (int h = 0; h < 2; ++h) {
+            const int st = 2 * u + h;   // k16 step within the superblock
+            const int e = 16 * st;      // its first value
+            float aA, mA, aB, mB;
+            gb_am<KIND>(pA, e, &aA, &mA);
+            gb_am<KIND>(pB, e, &aB, &mB);
+            const int kc = e + 2 * q;
+            uint32_t a[4];
+            {
+                __half2 t0 = __floats2half2_rn((float)gb_qv<KIND>(pA, kc), (float)gb_qv<KIND>(pA, kc + 1));
+                __half2 t1 = __floats2half2_rn((float)gb_qv<KIND>(pB, kc), (float)gb_qv<KIND>(pB, kc + 1));
+                __half2 t2 = __floats2half2_rn((float)gb_qv<KIND>(pA, kc + 8), (float)gb_qv<KIND>(pA, kc + 9));
+                __half2 t3 = __floats2half2_rn((float)gb_qv<KIND>(pB, kc + 8), (float)gb_qv<KIND>(pB, kc + 9));
+                a[0] = *reinterpret_cast<uint32_t*>(&t0);
+                a[1] = *reinterpret_cast<uint32_t*>(&t1);
+                a[2] = *reinterpret_cast<uint32_t*>(&t2);
+                a[3] = *reinterpret_cast<uint32_t*>(&t3);
+            }
+            const int kx = 16 * h + 2 * q;  // k offset of this lane's B fragment within the substep
+            #pragma unroll
+            for (int nt = 0; nt < NT; ++nt) {
+                const int tok = nt * 8 + g;
+                uint32_t bh[2], bl[2] = {0u, 0u};
+                bh[0] = *reinterpret_cast<const uint32_t*>(&xsm[tok * PKX + kx]);
+                bh[1] = *reinterpret_cast<const uint32_t*>(&xsm[tok * PKX + kx + 8]);
+                if (XS) {
+                    bl[0] = *reinterpret_cast<const uint32_t*>(&xsm[BT * PKX + tok * PKX + kx]);
+                    bl[1] = *reinterpret_cast<const uint32_t*>(&xsm[BT * PKX + tok * PKX + kx + 8]);
+                }
+                float P[4] = {0.f, 0.f, 0.f, 0.f};
+                gb_mma16816(P, a, bh);
+                if (XS) gb_mma16816(P, a, bl);
+                acc[nt][0] += aA * P[0];
+                acc[nt][1] += aA * P[1];
+                acc[nt][2] += aB * P[2];
+                acc[nt][3] += aB * P[3];
+                if constexpr (HAS_MIN) {
+                    const int t0 = nt * 8 + 2 * q;
+                    const float x0 = sxs[t0 * 16 + st], x1 = sxs[(t0 + 1) * 16 + st];
+                    acc[nt][0] -= mA * x0;
+                    acc[nt][1] -= mA * x1;
+                    acc[nt][2] -= mB * x0;
+                    acc[nt][3] -= mB * x1;
+                }
+            }
+        }
+    };
+
+    // Pipeline: superblock sbl lives in buffer sbl & 1 (issued one superblock ahead); X is single-buffered in smem
+    // and prefetched into registers one substep ahead.
+    load_w(sb0, 0);
+    cp_async_commit();
+    load_x(0);
+    for (int s = 0; s < nsub; ++s) {
+        if ((s & 7) == 0) {
+            cp_async_wait_all();
+            __syncthreads();
+            if ((s >> 3) + 1 < nsb) load_w(sb0 + (s >> 3) + 1, ((s >> 3) + 1) & 1);
+            cp_async_commit();
+        }
+        store_x(s);
+        __syncthreads();
+        if (s + 1 < nsub) load_x(s + 1);
+        compute(s, (s >> 3) & 1);
+        __syncthreads();
+    }
+
+    // C fragment: c0,c1 -> weight row g, tokens 2q, 2q+1; c2,c3 -> weight row g+8.
+    if constexpr (!ARG) {
+        #pragma unroll
+        for (int nt = 0; nt < NT; ++nt)
+            #pragma unroll
+            for (int j = 0; j < 4; ++j) {
+                const int t = nt * 8 + 2 * q + (j & 1);
+                const int r = r0 + warp * 16 + g + ((j & 2) ? 8 : 0);
+                if (t < B && r < rows) Yo[(size_t)t * rows + r] = acc[nt][j];
+            }
+    } else {
+        float* Ys = reinterpret_cast<float*>(wsm);  // [BT][64], aliases the weight buffer (free after the loop)
+        #pragma unroll
+        for (int nt = 0; nt < NT; ++nt)
+            #pragma unroll
+            for (int j = 0; j < 4; ++j) {
+                const int t = nt * 8 + 2 * q + (j & 1);
+                const int rr = warp * 16 + g + ((j & 2) ? 8 : 0);
+                if (t < B) Ys[t * 64 + rr] = (r0 + rr < rows) ? acc[nt][j] : -INFINITY;
+            }
+        __syncthreads();
+        if (tid < B) {
+            float best = -INFINITY;
+            int bi = -1;
+            for (int r = 0; r < 64; ++r) {
+                const float v = Ys[tid * 64 + r];
+                if (v > best) { best = v; bi = r; }
+            }
+            pval[tid * gridDim.x + blockIdx.x] = best;
+            pidx[tid * gridDim.x + blockIdx.x] = bi < 0 ? -1 : r0 + bi;
+        }
+    }
+}
+
+#define GB_MMA2_ENTRIES(NAME, KIND, BT) \
+extern "C" __global__ void __launch_bounds__(128) gemm_b_mma##BT##_##NAME(const uint8_t* __restrict__ W, \
+        const float* __restrict__ X, float* __restrict__ Y, int rows, int K, int B) { \
+    gb_mma2<KIND, BT, true, false>(W, X, Y, nullptr, nullptr, rows, K, B); \
+} \
+extern "C" __global__ void __launch_bounds__(128) gemm_b_mmaf##BT##_##NAME(const uint8_t* __restrict__ W, \
+        const float* __restrict__ X, float* __restrict__ Y, int rows, int K, int B) { \
+    gb_mma2<KIND, BT, false, false>(W, X, Y, nullptr, nullptr, rows, K, B); \
+} \
+extern "C" __global__ void __launch_bounds__(128) gemm_b_mmaargmax##BT##_##NAME(const uint8_t* __restrict__ W, \
+        const float* __restrict__ X, float* __restrict__ pval, int* __restrict__ pidx, int rows, int K, int B) { \
+    gb_mma2<KIND, BT, true, true>(W, X, nullptr, pval, pidx, rows, K, B); \
+}
+
+#define GB_MMA2_ALL(NAME, KIND) \
+    GB_MMA2_ENTRIES(NAME, KIND, 8) \
+    GB_MMA2_ENTRIES(NAME, KIND, 16) \
+    GB_MMA2_ENTRIES(NAME, KIND, 32) \
+    GB_MMA2_ENTRIES(NAME, KIND, 64)
+
+GB_MMA2_ALL(q8_0, GB_Q8)
+GB_MMA2_ALL(q4_k, GB_Q4)
+GB_MMA2_ALL(q5_k, GB_Q5)
+GB_MMA2_ALL(q6_k, GB_Q6)
+
 #define GB_MMA_ENTRIES(NAME, KIND, BT) \
 extern "C" __global__ void __launch_bounds__(128) gemm_b_mma##BT##_##NAME(const uint8_t* __restrict__ W, \
         const float* __restrict__ X, float* __restrict__ Y, int rows, int K, int B) { \
@@ -638,9 +921,5 @@ extern "C" __global__ void __launch_bounds__(128) gemm_b_mmaargmax##BT##_##NAME(
     GB_MMA_ENTRIES(NAME, KIND, 32) \
     GB_MMA_ENTRIES(NAME, KIND, 64)
 
-GB_MMA_ALL(q8_0, GB_Q8)
-GB_MMA_ALL(q4_k, GB_Q4)
-GB_MMA_ALL(q5_k, GB_Q5)
-GB_MMA_ALL(q6_k, GB_Q6)
 GB_MMA_ALL(f32, GB_F32)
 GB_MMA_ALL(bf16, GB_BF16)
