@@ -1,0 +1,85 @@
+{
+ "description": "Prefill analysis at M=18, S=180. (a) chunk_sweep: one process, total 4096 tokens, chunk 128..1024: the steady prefill rate is 297-305 tok/s and does not depend on chunk size, so per-call overhead is not the limit. (b) prefill_stages: CUDA-event stage times summed over layers, one chunk of 512: MoE is 61% of the time.",
+ "chunk_sweep": [
+  {
+   "mapped": 18,
+   "slots": 180,
+   "total": 4096,
+   "chunk": 128,
+   "chunks": 32,
+   "wall_s": 13.57,
+   "prefill_tok_s_all": 301.8,
+   "steady_tok_s": 299.6
+  },
+  {
+   "mapped": 18,
+   "slots": 180,
+   "total": 4096,
+   "chunk": 256,
+   "chunks": 16,
+   "wall_s": 13.26,
+   "prefill_tok_s_all": 308.8,
+   "steady_tok_s": 304.2
+  },
+  {
+   "mapped": 18,
+   "slots": 180,
+   "total": 4096,
+   "chunk": 512,
+   "chunks": 8,
+   "wall_s": 13.13,
+   "prefill_tok_s_all": 311.8,
+   "steady_tok_s": 302.8
+  },
+  {
+   "mapped": 18,
+   "slots": 180,
+   "total": 4096,
+   "chunk": 1024,
+   "chunks": 4,
+   "wall_s": 13.07,
+   "prefill_tok_s_all": 313.3,
+   "steady_tok_s": 296.5
+  }
+ ],
+ "stage_breakdown": [
+  {
+   "label": "pos0",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 512,
+   "filled": 0,
+   "gpu_ms_sum": 1633.16,
+   "stages": {
+    "embed": 2.41,
+    "hc_mix": 172.6,
+    "lin_attn": 283.21,
+    "attn_combine": 2.35,
+    "moe": 994.61,
+    "moe_combine": 2.34,
+    "ple": 27.63,
+    "full_attn": 147.29,
+    "head": 0.72
+   }
+  },
+  {
+   "label": "pos_chunk",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 512,
+   "filled": 512,
+   "gpu_ms_sum": 1409.77,
+   "stages": {
+    "embed": 2.35,
+    "hc_mix": 168.64,
+    "lin_attn": 278.02,
+    "attn_combine": 2.32,
+    "moe": 672.47,
+    "moe_combine": 2.33,
+    "ple": 27.11,
+    "full_attn": 255.82,
+    "head": 0.72
+   }
+  }
+ ]
+}
