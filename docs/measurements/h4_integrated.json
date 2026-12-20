@@ -1,0 +1,1200 @@
+{
+ "description": "H4 integrated evaluation (HEAD ccf556d plus the uncommitted working tree). Decode = production forward_b step (mapped_sweep), decode-only. Serving = continuous batching (serve_mix over sched.rs). Quality = GPU greedy vs saved CPU references.",
+ "decode_only": [
+  {
+   "config": "M18_S180_B1",
+   "M": 18,
+   "S_used": 180,
+   "B": 1,
+   "step_ms": 11.079,
+   "step_ms_reps": [
+    14.084,
+    11.076,
+    11.079
+   ],
+   "tok_s": 90.26,
+   "misses_per_step": 6.7,
+   "transfer_MB_per_step_est": 97.3,
+   "h2d_MB_per_step": 0.03,
+   "free_after_MiB": 2487,
+   "used_after_MiB": 21660,
+   "fill_wait_ms": 0.022,
+   "gpu_span_ms": 11.532
+  },
+  {
+   "config": "M18_S180_B4",
+   "M": 18,
+   "S_used": 180,
+   "B": 4,
+   "step_ms": 22.543,
+   "step_ms_reps": [
+    23.417,
+    22.543,
+    22.503
+   ],
+   "tok_s": 177.44,
+   "misses_per_step": 18.1,
+   "transfer_MB_per_step_est": 709.45,
+   "h2d_MB_per_step": 0.08,
+   "free_after_MiB": 2307,
+   "used_after_MiB": 21840,
+   "fill_wait_ms": 0.664,
+   "gpu_span_ms": 22.892
+  },
+  {
+   "config": "M18_S180_B8",
+   "M": 18,
+   "S_used": 180,
+   "B": 8,
+   "step_ms": 37.222,
+   "step_ms_reps": [
+    37.338,
+    37.222,
+    36.987
+   ],
+   "tok_s": 214.93,
+   "misses_per_step": 21.3,
+   "transfer_MB_per_step_est": 982.62,
+   "h2d_MB_per_step": 0.14,
+   "free_after_MiB": 2067,
+   "used_after_MiB": 22080,
+   "fill_wait_ms": 0.158,
+   "gpu_span_ms": 37.378
+  },
+  {
+   "config": "M18_S180_B16",
+   "M": 18,
+   "S_used": 180,
+   "B": 16,
+   "step_ms": 45.63,
+   "step_ms_reps": [
+    46.031,
+    45.583,
+    45.63
+   ],
+   "tok_s": 350.65,
+   "misses_per_step": 35.2,
+   "transfer_MB_per_step_est": 2688.21,
+   "h2d_MB_per_step": 0.27,
+   "free_after_MiB": 1587,
+   "used_after_MiB": 22560,
+   "fill_wait_ms": 0.378,
+   "gpu_span_ms": 46.324
+  },
+  {
+   "config": "M18_S180_B24",
+   "M": 18,
+   "S_used": 180,
+   "B": 24,
+   "step_ms": 57.045,
+   "step_ms_reps": [
+    56.977,
+    57.045,
+    57.265
+   ],
+   "tok_s": 420.72,
+   "misses_per_step": 41.5,
+   "transfer_MB_per_step_est": 3730.04,
+   "h2d_MB_per_step": 0.4,
+   "free_after_MiB": 1107,
+   "used_after_MiB": 23040,
+   "fill_wait_ms": 0.306,
+   "gpu_span_ms": 58.152
+  },
+  {
+   "config": "M18_S180_B32",
+   "M": 18,
+   "S_used": 180,
+   "B": 32,
+   "step_ms": 68.613,
+   "step_ms_reps": [
+    68.305,
+    68.739,
+    68.613
+   ],
+   "tok_s": 466.38,
+   "misses_per_step": 74.7,
+   "transfer_MB_per_step_est": 12092.34,
+   "h2d_MB_per_step": 0.52,
+   "free_after_MiB": 621,
+   "used_after_MiB": 23526,
+   "fill_wait_ms": 1.752,
+   "gpu_span_ms": 69.452
+  },
+  {
+   "config": "M10_S220_B1-32",
+   "M": 10,
+   "S_used": 220,
+   "B": 1,
+   "step_ms": 10.564,
+   "step_ms_reps": [
+    12.227,
+    10.564,
+    10.561
+   ],
+   "tok_s": 94.66,
+   "misses_per_step": 3.4,
+   "transfer_MB_per_step_est": 25.25,
+   "h2d_MB_per_step": 0.03,
+   "free_after_MiB": 309,
+   "used_after_MiB": 23838,
+   "fill_wait_ms": 0.012,
+   "gpu_span_ms": 10.956
+  },
+  {
+   "config": "M10_S220_B1-32",
+   "M": 10,
+   "S_used": 220,
+   "B": 4,
+   "step_ms": 21.02,
+   "step_ms_reps": [
+    21.057,
+    20.999,
+    21.02
+   ],
+   "tok_s": 190.3,
+   "misses_per_step": 0.8,
+   "transfer_MB_per_step_est": 1.41,
+   "h2d_MB_per_step": 0.08,
+   "free_after_MiB": 129,
+   "used_after_MiB": 24018,
+   "fill_wait_ms": 0.013,
+   "gpu_span_ms": 21.39
+  }
+ ],
+ "decode_failures": [
+  {
+   "config": "M18_S180_B48",
+   "status": "not_run",
+   "reason": "MAX_BATCH=32 (crates/gpu/src/forward.rs:146): open() prepares the batched step for 32 rows, so B=48 cannot run in this build",
+   "stderr_tail": null
+  },
+  {
+   "config": "M18_S180_B48",
+   "status": "not_run",
+   "reason": "MAX_BATCH=32 (crates/gpu/src/forward.rs:146): open() prepares the batched step for 32 rows, so B=48 cannot run in this build"
+  },
+  {
+   "config": "M18_S180_B64",
+   "status": "not_run",
+   "reason": "MAX_BATCH=32 (crates/gpu/src/forward.rs:146): open() prepares the batched step for 32 rows, so B=64 cannot run in this build",
+   "stderr_tail": null
+  },
+  {
+   "config": "M18_S180_B64",
+   "status": "not_run",
+   "reason": "MAX_BATCH=32 (crates/gpu/src/forward.rs:146): open() prepares the batched step for 32 rows, so B=64 cannot run in this build"
+  },
+  {
+   "config": "M10_S220_B1-32",
+   "status": "NOFIT",
+   "B": 8,
+   "free_now_MiB": 3,
+   "error": "cuMemAlloc: out of memory"
+  }
+ ],
+ "serving": [],
+ "serving_failures": [
+  {
+   "config": "M18_S180_cap8_N24_kv80",
+   "status": "timeout",
+   "error": null,
+   "stderr_tail": [
+    "[mix] step 74 active 2 queued 6 admitted 0 chunk_tok 256 chunk_ms 35088 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2443 MiB",
+    "[mix] step 75 active 2 queued 6 admitted 0 chunk_tok 256 chunk_ms 35421 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2443 MiB",
+    "[mix] step 76 active 2 queued 6 admitted 0 chunk_tok 256 chunk_ms 34691 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2443 MiB",
+    "[mix] step 77 active 2 queued 6 admitted 0 chunk_tok 256 chunk_ms 35201 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2443 MiB",
+    "[mix] step 78 active 2 queued 6 admitted 0 chunk_tok 256 chunk_ms 35277 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2443 MiB",
+    "[mix] step 79 active 2 queued 6 admitted 0 chunk_tok 256 chunk_ms 34724 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2443 MiB"
+   ]
+  },
+  {
+   "config": "M18_S180_cap16_N32_kv80",
+   "status": "timeout",
+   "error": null,
+   "stderr_tail": [
+    "[mix] step 90 active 2 queued 14 admitted 0 chunk_tok 256 chunk_ms 32938 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2441 MiB",
+    "[mix] step 91 active 2 queued 14 admitted 0 chunk_tok 256 chunk_ms 32803 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2441 MiB",
+    "[mix] step 92 active 2 queued 14 admitted 0 chunk_tok 256 chunk_ms 33019 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2441 MiB",
+    "[mix] step 93 active 2 queued 14 admitted 0 chunk_tok 256 chunk_ms 34487 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2441 MiB",
+    "[mix] step 94 active 2 queued 14 admitted 0 chunk_tok 256 chunk_ms 32827 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2441 MiB",
+    "[mix] step 95 active 2 queued 14 admitted 0 chunk_tok 256 chunk_ms 32765 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2441 MiB"
+   ]
+  },
+  {
+   "config": "M18_S180_cap24_N48_kv80",
+   "status": "timeout",
+   "error": null,
+   "stderr_tail": [
+    "[mix] step 232 active 1 queued 23 admitted 0 chunk_tok 0 chunk_ms 0 decode_b 1 decode_ms 13.4 finished 0 refusal Some(Pages) free 2495 MiB",
+    "[mix] step 233 active 1 queued 23 admitted 0 chunk_tok 0 chunk_ms 0 decode_b 1 decode_ms 13.3 finished 0 refusal Some(Pages) free 2495 MiB",
+    "[mix] step 234 active 1 queued 23 admitted 0 chunk_tok 0 chunk_ms 0 decode_b 1 decode_ms 13.3 finished 0 refusal Some(Pages) free 2495 MiB",
+    "[mix] step 235 active 1 queued 23 admitted 0 chunk_tok 0 chunk_ms 0 decode_b 1 decode_ms 13.2 finished 0 refusal Some(Pages) free 2495 MiB",
+    "[mix] step 236 active 1 queued 23 admitted 0 chunk_tok 0 chunk_ms 0 decode_b 1 decode_ms 13.2 finished 0 refusal Some(Pages) free 2495 MiB",
+    "[mix] step 237 active 0 queued 23 admitted 0 chunk_tok 0 chunk_ms 0 decode_b 1 decode_ms 13.2 finished 1 refusal Some(Pages) free 2555 MiB"
+   ]
+  },
+  {
+   "config": "M18_S180_cap32_N48_kv80",
+   "status": "timeout",
+   "error": null,
+   "stderr_tail": [
+    "[mix] step 249 active 2 queued 30 admitted 0 chunk_tok 256 chunk_ms 33075 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2427 MiB",
+    "[mix] step 250 active 2 queued 30 admitted 0 chunk_tok 256 chunk_ms 32712 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2427 MiB",
+    "[mix] step 251 active 2 queued 30 admitted 0 chunk_tok 256 chunk_ms 33108 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2427 MiB",
+    "[mix] step 252 active 2 queued 30 admitted 0 chunk_tok 256 chunk_ms 32599 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2427 MiB",
+    "[mix] step 253 active 2 queued 30 admitted 0 chunk_tok 256 chunk_ms 32655 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2427 MiB",
+    "[mix] step 254 active 2 queued 30 admitted 0 chunk_tok 256 chunk_ms 32929 decode_b 0 decode_ms 0.0 finished 0 refusal Some(Pages) free 2427 MiB"
+   ]
+  },
+  {
+   "config": "M18_S180_cap16_N32_kv160",
+   "status": "timeout",
+   "error": null,
+   "stderr_tail": [
+    "[mix] step 100 active 5 queued 11 admitted 0 chunk_tok 256 chunk_ms 30741 decode_b 3 decode_ms 25.8 finished 0 refusal Some(Pages) free 1755 MiB",
+    "[mix] step 101 active 5 queued 11 admitted 0 chunk_tok 256 chunk_ms 30633 decode_b 3 decode_ms 26.5 finished 0 refusal Some(Pages) free 1755 MiB",
+    "[mix] step 102 active 5 queued 11 admitted 0 chunk_tok 256 chunk_ms 30671 decode_b 3 decode_ms 25.3 finished 0 refusal Some(Pages) free 1755 MiB",
+    "[mix] step 103 active 4 queued 11 admitted 0 chunk_tok 256 chunk_ms 31262 decode_b 3 decode_ms 25.9 finished 1 refusal Some(Pages) free 1815 MiB",
+    "[mix] step 104 active 4 queued 11 admitted 1 chunk_tok 128 chunk_ms 8105 decode_b 3 decode_ms 188.1 finished 1 refusal Some(Pages) free 1815 MiB",
+    "[mix] step 105 active 4 queued 12 admitted 0 chunk_tok 256 chunk_ms 24529 decode_b 3 decode_ms 196.1 finished 0 refusal Some(Pages) free 1815 MiB"
+   ]
+  },
+  {
+   "config": "M18_S180_cap32_N48_kv160",
+   "status": "timeout",
+   "error": null,
+   "stderr_tail": [
+    "[mix] step 116 active 5 queued 27 admitted 0 chunk_tok 256 chunk_ms 31423 decode_b 3 decode_ms 24.7 finished 0 refusal Some(Pages) free 1741 MiB",
+    "[mix] step 117 active 5 queued 27 admitted 0 chunk_tok 256 chunk_ms 31345 decode_b 3 decode_ms 25.0 finished 0 refusal Some(Pages) free 1741 MiB",
+    "[mix] step 118 active 5 queued 27 admitted 0 chunk_tok 256 chunk_ms 34448 decode_b 3 decode_ms 25.0 finished 0 refusal Some(Pages) free 1741 MiB",
+    "[mix] step 119 active 5 queued 27 admitted 0 chunk_tok 256 chunk_ms 30758 decode_b 3 decode_ms 25.0 finished 0 refusal Some(Pages) free 1741 MiB",
+    "[mix] step 120 active 5 queued 27 admitted 0 chunk_tok 256 chunk_ms 30456 decode_b 3 decode_ms 25.5 finished 0 refusal Some(Pages) free 1741 MiB",
+    "[mix] step 121 active 5 queued 27 admitted 0 chunk_tok 256 chunk_ms 30198 decode_b 3 decode_ms 25.3 finished 0 refusal Some(Pages) free 1741 MiB"
+   ]
+  }
+ ],
+ "quality_gate_98tok": [
+  {
+   "suite": "quality_gate",
+   "config": "M18_S180_forward",
+   "status": "pass",
+   "flags": [
+    "ids: [32, 81726, 6297, 369, 264, 4779, 24460, 14334, 1429, 2261, 41163, 42903, 421, 10220, 279, 1328, 321, 869, 74451, 494, 3555, 10885, 748, 781, 1459, 914, 1144, 310, 381, 35970, 18709, 506, 1754, 9191, 2923, 13, 3095, 22440, 491, 10885, 211342, 2403, 3032, 11, 279, 1558, 1132, 3749, 310, 12204, 279, 3134, 11, 1328, 11, 321, 869, 364, 279, 5362, 3817, 321, 9138, 2272, 279, 19954, 6679, 321, 2663",
+    "PASS: 98 ids token-identical to the reference"
+   ],
+   "config_line": null
+  },
+  {
+   "suite": "quality_gate",
+   "config": "M18_S180_batched_B1",
+   "status": "error",
+   "flags": [],
+   "config_line": null
+  },
+  {
+   "suite": "quality_gate",
+   "config": "M18_S180_batched_B24",
+   "status": "error",
+   "flags": [],
+   "config_line": null
+  },
+  {
+   "suite": "quality_gate",
+   "config": "M18_S180_batched_B32",
+   "status": "error",
+   "flags": [],
+   "config_line": null
+  }
+ ],
+ "quality_suite_gpu": [
+  {
+   "suite": "quality_suite",
+   "config": "M18_S180_gpu",
+   "status": "ok",
+   "flags": [],
+   "config_line": null
+  }
+ ],
+ "quality_e6_scoring": {
+  "reference_turns": 46,
+  "cmp_positions_max": 32,
+  "runs": {
+   "/home/shi3z/.claude/jobs/f3672067/tmp/qs": {
+    "turns_compared": 46,
+    "turns_missing": 0,
+    "turns_token_identical": 46,
+    "prompts_identical_prompt_ids": 46,
+    "ids_position_equal": 1450,
+    "ids_total_reference": 1450,
+    "top1_positions": 568,
+    "top1_agree": 568,
+    "top1_agree_frac": 1.0,
+    "turns": [
+     {
+      "id": "code_py",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "code_rs",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact01",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact02",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact03",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact04",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact05",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact06",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact07",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact08",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 4,
+      "top1_agree": 4,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact09",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact10",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact11",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact12",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact13",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact14",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact15",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact16",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact17",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact18",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact19",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact20",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact21",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact22",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact23",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact24",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact25",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact26",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact27",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact28",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact29",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact30",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "fact1",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "fact2",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 20,
+      "top1_agree": 20,
+      "prompt_identical": true
+     },
+     {
+      "id": "fact3",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "ja_tourism",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_planets",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_planets",
+      "turn": 1,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_planets",
+      "turn": 2,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_plants",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_plants",
+      "turn": 1,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_plants",
+      "turn": 2,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "read_release",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "read_reservoir",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "story_lighthouse",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "story_marsh",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     }
+    ]
+   },
+   "/home/shi3z/.claude/jobs/f3672067/tmp/h4/qs_pre_h4": {
+    "turns_compared": 46,
+    "turns_missing": 0,
+    "turns_token_identical": 46,
+    "prompts_identical_prompt_ids": 46,
+    "ids_position_equal": 1450,
+    "ids_total_reference": 1450,
+    "top1_positions": 568,
+    "top1_agree": 568,
+    "top1_agree_frac": 1.0,
+    "turns": [
+     {
+      "id": "code_py",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "code_rs",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact01",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact02",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact03",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact04",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact05",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact06",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact07",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact08",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 4,
+      "top1_agree": 4,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact09",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact10",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact11",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact12",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact13",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact14",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact15",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact16",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact17",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact18",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact19",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact20",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact21",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact22",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact23",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact24",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact25",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 2,
+      "top1_agree": 2,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact26",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact27",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact28",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact29",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 1,
+      "top1_agree": 1,
+      "prompt_identical": true
+     },
+     {
+      "id": "exact30",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 3,
+      "top1_agree": 3,
+      "prompt_identical": true
+     },
+     {
+      "id": "fact1",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "fact2",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 20,
+      "top1_agree": 20,
+      "prompt_identical": true
+     },
+     {
+      "id": "fact3",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "ja_tourism",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_planets",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_planets",
+      "turn": 1,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_planets",
+      "turn": 2,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_plants",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_plants",
+      "turn": 1,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "multi_plants",
+      "turn": 2,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "read_release",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "read_reservoir",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "story_lighthouse",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     },
+     {
+      "id": "story_marsh",
+      "turn": 0,
+      "identical": true,
+      "first_divergence": null,
+      "positions": 32,
+      "top1_agree": 32,
+      "prompt_identical": true
+     }
+    ]
+   }
+  }
+ },
+ "targets": {
+  "decode_B24_le_60ms": {
+   "target_ms": 60,
+   "measured": 57.045,
+   "met": true
+  },
+  "decode_B32_le_80ms": {
+   "target_ms": 80,
+   "measured": 68.613,
+   "met": true
+  },
+  "decode_aggregate_400_tok_s": {
+   "target_tok_s": 400,
+   "best_measured_tok_s": 466.38,
+   "at": [
+    32,
+    "M18_S180_B32"
+   ],
+   "met": true
+  }
+ }
+}
