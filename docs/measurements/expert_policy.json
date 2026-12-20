@@ -1,0 +1,1856 @@
+{
+  "note": "Traces are greedy generations of this model on 40 hand-written prompts (5 domains x 4 train + 4 test). usage/locality/policy numbers are simulated or counted from those traces (measured on traces). bytes are fills x 2.30 MB (estimate of transfer volume, not a timed measurement). Placement policies simulate decode tokens for layers 37-39 with a cold start per prompt; the prompt tokens only warm the state. Static and hybrid pins and the N-gram table come from TRAIN only.",
+  "config": {
+    "experts": 256,
+    "top_k": 8,
+    "expert_bytes": 2300000.0,
+    "mapped_layers": [
+      37,
+      38,
+      39
+    ],
+    "compare_layer": 20,
+    "slot_budgets": [
+      64,
+      128,
+      256
+    ],
+    "lfu_ageing_period": 128,
+    "ngram_order": 2,
+    "locality_window": 8,
+    "distinct_window": 32
+  },
+  "tokens_recorded": {
+    "ja": {
+      "train": {
+        "sessions": 4,
+        "prompt_tokens": 326,
+        "generated_tokens": 512,
+        "recorded_tokens": 838
+      },
+      "test": {
+        "sessions": 4,
+        "prompt_tokens": 291,
+        "generated_tokens": 512,
+        "recorded_tokens": 803
+      }
+    },
+    "en": {
+      "train": {
+        "sessions": 4,
+        "prompt_tokens": 283,
+        "generated_tokens": 512,
+        "recorded_tokens": 795
+      },
+      "test": {
+        "sessions": 4,
+        "prompt_tokens": 260,
+        "generated_tokens": 512,
+        "recorded_tokens": 772
+      }
+    },
+    "code": {
+      "train": {
+        "sessions": 4,
+        "prompt_tokens": 327,
+        "generated_tokens": 512,
+        "recorded_tokens": 839
+      },
+      "test": {
+        "sessions": 4,
+        "prompt_tokens": 259,
+        "generated_tokens": 512,
+        "recorded_tokens": 771
+      }
+    },
+    "math": {
+      "train": {
+        "sessions": 4,
+        "prompt_tokens": 248,
+        "generated_tokens": 512,
+        "recorded_tokens": 760
+      },
+      "test": {
+        "sessions": 4,
+        "prompt_tokens": 271,
+        "generated_tokens": 512,
+        "recorded_tokens": 783
+      }
+    },
+    "long": {
+      "train": {
+        "sessions": 4,
+        "prompt_tokens": 2639,
+        "generated_tokens": 512,
+        "recorded_tokens": 3151
+      },
+      "test": {
+        "sessions": 4,
+        "prompt_tokens": 2474,
+        "generated_tokens": 444,
+        "recorded_tokens": 2918
+      }
+    }
+  },
+  "usage_and_locality": {
+    "20": {
+      "ja": {
+        "train": {
+          "tokens": 838,
+          "experts_used": 150,
+          "usage_entropy_bits": 6.1352,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.267,
+          "max_expert_share_of_slots": 0.0382,
+          "distinct_per_32_tokens_mean": 38.96,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.6532,
+          "p_used_t_given_used_in_last_8": 0.3425,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 803,
+          "experts_used": 150,
+          "usage_entropy_bits": 6.2135,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2713,
+          "max_expert_share_of_slots": 0.0602,
+          "distinct_per_32_tokens_mean": 40.42,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.6175,
+          "p_used_t_given_used_in_last_8": 0.323,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "en": {
+        "train": {
+          "tokens": 795,
+          "experts_used": 184,
+          "usage_entropy_bits": 6.4314,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2527,
+          "max_expert_share_of_slots": 0.0418,
+          "distinct_per_32_tokens_mean": 43.62,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.5861,
+          "p_used_t_given_used_in_last_8": 0.3062,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 772,
+          "experts_used": 162,
+          "usage_entropy_bits": 6.365,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2257,
+          "max_expert_share_of_slots": 0.0376,
+          "distinct_per_32_tokens_mean": 40.39,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.6252,
+          "p_used_t_given_used_in_last_8": 0.3245,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "code": {
+        "train": {
+          "tokens": 839,
+          "experts_used": 184,
+          "usage_entropy_bits": 5.8343,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.4176,
+          "max_expert_share_of_slots": 0.111,
+          "distinct_per_32_tokens_mean": 48.21,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.5536,
+          "p_used_t_given_used_in_last_8": 0.2767,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 771,
+          "experts_used": 177,
+          "usage_entropy_bits": 5.8278,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.388,
+          "max_expert_share_of_slots": 0.0859,
+          "distinct_per_32_tokens_mean": 47.45,
+          "distinct_per_32_windows": 22,
+          "p_used_t_given_used_t_minus_1": 0.5595,
+          "p_used_t_given_used_in_last_8": 0.2781,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "math": {
+        "train": {
+          "tokens": 760,
+          "experts_used": 171,
+          "usage_entropy_bits": 5.7345,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.398,
+          "max_expert_share_of_slots": 0.099,
+          "distinct_per_32_tokens_mean": 42.67,
+          "distinct_per_32_windows": 21,
+          "p_used_t_given_used_t_minus_1": 0.5909,
+          "p_used_t_given_used_in_last_8": 0.3075,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 783,
+          "experts_used": 189,
+          "usage_entropy_bits": 6.0414,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3726,
+          "max_expert_share_of_slots": 0.0907,
+          "distinct_per_32_tokens_mean": 48.26,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.5469,
+          "p_used_t_given_used_in_last_8": 0.2734,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "long": {
+        "train": {
+          "tokens": 3151,
+          "experts_used": 208,
+          "usage_entropy_bits": 6.217,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3335,
+          "max_expert_share_of_slots": 0.0693,
+          "distinct_per_32_tokens_mean": 36.72,
+          "distinct_per_32_windows": 96,
+          "p_used_t_given_used_t_minus_1": 0.6559,
+          "p_used_t_given_used_in_last_8": 0.3586,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 2918,
+          "experts_used": 204,
+          "usage_entropy_bits": 6.279,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3384,
+          "max_expert_share_of_slots": 0.0539,
+          "distinct_per_32_tokens_mean": 36.13,
+          "distinct_per_32_windows": 89,
+          "p_used_t_given_used_t_minus_1": 0.6546,
+          "p_used_t_given_used_in_last_8": 0.3596,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "all": {
+        "train": {
+          "tokens": 6383,
+          "experts_used": 250,
+          "usage_entropy_bits": 7.1285,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1988,
+          "max_expert_share_of_slots": 0.0381,
+          "distinct_per_32_tokens_mean": 40.0,
+          "distinct_per_32_windows": 189,
+          "p_used_t_given_used_t_minus_1": 0.6257,
+          "p_used_t_given_used_in_last_8": 0.331,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 6047,
+          "experts_used": 249,
+          "usage_entropy_bits": 7.2432,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1855,
+          "max_expert_share_of_slots": 0.0301,
+          "distinct_per_32_tokens_mean": 40.16,
+          "distinct_per_32_windows": 181,
+          "p_used_t_given_used_t_minus_1": 0.6199,
+          "p_used_t_given_used_in_last_8": 0.326,
+          "p_used_t_unconditional": 0.0312
+        }
+      }
+    },
+    "37": {
+      "ja": {
+        "train": {
+          "tokens": 838,
+          "experts_used": 93,
+          "usage_entropy_bits": 4.3566,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.6982,
+          "max_expert_share_of_slots": 0.1249,
+          "distinct_per_32_tokens_mean": 29.25,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.7332,
+          "p_used_t_given_used_in_last_8": 0.4185,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 803,
+          "experts_used": 97,
+          "usage_entropy_bits": 4.3346,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.7103,
+          "max_expert_share_of_slots": 0.1248,
+          "distinct_per_32_tokens_mean": 30.04,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.7401,
+          "p_used_t_given_used_in_last_8": 0.4179,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "en": {
+        "train": {
+          "tokens": 795,
+          "experts_used": 182,
+          "usage_entropy_bits": 6.1851,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3105,
+          "max_expert_share_of_slots": 0.0563,
+          "distinct_per_32_tokens_mean": 58.88,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.4254,
+          "p_used_t_given_used_in_last_8": 0.2015,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 772,
+          "experts_used": 177,
+          "usage_entropy_bits": 6.0001,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.307,
+          "max_expert_share_of_slots": 0.061,
+          "distinct_per_32_tokens_mean": 53.96,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.437,
+          "p_used_t_given_used_in_last_8": 0.2142,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "code": {
+        "train": {
+          "tokens": 839,
+          "experts_used": 209,
+          "usage_entropy_bits": 6.7719,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2148,
+          "max_expert_share_of_slots": 0.0414,
+          "distinct_per_32_tokens_mean": 76.96,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.3725,
+          "p_used_t_given_used_in_last_8": 0.1587,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 771,
+          "experts_used": 192,
+          "usage_entropy_bits": 6.4183,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2991,
+          "max_expert_share_of_slots": 0.0558,
+          "distinct_per_32_tokens_mean": 70.41,
+          "distinct_per_32_windows": 22,
+          "p_used_t_given_used_t_minus_1": 0.3836,
+          "p_used_t_given_used_in_last_8": 0.1711,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "math": {
+        "train": {
+          "tokens": 760,
+          "experts_used": 196,
+          "usage_entropy_bits": 6.4042,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3137,
+          "max_expert_share_of_slots": 0.0492,
+          "distinct_per_32_tokens_mean": 68.67,
+          "distinct_per_32_windows": 21,
+          "p_used_t_given_used_t_minus_1": 0.4284,
+          "p_used_t_given_used_in_last_8": 0.1811,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 783,
+          "experts_used": 194,
+          "usage_entropy_bits": 6.5835,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2805,
+          "max_expert_share_of_slots": 0.054,
+          "distinct_per_32_tokens_mean": 72.91,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.4042,
+          "p_used_t_given_used_in_last_8": 0.1666,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "long": {
+        "train": {
+          "tokens": 3151,
+          "experts_used": 206,
+          "usage_entropy_bits": 6.2542,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2893,
+          "max_expert_share_of_slots": 0.0513,
+          "distinct_per_32_tokens_mean": 54.39,
+          "distinct_per_32_windows": 96,
+          "p_used_t_given_used_t_minus_1": 0.4439,
+          "p_used_t_given_used_in_last_8": 0.2219,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 2918,
+          "experts_used": 206,
+          "usage_entropy_bits": 6.2161,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2956,
+          "max_expert_share_of_slots": 0.0564,
+          "distinct_per_32_tokens_mean": 56.26,
+          "distinct_per_32_windows": 89,
+          "p_used_t_given_used_t_minus_1": 0.465,
+          "p_used_t_given_used_in_last_8": 0.2169,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "all": {
+        "train": {
+          "tokens": 6383,
+          "experts_used": 245,
+          "usage_entropy_bits": 7.0019,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1885,
+          "max_expert_share_of_slots": 0.0327,
+          "distinct_per_32_tokens_mean": 56.22,
+          "distinct_per_32_windows": 189,
+          "p_used_t_given_used_t_minus_1": 0.4683,
+          "p_used_t_given_used_in_last_8": 0.2198,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 6047,
+          "experts_used": 250,
+          "usage_entropy_bits": 6.9776,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1772,
+          "max_expert_share_of_slots": 0.0285,
+          "distinct_per_32_tokens_mean": 56.33,
+          "distinct_per_32_windows": 181,
+          "p_used_t_given_used_t_minus_1": 0.4797,
+          "p_used_t_given_used_in_last_8": 0.2186,
+          "p_used_t_unconditional": 0.0312
+        }
+      }
+    },
+    "38": {
+      "ja": {
+        "train": {
+          "tokens": 838,
+          "experts_used": 121,
+          "usage_entropy_bits": 4.4529,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.7169,
+          "max_expert_share_of_slots": 0.125,
+          "distinct_per_32_tokens_mean": 33.75,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.676,
+          "p_used_t_given_used_in_last_8": 0.3722,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 803,
+          "experts_used": 117,
+          "usage_entropy_bits": 4.6601,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.6546,
+          "max_expert_share_of_slots": 0.125,
+          "distinct_per_32_tokens_mean": 39.0,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.6248,
+          "p_used_t_given_used_in_last_8": 0.3291,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "en": {
+        "train": {
+          "tokens": 795,
+          "experts_used": 200,
+          "usage_entropy_bits": 6.2852,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3347,
+          "max_expert_share_of_slots": 0.0564,
+          "distinct_per_32_tokens_mean": 69.08,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.3638,
+          "p_used_t_given_used_in_last_8": 0.1692,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 772,
+          "experts_used": 183,
+          "usage_entropy_bits": 6.1552,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3029,
+          "max_expert_share_of_slots": 0.0641,
+          "distinct_per_32_tokens_mean": 66.78,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.3576,
+          "p_used_t_given_used_in_last_8": 0.1725,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "code": {
+        "train": {
+          "tokens": 839,
+          "experts_used": 218,
+          "usage_entropy_bits": 6.9663,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2053,
+          "max_expert_share_of_slots": 0.0349,
+          "distinct_per_32_tokens_mean": 88.75,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.2823,
+          "p_used_t_given_used_in_last_8": 0.1271,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 771,
+          "experts_used": 205,
+          "usage_entropy_bits": 6.6889,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2613,
+          "max_expert_share_of_slots": 0.0618,
+          "distinct_per_32_tokens_mean": 83.18,
+          "distinct_per_32_windows": 22,
+          "p_used_t_given_used_t_minus_1": 0.2883,
+          "p_used_t_given_used_in_last_8": 0.1332,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "math": {
+        "train": {
+          "tokens": 760,
+          "experts_used": 203,
+          "usage_entropy_bits": 6.7961,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2502,
+          "max_expert_share_of_slots": 0.0418,
+          "distinct_per_32_tokens_mean": 82.38,
+          "distinct_per_32_windows": 21,
+          "p_used_t_given_used_t_minus_1": 0.3282,
+          "p_used_t_given_used_in_last_8": 0.1378,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 783,
+          "experts_used": 205,
+          "usage_entropy_bits": 6.9272,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2139,
+          "max_expert_share_of_slots": 0.0372,
+          "distinct_per_32_tokens_mean": 85.52,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.3224,
+          "p_used_t_given_used_in_last_8": 0.135,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "long": {
+        "train": {
+          "tokens": 3151,
+          "experts_used": 207,
+          "usage_entropy_bits": 6.3898,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3109,
+          "max_expert_share_of_slots": 0.0584,
+          "distinct_per_32_tokens_mean": 64.1,
+          "distinct_per_32_windows": 96,
+          "p_used_t_given_used_t_minus_1": 0.3791,
+          "p_used_t_given_used_in_last_8": 0.1842,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 2918,
+          "experts_used": 210,
+          "usage_entropy_bits": 6.3383,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.3156,
+          "max_expert_share_of_slots": 0.0507,
+          "distinct_per_32_tokens_mean": 65.79,
+          "distinct_per_32_windows": 89,
+          "p_used_t_given_used_t_minus_1": 0.3719,
+          "p_used_t_given_used_in_last_8": 0.1761,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "all": {
+        "train": {
+          "tokens": 6383,
+          "experts_used": 250,
+          "usage_entropy_bits": 7.1558,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.195,
+          "max_expert_share_of_slots": 0.0325,
+          "distinct_per_32_tokens_mean": 66.04,
+          "distinct_per_32_windows": 189,
+          "p_used_t_given_used_t_minus_1": 0.3974,
+          "p_used_t_given_used_in_last_8": 0.1817,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 6047,
+          "experts_used": 251,
+          "usage_entropy_bits": 7.1233,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1911,
+          "max_expert_share_of_slots": 0.0294,
+          "distinct_per_32_tokens_mean": 66.98,
+          "distinct_per_32_windows": 181,
+          "p_used_t_given_used_t_minus_1": 0.3866,
+          "p_used_t_given_used_in_last_8": 0.1764,
+          "p_used_t_unconditional": 0.0312
+        }
+      }
+    },
+    "39": {
+      "ja": {
+        "train": {
+          "tokens": 838,
+          "experts_used": 134,
+          "usage_entropy_bits": 4.5258,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.7149,
+          "max_expert_share_of_slots": 0.125,
+          "distinct_per_32_tokens_mean": 40.04,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.6724,
+          "p_used_t_given_used_in_last_8": 0.3288,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 803,
+          "experts_used": 125,
+          "usage_entropy_bits": 4.5,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.7153,
+          "max_expert_share_of_slots": 0.125,
+          "distinct_per_32_tokens_mean": 40.92,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.6677,
+          "p_used_t_given_used_in_last_8": 0.3259,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "en": {
+        "train": {
+          "tokens": 795,
+          "experts_used": 201,
+          "usage_entropy_bits": 6.3689,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2786,
+          "max_expert_share_of_slots": 0.0478,
+          "distinct_per_32_tokens_mean": 76.21,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.2415,
+          "p_used_t_given_used_in_last_8": 0.1378,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 772,
+          "experts_used": 192,
+          "usage_entropy_bits": 6.3747,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2513,
+          "max_expert_share_of_slots": 0.0381,
+          "distinct_per_32_tokens_mean": 75.87,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.2246,
+          "p_used_t_given_used_in_last_8": 0.1374,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "code": {
+        "train": {
+          "tokens": 839,
+          "experts_used": 232,
+          "usage_entropy_bits": 7.202,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1627,
+          "max_expert_share_of_slots": 0.0244,
+          "distinct_per_32_tokens_mean": 100.46,
+          "distinct_per_32_windows": 24,
+          "p_used_t_given_used_t_minus_1": 0.1754,
+          "p_used_t_given_used_in_last_8": 0.1008,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 771,
+          "experts_used": 223,
+          "usage_entropy_bits": 6.8323,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2237,
+          "max_expert_share_of_slots": 0.0439,
+          "distinct_per_32_tokens_mean": 92.73,
+          "distinct_per_32_windows": 22,
+          "p_used_t_given_used_t_minus_1": 0.1729,
+          "p_used_t_given_used_in_last_8": 0.1112,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "math": {
+        "train": {
+          "tokens": 760,
+          "experts_used": 228,
+          "usage_entropy_bits": 7.2124,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.152,
+          "max_expert_share_of_slots": 0.0281,
+          "distinct_per_32_tokens_mean": 97.0,
+          "distinct_per_32_windows": 21,
+          "p_used_t_given_used_t_minus_1": 0.1734,
+          "p_used_t_given_used_in_last_8": 0.1,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 783,
+          "experts_used": 222,
+          "usage_entropy_bits": 7.2809,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.139,
+          "max_expert_share_of_slots": 0.022,
+          "distinct_per_32_tokens_mean": 100.39,
+          "distinct_per_32_windows": 23,
+          "p_used_t_given_used_t_minus_1": 0.1658,
+          "p_used_t_given_used_in_last_8": 0.0975,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "long": {
+        "train": {
+          "tokens": 3151,
+          "experts_used": 223,
+          "usage_entropy_bits": 6.5061,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2443,
+          "max_expert_share_of_slots": 0.0423,
+          "distinct_per_32_tokens_mean": 70.84,
+          "distinct_per_32_windows": 96,
+          "p_used_t_given_used_t_minus_1": 0.2331,
+          "p_used_t_given_used_in_last_8": 0.1517,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 2918,
+          "experts_used": 225,
+          "usage_entropy_bits": 6.5345,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.2359,
+          "max_expert_share_of_slots": 0.0445,
+          "distinct_per_32_tokens_mean": 73.96,
+          "distinct_per_32_windows": 89,
+          "p_used_t_given_used_t_minus_1": 0.2127,
+          "p_used_t_given_used_in_last_8": 0.14,
+          "p_used_t_unconditional": 0.0312
+        }
+      },
+      "all": {
+        "train": {
+          "tokens": 6383,
+          "experts_used": 253,
+          "usage_entropy_bits": 7.1555,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1654,
+          "max_expert_share_of_slots": 0.0271,
+          "distinct_per_32_tokens_mean": 74.28,
+          "distinct_per_32_windows": 189,
+          "p_used_t_given_used_t_minus_1": 0.2771,
+          "p_used_t_given_used_in_last_8": 0.1479,
+          "p_used_t_unconditional": 0.0312
+        },
+        "test": {
+          "tokens": 6047,
+          "experts_used": 252,
+          "usage_entropy_bits": 7.116,
+          "usage_entropy_max_bits": 8.0,
+          "top8_share_of_slots": 0.1593,
+          "max_expert_share_of_slots": 0.0259,
+          "distinct_per_32_tokens_mean": 75.46,
+          "distinct_per_32_windows": 181,
+          "p_used_t_given_used_t_minus_1": 0.2634,
+          "p_used_t_given_used_in_last_8": 0.1429,
+          "p_used_t_unconditional": 0.0312
+        }
+      }
+    }
+  },
+  "policies": {
+    "test": {
+      "zero_copy": {
+        "0": {
+          "S": 0,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.0,
+          "misses_per_token": 24.0,
+          "demand_fills_per_token": 24.0,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 55.2,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 0.0,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      },
+      "static": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.5628,
+          "misses_per_token": 10.494,
+          "demand_fills_per_token": 10.494,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 24.135,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 441.6
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.8272,
+          "misses_per_token": 4.148,
+          "demand_fills_per_token": 4.148,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 9.541,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 883.2
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 1.0,
+          "misses_per_token": 0.0,
+          "demand_fills_per_token": 0.0,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 0.0,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 1766.4
+        }
+      },
+      "lru": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.8445,
+          "misses_per_token": 3.732,
+          "demand_fills_per_token": 3.732,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 8.583,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9475,
+          "misses_per_token": 1.259,
+          "demand_fills_per_token": 1.259,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 2.895,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9639,
+          "misses_per_token": 0.866,
+          "demand_fills_per_token": 0.866,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 1.993,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      },
+      "lfu": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.8298,
+          "misses_per_token": 4.084,
+          "demand_fills_per_token": 4.084,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 9.393,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.948,
+          "misses_per_token": 1.249,
+          "demand_fills_per_token": 1.249,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 2.873,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9639,
+          "misses_per_token": 0.866,
+          "demand_fills_per_token": 0.866,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 1.993,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      },
+      "hybrid": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.7992,
+          "misses_per_token": 4.819,
+          "demand_fills_per_token": 4.819,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 11.085,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 220.8
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9368,
+          "misses_per_token": 1.516,
+          "demand_fills_per_token": 1.516,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 3.486,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 441.6
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9789,
+          "misses_per_token": 0.506,
+          "demand_fills_per_token": 0.506,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 1.164,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 883.2
+        }
+      },
+      "ngram": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.8447,
+          "misses_per_token": 3.728,
+          "demand_fills_per_token": 3.728,
+          "prefetch_fills_per_token": 0.012,
+          "bytes_per_token_MB": 8.602,
+          "prefetched_unused_per_token": 0.006,
+          "prefetch_precision": 0.7419,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0,
+          "ngram_key_coverage": 0.009
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9477,
+          "misses_per_token": 1.256,
+          "demand_fills_per_token": 1.256,
+          "prefetch_fills_per_token": 0.006,
+          "bytes_per_token_MB": 2.901,
+          "prefetched_unused_per_token": 0.006,
+          "prefetch_precision": 0.7857,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0,
+          "ngram_key_coverage": 0.009
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9641,
+          "misses_per_token": 0.861,
+          "demand_fills_per_token": 0.861,
+          "prefetch_fills_per_token": 0.005,
+          "bytes_per_token_MB": 1.993,
+          "prefetched_unused_per_token": 0.004,
+          "prefetch_precision": 1.0,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0,
+          "ngram_key_coverage": 0.009
+        }
+      },
+      "recency": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.8445,
+          "misses_per_token": 3.732,
+          "demand_fills_per_token": 3.732,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 8.583,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9475,
+          "misses_per_token": 1.259,
+          "demand_fills_per_token": 1.259,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 2.895,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2492,
+          "required_expert_uses": 59808,
+          "hit_rate": 0.9639,
+          "misses_per_token": 0.866,
+          "demand_fills_per_token": 0.866,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 1.993,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      }
+    },
+    "train": {
+      "zero_copy": {
+        "0": {
+          "S": 0,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.0,
+          "misses_per_token": 24.0,
+          "demand_fills_per_token": 24.0,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 55.2,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 0.0,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      },
+      "static": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.5667,
+          "misses_per_token": 10.4,
+          "demand_fills_per_token": 10.4,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 23.921,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 441.6
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.8348,
+          "misses_per_token": 3.964,
+          "demand_fills_per_token": 3.964,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 9.117,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 883.2
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 1.0,
+          "misses_per_token": 0.0,
+          "demand_fills_per_token": 0.0,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 0.0,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 1766.4
+        }
+      },
+      "lru": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.8462,
+          "misses_per_token": 3.69,
+          "demand_fills_per_token": 3.69,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 8.488,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.942,
+          "misses_per_token": 1.392,
+          "demand_fills_per_token": 1.392,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 3.201,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9626,
+          "misses_per_token": 0.897,
+          "demand_fills_per_token": 0.897,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 2.064,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      },
+      "lfu": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.8016,
+          "misses_per_token": 4.761,
+          "demand_fills_per_token": 4.761,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 10.949,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9426,
+          "misses_per_token": 1.377,
+          "demand_fills_per_token": 1.377,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 3.166,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9626,
+          "misses_per_token": 0.897,
+          "demand_fills_per_token": 0.897,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 2.064,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      },
+      "hybrid": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.7989,
+          "misses_per_token": 4.827,
+          "demand_fills_per_token": 4.827,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 11.102,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 220.8
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9318,
+          "misses_per_token": 1.636,
+          "demand_fills_per_token": 1.636,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 3.764,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 441.6
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9778,
+          "misses_per_token": 0.532,
+          "demand_fills_per_token": 0.532,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 1.223,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 883.2
+        }
+      },
+      "ngram": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9968,
+          "misses_per_token": 0.076,
+          "demand_fills_per_token": 0.076,
+          "prefetch_fills_per_token": 3.741,
+          "bytes_per_token_MB": 8.778,
+          "prefetched_unused_per_token": 0.006,
+          "prefetch_precision": 0.9994,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0,
+          "ngram_key_coverage": 1.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9988,
+          "misses_per_token": 0.029,
+          "demand_fills_per_token": 0.029,
+          "prefetch_fills_per_token": 1.383,
+          "bytes_per_token_MB": 3.247,
+          "prefetched_unused_per_token": 0.004,
+          "prefetch_precision": 0.9994,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0,
+          "ngram_key_coverage": 1.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9993,
+          "misses_per_token": 0.016,
+          "demand_fills_per_token": 0.016,
+          "prefetch_fills_per_token": 0.88,
+          "bytes_per_token_MB": 2.061,
+          "prefetched_unused_per_token": 0.004,
+          "prefetch_precision": 1.0013,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0,
+          "ngram_key_coverage": 1.0
+        }
+      },
+      "recency": {
+        "64": {
+          "S": 64,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.8462,
+          "misses_per_token": 3.69,
+          "demand_fills_per_token": 3.69,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 8.488,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 441.6,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "128": {
+          "S": 128,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.942,
+          "misses_per_token": 1.392,
+          "demand_fills_per_token": 1.392,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 3.201,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 883.2,
+          "pinned_preload_MB_per_session": 0.0
+        },
+        "256": {
+          "S": 256,
+          "decode_tokens": 2560,
+          "required_expert_uses": 61440,
+          "hit_rate": 0.9626,
+          "misses_per_token": 0.897,
+          "demand_fills_per_token": 0.897,
+          "prefetch_fills_per_token": 0.0,
+          "bytes_per_token_MB": 2.064,
+          "prefetched_unused_per_token": 0.0,
+          "prefetch_precision": null,
+          "resident_cache_MB_all_mapped_layers": 1766.4,
+          "pinned_preload_MB_per_session": 0.0
+        }
+      }
+    }
+  },
+  "per_domain_test_S128": {
+    "ja": {
+      "zero_copy": {
+        "S": 0,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.0,
+        "misses_per_token": 24.0,
+        "demand_fills_per_token": 24.0,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 55.2,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 0.0,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "static": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.8645,
+        "misses_per_token": 3.252,
+        "demand_fills_per_token": 3.252,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 7.479,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 883.2
+      },
+      "lru": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9792,
+        "misses_per_token": 0.5,
+        "demand_fills_per_token": 0.5,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 1.15,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "lfu": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9792,
+        "misses_per_token": 0.5,
+        "demand_fills_per_token": 0.5,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 1.15,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "hybrid": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.981,
+        "misses_per_token": 0.457,
+        "demand_fills_per_token": 0.457,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 1.051,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 441.6
+      },
+      "ngram": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9797,
+        "misses_per_token": 0.488,
+        "demand_fills_per_token": 0.488,
+        "prefetch_fills_per_token": 0.016,
+        "bytes_per_token_MB": 1.159,
+        "prefetched_unused_per_token": 0.012,
+        "prefetch_precision": 0.75,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0,
+        "ngram_key_coverage": 0.0345
+      },
+      "recency": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9792,
+        "misses_per_token": 0.5,
+        "demand_fills_per_token": 0.5,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 1.15,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      }
+    },
+    "en": {
+      "zero_copy": {
+        "S": 0,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.0,
+        "misses_per_token": 24.0,
+        "demand_fills_per_token": 24.0,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 55.2,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 0.0,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "static": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9283,
+        "misses_per_token": 1.721,
+        "demand_fills_per_token": 1.721,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 3.958,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 883.2
+      },
+      "lru": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.962,
+        "misses_per_token": 0.912,
+        "demand_fills_per_token": 0.912,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.098,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "lfu": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9628,
+        "misses_per_token": 0.893,
+        "demand_fills_per_token": 0.893,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.053,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "hybrid": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9642,
+        "misses_per_token": 0.859,
+        "demand_fills_per_token": 0.859,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 1.977,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 441.6
+      },
+      "ngram": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9621,
+        "misses_per_token": 0.91,
+        "demand_fills_per_token": 0.91,
+        "prefetch_fills_per_token": 0.004,
+        "bytes_per_token_MB": 2.102,
+        "prefetched_unused_per_token": 0.004,
+        "prefetch_precision": 0.5,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0,
+        "ngram_key_coverage": 0.0039
+      },
+      "recency": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.962,
+        "misses_per_token": 0.912,
+        "demand_fills_per_token": 0.912,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.098,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      }
+    },
+    "code": {
+      "zero_copy": {
+        "S": 0,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.0,
+        "misses_per_token": 24.0,
+        "demand_fills_per_token": 24.0,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 55.2,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 0.0,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "static": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.838,
+        "misses_per_token": 3.889,
+        "demand_fills_per_token": 3.889,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 8.944,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 883.2
+      },
+      "lru": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9368,
+        "misses_per_token": 1.516,
+        "demand_fills_per_token": 1.516,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 3.486,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "lfu": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9408,
+        "misses_per_token": 1.422,
+        "demand_fills_per_token": 1.422,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 3.27,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "hybrid": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9196,
+        "misses_per_token": 1.93,
+        "demand_fills_per_token": 1.93,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 4.438,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 441.6
+      },
+      "ngram": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9369,
+        "misses_per_token": 1.514,
+        "demand_fills_per_token": 1.514,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 3.481,
+        "prefetched_unused_per_token": 0.008,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0,
+        "ngram_key_coverage": 0.0007
+      },
+      "recency": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9368,
+        "misses_per_token": 1.516,
+        "demand_fills_per_token": 1.516,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 3.486,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      }
+    },
+    "math": {
+      "zero_copy": {
+        "S": 0,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.0,
+        "misses_per_token": 24.0,
+        "demand_fills_per_token": 24.0,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 55.2,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 0.0,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "static": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.7022,
+        "misses_per_token": 7.146,
+        "demand_fills_per_token": 7.146,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 16.437,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 883.2
+      },
+      "lru": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9041,
+        "misses_per_token": 2.301,
+        "demand_fills_per_token": 2.301,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 5.292,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "lfu": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9008,
+        "misses_per_token": 2.381,
+        "demand_fills_per_token": 2.381,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 5.476,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "hybrid": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.8717,
+        "misses_per_token": 3.08,
+        "demand_fills_per_token": 3.08,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 7.084,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 441.6
+      },
+      "ngram": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9041,
+        "misses_per_token": 2.301,
+        "demand_fills_per_token": 2.301,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 5.292,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0,
+        "ngram_key_coverage": 0.0
+      },
+      "recency": {
+        "S": 128,
+        "decode_tokens": 512,
+        "required_expert_uses": 12288,
+        "hit_rate": 0.9041,
+        "misses_per_token": 2.301,
+        "demand_fills_per_token": 2.301,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 5.292,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      }
+    },
+    "long": {
+      "zero_copy": {
+        "S": 0,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.0,
+        "misses_per_token": 24.0,
+        "demand_fills_per_token": 24.0,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 55.2,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 0.0,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "static": {
+        "S": 128,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.7991,
+        "misses_per_token": 4.822,
+        "demand_fills_per_token": 4.822,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 11.091,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 883.2
+      },
+      "lru": {
+        "S": 128,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.9568,
+        "misses_per_token": 1.036,
+        "demand_fills_per_token": 1.036,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.383,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "lfu": {
+        "S": 128,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.9575,
+        "misses_per_token": 1.02,
+        "demand_fills_per_token": 1.02,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.347,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      },
+      "hybrid": {
+        "S": 128,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.9495,
+        "misses_per_token": 1.212,
+        "demand_fills_per_token": 1.212,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.787,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 441.6
+      },
+      "ngram": {
+        "S": 128,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.9568,
+        "misses_per_token": 1.036,
+        "demand_fills_per_token": 1.036,
+        "prefetch_fills_per_token": 0.009,
+        "bytes_per_token_MB": 2.404,
+        "prefetched_unused_per_token": 0.005,
+        "prefetch_precision": 0.75,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0,
+        "ngram_key_coverage": 0.0053
+      },
+      "recency": {
+        "S": 128,
+        "decode_tokens": 444,
+        "required_expert_uses": 10656,
+        "hit_rate": 0.9568,
+        "misses_per_token": 1.036,
+        "demand_fills_per_token": 1.036,
+        "prefetch_fills_per_token": 0.0,
+        "bytes_per_token_MB": 2.383,
+        "prefetched_unused_per_token": 0.0,
+        "prefetch_precision": null,
+        "resident_cache_MB_all_mapped_layers": 883.2,
+        "pinned_preload_MB_per_session": 0.0
+      }
+    }
+  }
+}
