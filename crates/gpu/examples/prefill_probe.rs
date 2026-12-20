@@ -22,13 +22,20 @@ fn main() {
     let mut m = GpuModel::open_sized(&shards, 0, limits, sizing).expect("open");
     let prompt: Vec<u32> = (0..t as u32).map(|i| 1000 + (i * 7919) % 50000).collect();
     let mut ms = Vec::new();
+    let mut phases = Vec::new();
     for _ in 0..reps {
+        let t_new = Instant::now();
         let mut seq = m.new_sequence().expect("seq");
+        let new_ms = t_new.elapsed().as_secs_f64() * 1e3;
         let t0 = Instant::now();
         m.forward(&mut seq, &prompt).expect("prefill");
-        ms.push(t0.elapsed().as_secs_f64() * 1e3);
+        let fwd_ms = t0.elapsed().as_secs_f64() * 1e3;
+        ms.push(fwd_ms);
+        let t_rel = Instant::now();
         m.release_sequence(seq).expect("release");
+        phases.push(format!("new {new_ms:.1} fwd {fwd_ms:.1} rel {:.1}", t_rel.elapsed().as_secs_f64() * 1e3));
     }
+    eprintln!("phases: {:?}", phases);
     ms.sort_by(|x, y| x.partial_cmp(y).unwrap());
     let med = ms[ms.len() / 2];
     println!("{{\"mapped\":{mapped},\"slots\":{slots},\"T\":{t},\"prefill_ms_median\":{med:.1},\"prefill_tok_s\":{:.1},\"reps_ms\":{:?}}}",
