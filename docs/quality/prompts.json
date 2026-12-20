@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "description": "Quality-suite prompt set. Each turn is a user message; multi-turn prompts are rendered with engrammer_tokenizer::chat::render_prompt, and assistant turns are the engine's own greedy answers (so later user turns depend on them). raw=true feeds the text without the chat template (completion of a story opening).",
+  "prompts": [
+    {"id": "fact1", "category": "short_factual", "raw": false, "max_new": 128, "answer": "Canberra",
+     "turns": ["What is the capital of Australia?"]},
+    {"id": "fact2", "category": "short_factual", "raw": false, "max_new": 128, "answer": "Au",
+     "turns": ["What is the chemical symbol for gold?"]},
+    {"id": "fact3", "category": "short_factual", "raw": false, "max_new": 128, "answer": "1945",
+     "turns": ["In what year did the Second World War end?"]},
+    {"id": "code_py", "category": "code", "raw": false, "max_new": 128, "tests": "assert is_prime(0) is False\nassert is_prime(1) is False\nassert is_prime(2) is True\nassert is_prime(97) is True\nassert is_prime(91) is False\nassert is_prime(2147483647) is True\nprint('TESTS-OK')",
+     "turns": ["Write a Python function is_prime(n) that returns True if n is a prime number and False otherwise. Include only the code."]},
+    {"id": "code_rs", "category": "code", "raw": false, "max_new": 128, "tests": "#[test]\nfn reverse_words_cases() {\n    assert_eq!(reverse_words(\"hello world\"), \"world hello\");\n    assert_eq!(reverse_words(\"  a  b  \"), \"b a\");\n    assert_eq!(reverse_words(\"\"), \"\");\n}",
+     "turns": ["Write a Rust function reverse_words(s: &str) -> String that reverses the order of the whitespace-separated words in s. Include only the code."]},
+    {"id": "read_reservoir", "category": "long_reading", "raw": false, "max_new": 128, "context": [{"turn": 0, "any_of": "1974"}, {"turn": 0, "any_of": "1,140|1140"}, {"turn": 0, "any_of": "irrigation|farm"}],
+     "turns": [
+       "Read the passage and answer the question.\n\nThe Halvern Reservoir was completed in 1974 on the upper course of the River Ansel, about forty kilometres north of the market town of Corrow. Its concrete gravity dam is 212 metres long and 46 metres high. It was built to supply drinking water to four districts that had suffered repeated summer shortages since the 1930s. The project was planned to take six years, but a dispute over the foundation geology delayed excavation by almost two years. Engineers found a fault zone beneath the left bank and reinforced it with grout curtains that reach 60 metres into the bedrock.\n\nAt its peak the construction site employed 1,140 people, of whom roughly a third came from nearby villages. The contractors ran a training programme that taught masonry, concrete testing and crane operation to about 300 local workers, and several later took supervisory roles on other regional projects. Safety records were mixed. The site reported 19 serious injuries over the four-year build, and the regional inspectorate criticised the scaffolding in its 1972 report, which led to two gantries being replaced before the final pour.\n\nWhen full, the reservoir holds 38 million cubic metres. Three gated spillways control its outflow. A fish pass with eleven pools was added in 1981, after a survey found that the Ansel trout population had fallen by more than half in the decade after impoundment. Monitoring since 1985 shows a steady recovery in spawning numbers, although the species is still classed as vulnerable.\n\nWater quality has been a continuing concern. Sediment carried by the river settles in the upper basin, and the utility dredges the inlet every five years. The most recent dredging, in 2019, removed about 410,000 cubic metres of silt, which was dried and used to restore an abandoned quarry north of the village of Dunmere. Algal blooms appeared in three of the last ten summers, usually in late August, so the utility now publishes a weekly bulletin during that period.\n\nReleases in dry months keep the lower river above a minimum flow of 2.5 cubic metres per second. This protects the irrigation intakes of the Corrow valley farms. Local farmers have argued that the rule reduces the water available in drought years. The utility replies that the minimum flow is a legal requirement under the 1989 Water Act and cannot be negotiated away. The visitor centre on the east shore is open from April to October and shows a model of the spillway gates that runs on a timer.\n\nQuestion: According to the passage, in which year was the reservoir completed, how many people worked on the site at its peak, and what is the minimum flow rule meant to protect? Answer in three short bullet points."
+     ]},
+    {"id": "read_release", "category": "long_reading", "raw": false, "max_new": 128, "context": [{"turn": 0, "any_of": "partition 37|partition37"}, {"turn": 0, "any_of": "6 March|March 6"}, {"turn": 0, "any_of": "10 percent|10%"}],
+     "turns": [
+       "Read the release notes and answer the question.\n\nRelease notes for the Tessaly 4.2 storage migration. The migration moves customer records from the legacy relational store to the new partitioned store. Phase one ran from 3 to 5 March and copied 2.1 billion rows. Checksums matched for every partition except partition 37, which had a disk error on the first pass and was copied again on 6 March. After the second copy, its checksum matched the source.\n\nPhase two is scheduled for 12 March. Reads switch to the new store first for 10 percent of traffic, then 50 percent, then all traffic, with each step held for at least 16 hours. Writes are dual-written to both stores during this period, so a mismatch found by the comparison job can be traced to a single request. The comparison job runs every hour and posts its summary to the operations channel.\n\nThe rollback plan keeps the legacy store writable until 26 March. Rolling back at any step takes less than five minutes: the read router is switched back to the legacy store, and dual writes continue until the on-call engineer confirms that the diff count is zero. Customer-facing downtime is not expected in either direction, because the router change does not restart any service.\n\nKnown issues: the export endpoint is slower on the new store for queries that span more than 40 partitions. A fix is in review and is not a blocker for phase two. Support has been asked to tell customers that exports may take up to twice as long during the migration window.\n\nPartition sizing: each partition holds up to 80 million rows. The 2.1 billion migrated rows were spread across 48 partitions, and no partition exceeds the limit. The new store was provisioned with 30 percent headroom above the legacy footprint, so storage is not expected to be a constraint at any step of the rollout.\n\nSchema changes: the migration does not change the column layout of the customer table. The only new column is region_code, which is filled by a backfill job that runs after phase two has completed. Until the backfill finishes, region_code is null for all records, and no read path depends on it.\n\nMonitoring: the dashboards track p99 read latency, replication lag and checksum mismatches for each partition. An alert fires when p99 read latency exceeds 250 milliseconds for ten consecutive minutes. During phase two, the on-call engineer is also paged for any single mismatch found by the comparison job, even if the diff count is later corrected by a dual write.\n\nQuestion: Which partition needed to be copied again, on what date was it copied again, and what percentage of traffic moves to the new store first in phase two? Answer in one sentence."
+     ]},
+    {"id": "multi_plants", "category": "multi_turn", "raw": false, "max_new": 128, "context": [{"turn": 1, "any_of": "Snake plant|Pothos|Spider plant"}, {"turn": 2, "any_of": "Snake"}],
+     "turns": [
+       "Name three houseplants that are easy for beginners to keep alive. Give one sentence about each.",
+       "Of the three plants you just named, which one needs the least watering? Give its name and one reason, referring to your list.",
+       "Write a short care checklist for that plant as a bulleted list with four items."
+     ]},
+    {"id": "multi_planets", "category": "multi_turn", "raw": false, "max_new": 128, "context": [{"turn": 1, "any_of": "Earth"}, {"turn": 2, "any_of": "Tierra|Earth"}],
+     "turns": [
+       "List the first four planets from the Sun, in order.",
+       "Of the planets you just listed, which is the largest? Give its name and one fact about it.",
+       "Write one sentence in Spanish about the planet you named in your last answer."
+     ]},
+    {"id": "story_lighthouse", "category": "long_continuation", "raw": true, "max_new": 256,
+     "turns": ["The lighthouse at Calder Point had been dark for eleven years when the letter arrived. It was written in faded blue ink, and it asked for one thing: that someone climb the tower and read the message left behind the lamp housing."]},
+    {"id": "story_marsh", "category": "long_continuation", "raw": true, "max_new": 256,
+     "turns": ["The village of Oru sat at the edge of a salt marsh, and every spring the herons came back to nest in the dead willows. Mara had counted them every year since she was small, and this year she counted one fewer."]},
+    {"id": "ja_tourism", "category": "japanese", "raw": false, "max_new": 128,
+     "turns": ["東京を訪れる外国人におすすめの観光地を3つ挙げ、それぞれ一文で説明してください。"]},
+    {"id": "exact01", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "43", "turns": ["What is 17 + 26? Answer with the number only."]},
+    {"id": "exact02", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "156", "turns": ["What is 12 times 13? Answer with the number only."]},
+    {"id": "exact03", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "63", "turns": ["What is 100 minus 37? Answer with the number only."]},
+    {"id": "exact04", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "12", "turns": ["What is 144 divided by 12? Answer with the number only."]},
+    {"id": "exact05", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "161", "turns": ["What is 23 times 7? Answer with the number only."]},
+    {"id": "exact06", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "113", "turns": ["What is 45 plus 68? Answer with the number only."]},
+    {"id": "exact07", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "81", "turns": ["What is 9 squared? Answer with the number only."]},
+    {"id": "exact08", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "1024", "turns": ["What is 2 to the power of 10? Answer with the number only."]},
+    {"id": "exact09", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "225", "turns": ["What is 15 times 15? Answer with the number only."]},
+    {"id": "exact10", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "49", "turns": ["What is 343 divided by 7? Answer with the number only."]},
+    {"id": "exact11", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "625", "turns": ["What is 250 plus 375? Answer with the number only."]},
+    {"id": "exact12", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "95", "turns": ["What is 19 times 5? Answer with the number only."]},
+    {"id": "exact13", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "102", "turns": ["What is 6 times 17? Answer with the number only."]},
+    {"id": "exact14", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "75", "turns": ["What is 27 plus 48? Answer with the number only."]},
+    {"id": "exact15", "category": "exact_arith", "raw": false, "max_new": 16, "answer": "143", "turns": ["What is 13 times 11? Answer with the number only."]},
+    {"id": "exact16", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Tokyo", "turns": ["What is the capital of Japan? Answer with one word."]},
+    {"id": "exact17", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Ottawa", "turns": ["What is the capital of Canada? Answer with one word."]},
+    {"id": "exact18", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Na", "turns": ["What is the chemical symbol for sodium? Answer with the symbol only."]},
+    {"id": "exact19", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Fe", "turns": ["What is the chemical symbol for iron? Answer with the symbol only."]},
+    {"id": "exact20", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Ag", "turns": ["What is the chemical symbol for silver? Answer with the symbol only."]},
+    {"id": "exact21", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Jupiter", "turns": ["Which planet is the largest in the solar system? Answer with one word."]},
+    {"id": "exact22", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Mercury", "turns": ["Which planet is closest to the Sun? Answer with one word."]},
+    {"id": "exact23", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Rome", "turns": ["What is the capital of Italy? Answer with one word."]},
+    {"id": "exact24", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Cairo", "turns": ["What is the capital of Egypt? Answer with one word."]},
+    {"id": "exact25", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Austen", "turns": ["Who wrote the novel Pride and Prejudice? Answer with the surname only."]},
+    {"id": "exact26", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "8", "turns": ["How many legs does a spider have? Answer with the number only."]},
+    {"id": "exact27", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "H2O", "turns": ["What is the chemical formula for water? Answer with the formula only."]},
+    {"id": "exact28", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "Portuguese", "turns": ["What language is spoken in Brazil? Answer with one word."]},
+    {"id": "exact29", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "0", "turns": ["At what temperature in degrees Celsius does water freeze? Answer with the number only."]},
+    {"id": "exact30", "category": "exact_fact", "raw": false, "max_new": 16, "answer": "120", "turns": ["How many minutes are in two hours? Answer with the number only."]}
+  ]
+}
