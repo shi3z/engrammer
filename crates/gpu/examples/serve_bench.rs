@@ -204,6 +204,40 @@ fn prefix(m: &mut GpuModel, cfg: SchedConfig) {
     let _ = sched::prefix_key(&system);
 }
 
+/// Chunk timing of one 2048-token prompt fed directly (no scheduler), 64 tokens per forward, with the stage profile
+/// (CUDA events, `set_prefill_profiling`) for selected chunks.
+fn chunk_profile(m: &mut GpuModel, label: &str, chunk: usize, n_chunks: usize) {
+    let p = prompt(4242, 2048);
+    let mut seq = m.new_sequence().unwrap();
+    let mut ms_all = Vec::new();
+    m.set_prefill_profiling(true);
+    for c in 0..n_chunks {
+        let l0 = engrammer_backend_cuda::runtime::stats::snapshot().launches;
+        let t = Instant::now();
+        m.forward(&mut seq, &p[c * chunk..(c + 1) * chunk]).unwrap();
+        let ms = t.elapsed().as_secs_f64() * 1e3;
+        let launches = engrammer_backend_cuda::runtime::stats::snapshot().launches - l0;
+        if c == 0 { println!("  [{label}] kernel launches per {chunk}-token chunk: {launches}"); }
+        ms_all.push(ms);
+        let prof = m.take_prefill_profile();
+        if c == 0 || c == n_chunks / 2 || c == n_chunks - 1 {
+            let stages: Vec<String> = prof.iter().map(|(n, v)| format!("{n} {v:.0}")).collect();
+            println!("  [{label}] chunk {c} wall {ms:.0} ms | stages(ms): {}", stages.join(", "));
+        }
+    }
+    m.set_prefill_profiling(false);
+    m.release_sequence(seq).unwrap();
+    let mut v = ms_all.clone();
+    println!("  [{label}] {n_chunks} chunks: first {:.0} ms, median {:.0} ms, last {:.0} ms, total {:.1} s; free VRAM {:.0} MiB",
+             ms_all[0], pct(&mut v, 0.5), ms_all[ms_all.len() - 1], ms_all.iter().sum::<f64>() / 1e3,
+             m.vram_free_total().0 as f64 / MIB as f64);
+}
+
+fn profile(m: &mut GpuModel) {
+    println!("VRAM free before anything {:.0} MiB", m.vram_free_total().0 as f64 / MIB as f64);
+    chunk_profile(m, "full", 64, 32);
+}
+
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_else(|| "mixed".into());
     let (mut m, cfg) = open_model();
@@ -211,6 +245,7 @@ fn main() {
         "mixed" => mixed(&mut m, cfg),
         "interfere" => interfere(&mut m, cfg),
         "prefix" => prefix(&mut m, cfg),
+        "profile" => profile(&mut m),
         other => panic!("unknown mode {other}"),
     }
 }

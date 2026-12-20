@@ -584,6 +584,7 @@ impl Scheduler {
 
         let (free, _) = m.vram_free_total();
         self.note_free(free);
+        rep.free_vram = free;
         let snap1 = stats::snapshot();
         rep.launches = snap1.launches - snap0.launches;
         rep.syncs = snap1.syncs - snap0.syncs;
