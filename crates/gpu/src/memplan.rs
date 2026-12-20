@@ -155,6 +155,19 @@ pub fn prefill_scratch(sh: &Shape, max_t: usize, max_ctx: usize, kpool: usize) -
     PrefillScratch { activations, hc: hc_s, linear, full_attn, moe }
 }
 
+/// Bytes that the prefill path shares with the decode path since the sharing change (linear, hc and full-attention
+/// scratch of `max_t` rows; before it, `GpuModel::open` allocated these twice). Same formulas as `prefill_scratch`.
+pub fn prefill_shared_bytes(sh: &Shape, max_t: usize, max_ctx: usize, kpool: usize) -> usize {
+    let p = prefill_scratch(sh, max_t, max_ctx, kpool);
+    p.linear + p.hc + p.full_attn
+}
+
+/// Expert slots per mapped layer that fit: `(free - margin) / bytes of one slot over all mapped layers`, clamped to
+/// 1..=n_expert (`GpuModel::open_sized` computes the same expression from `mem_info`).
+pub fn expert_slots_fit(free: usize, margin: usize, slot_bytes_all_layers: usize, n_expert: usize) -> usize {
+    (free.saturating_sub(margin) / slot_bytes_all_layers.max(1)).clamp(1, n_expert)
+}
+
 // ---- batched step --------------------------------------------------------------------------------------------------
 
 /// Batched-step scratch that grows with B: bytes per batch row (forward_b.rs, fullattn_b.rs, linattn_b.rs, moe_b.rs,
@@ -210,6 +223,15 @@ mod tests {
         assert_eq!(kv_page_bytes(&sh, 128), 4 * 10 * 128 * (1024 + 256));
         assert_eq!(kv_seq_bytes(&sh, 128, 512), 4 * kv_page_bytes(&sh, 128));
         assert_eq!(kv_seq_bytes(&sh, 128, 1), kv_page_bytes(&sh, 128));
+    }
+
+    #[test]
+    fn slots_fit_clamps() {
+        let per = 3 * 2301952;
+        assert_eq!(expert_slots_fit(0, 512 * MIB, per, 256), 1);
+        assert_eq!(expert_slots_fit(usize::MAX / 2, 0, per, 256), 256);
+        let f = 512 * MIB + 10 * per;
+        assert_eq!(expert_slots_fit(f, 512 * MIB, per, 256), 10);
     }
 
     #[test]

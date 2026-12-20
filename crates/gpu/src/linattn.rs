@@ -113,12 +113,12 @@ fn bytes_to_f32(b: &[u8]) -> Vec<f32> {
 /// Per-token intermediates for up to `max_t` tokens. Allocate once and reuse for every call.
 pub struct LinearScratch {
     pub max_t: usize,
-    qkvz: DeviceBuf,
-    ba: DeviceBuf,
-    beta: DeviceBuf,
-    decay: DeviceBuf,
-    cv: DeviceBuf,
-    gated: DeviceBuf,
+    pub qkvz: DeviceBuf,
+    pub ba: DeviceBuf,
+    pub beta: DeviceBuf,
+    pub decay: DeviceBuf,
+    pub cv: DeviceBuf,
+    pub gated: DeviceBuf,
 }
 
 impl LinearScratch {

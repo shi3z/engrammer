@@ -22,10 +22,9 @@ use crate::mem::{upload_tensor, DeviceTensor};
 use crate::expert_cache::{ExpertCache, LayerSpec};
 use crate::moe::{moe_forward, moe_forward_cached, MoeLayer, MoeScratch};
 use crate::moe_b::{self, MoeBScratch};
-use crate::prefill::{self, AttnPfScratch, HcPfScratch, LinearPrefillScratch, MOE_CHUNK, MOE_CHUNK_CACHED, MOE_F32_TH};
+use crate::prefill::{self, MOE_CHUNK, MOE_CHUNK_CACHED, MOE_F32_TH};
 
-/// Device expert cache for the mapped layers. Sized for MAX_BATCH tokens (waves of `moe_b::forward_cached` issue up to
-/// MAX_BATCH * n_expert_used pairs per call). The per-call `decode_batch` / `forward` paths gate on EXPERT_CACHE_MAX_T.
+/// Slot count of the expert cache before dynamic sizing (kept for reporting; `open` now sizes from free memory).
 pub const EXPERT_CACHE_SLOTS: usize = 128;
 pub(crate) const EXPERT_CACHE_MAX_T: usize = 8;
 use crate::ple::{PleGpu, PleSeq};
@@ -38,6 +37,27 @@ pub struct Limits {
     pub kv_pages: usize,
     /// Number of trailing layers whose routed experts live in mapped host memory (VRAM budget, see docs/VRAM_BUDGET.md).
     pub mapped_expert_layers: usize,
+}
+
+/// Sizing options beyond `Limits`, given to `GpuModel::open_sized` (`open` uses `Sizing::default()`). Kept separate from
+/// `Limits` so that existing `Limits { .. }` literals stay valid.
+#[derive(Clone, Copy, Debug)]
+pub struct Sizing {
+    /// Largest decode batch B: logits rows and the batched-step limit. At most MAX_BATCH.
+    pub max_batch: usize,
+    /// Largest prefill chunk (rows of the prefill scratch and the per-token scratch). None = `Limits::max_tokens`.
+    pub prefill_chunk: Option<usize>,
+    /// Expert slots per mapped layer. None = as many as fit in the free device memory after every other allocation,
+    /// minus `expert_margin_mib` (at most one slot per expert, n_expert).
+    pub expert_slots: Option<usize>,
+    /// Device memory kept free after the expert cache is sized, MiB (used only when `expert_slots` is None).
+    pub expert_margin_mib: usize,
+}
+
+impl Default for Sizing {
+    fn default() -> Self {
+        Self { max_batch: MAX_BATCH, prefill_chunk: None, expert_slots: None, expert_margin_mib: 512 }
+    }
 }
 
 pub(crate) enum Attn {
@@ -101,11 +121,15 @@ pub struct GpuModel {
     /// Event stage marks of `run` (name, event recorded at the end of the stage). Measurement only; see
     /// `set_prefill_profiling`.
     pub(crate) pf_prof: Option<Vec<(&'static str, Event)>>,
-    /// Scratch of the batched prefill path (t > 1): linear attention, hc mixes, MoE in chunks of MOE_CHUNK tokens.
-    pub(crate) lin_pf: LinearPrefillScratch,
-    pub(crate) hc_pf: HcPfScratch,
+    /// Scratch of the batched prefill path (t > 1): MoE in chunks of MOE_CHUNK tokens. The linear-attention, hc and
+    /// full-attention buffers of the prefill path are the decode-path ones (`lin_scratch`, `hc_scratch`, `fa_scratch`).
     pub(crate) moe_bs: MoeBScratch,
-    pub(crate) attn_pf: AttnPfScratch,
+    /// Sizing given to `open_sized`.
+    pub sizing: Sizing,
+    /// Rows of the per-token scratch (max of the prefill chunk and max_batch).
+    pub(crate) act_rows: usize,
+    /// Expert slots per mapped layer in use (0 when no layer is mapped).
+    pub expert_slots: usize,
 }
 
 /// Records a stage event on `s` when profiling is on (no synchronisation).
@@ -128,6 +152,20 @@ fn f32_buf(gpu: &Gpu, n: usize) -> Result<DeviceBuf, String> {
 impl GpuModel {
     /// Loads the model onto the device. `shards` are the two GGUF files; a third handle is opened for CPU lookups.
     pub fn open(shards: &[PathBuf], gpu_ordinal: i32, limits: Limits) -> Result<Self, String> {
+        Self::open_sized(shards, gpu_ordinal, limits, Sizing::default())
+    }
+
+    /// `open` with explicit sizing (batch capacity, prefill chunk, expert slots). See `Sizing`.
+    pub fn open_sized(shards: &[PathBuf], gpu_ordinal: i32, limits: Limits, sizing: Sizing) -> Result<Self, String> {
+        if sizing.max_batch == 0 || sizing.max_batch > MAX_BATCH {
+            return Err(format!("open: max_batch {} outside 1..={MAX_BATCH}", sizing.max_batch));
+        }
+        let max_t = sizing.prefill_chunk.unwrap_or(limits.max_tokens);
+        if max_t == 0 || max_t > limits.max_tokens {
+            return Err(format!("open: prefill_chunk {max_t} outside 1..={}", limits.max_tokens));
+        }
+        // per-token scratch rows: the prefill chunk, or the batch when that is larger (decode uses the same buffers)
+        let act_rows = max_t.max(sizing.max_batch);
         let gpu = Gpu::open(gpu_ordinal)?;
         let mut g = GgufFile::open(shards).map_err(|e| e.to_string())?;
         let hp = Hparams::from_gguf(&g)?;
@@ -135,7 +173,6 @@ impl GpuModel {
         let lin_dims = LinearDims::from_hparams(&hp);
         let ratios = compress_ratios(&g)?;
         let s = gpu.stream()?;
-        let max_t = limits.max_tokens;
         let ne = hp.n_embd;
         let hcd = hc_cfg.dim();
 
@@ -171,41 +208,83 @@ impl GpuModel {
 
         let head = hc::load_head(&gpu, &mut g, &hc_cfg)?;
         let output = upload_tensor(&gpu, &mut g, "output.weight")?;
-        let ple = PleGpu::new(&gpu, &mut g, &hp, max_t)?;
+        let ple = PleGpu::new(&gpu, &mut g, &hp, act_rows)?;
         let fa_cfg = engrammer_model::full_attention::FullAttnConfig::from_hparams(&hp, 4);
-        let fa_scratch = FullAttnScratch::new(&gpu, &fa_cfg, limits.page_size, max_t, limits.page_size * limits.kv_pages)?;
-        let lin_scratch = LinearScratch::new(&gpu, max_t)?;
-        let hc_scratch = HcScratch::new(&gpu, &hc_cfg, max_t)?;
-        let moe_scratch = MoeScratch::new(&gpu, &layers[0].moe, max_t)?;
-        let lin_pf = LinearPrefillScratch::new(&gpu, max_t)?;
-        let hc_pf = HcPfScratch::new(&gpu, &hc_cfg, max_t)?;
-        let moe_bs = MoeBScratch::new(&gpu, &layers[0].moe, MOE_CHUNK)?;
-        let attn_pf = AttnPfScratch::new(&gpu, &fa_cfg, limits.page_size, max_t, limits.page_size * limits.kv_pages)?;
+        let fa_scratch = FullAttnScratch::new(&gpu, &fa_cfg, limits.page_size, act_rows, limits.page_size * limits.kv_pages)?;
+        let lin_scratch = LinearScratch::new(&gpu, act_rows)?;
+        let hc_scratch = HcScratch::new(&gpu, &hc_cfg, act_rows)?;
+        let moe_scratch = MoeScratch::new(&gpu, &layers[0].moe, act_rows)?;
+        // one MoE batch scratch for the prefill chunks (MOE_CHUNK rows) and the batched decode step (max_batch rows)
+        let moe_bs = MoeBScratch::new(&gpu, &layers[0].moe, MOE_CHUNK.max(sizing.max_batch))?;
         eprintln!("load: scratch, device free {} MiB", gpu.mem_info().0 >> 20);
 
         let cpu = Weights::new(GgufFile::open(shards).map_err(|e| e.to_string())?);
         let vocab = hp.vocab;
-        let logits_host = gpu.pinned(MAX_BATCH * vocab * 4)?;
-        let emb_host = gpu.pinned(max_t * ne * 4)?;
+        let logits_host = gpu.pinned(sizing.max_batch * vocab * 4)?;
+        let emb_host = gpu.pinned(act_rows * ne * 4)?;
+        // per-token activations and logits: allocated before the expert cache so that the cache is sized from the
+        // memory that is really left
+        let res_a = f32_buf(&gpu, act_rows * hcd)?;
+        let res_b = f32_buf(&gpu, act_rows * hcd)?;
+        let mixed = f32_buf(&gpu, act_rows * ne)?;
+        let inject = f32_buf(&gpu, act_rows * hc_cfg.hc)?;
+        let attn_out = f32_buf(&gpu, act_rows * ne)?;
+        let moe_out = f32_buf(&gpu, act_rows * ne)?;
+        let head_out = f32_buf(&gpu, act_rows * ne)?;
+        let emb = f32_buf(&gpu, act_rows * ne)?;
+        let logits = f32_buf(&gpu, sizing.max_batch * vocab)?;
         let expert_cache = if limits.mapped_expert_layers > 0 {
             let first = hp.n_layer - limits.mapped_expert_layers;
             let specs: Vec<LayerSpec> = layers[first..].iter().map(|l| LayerSpec::from_moe(&l.moe)).collect();
-            Some(ExpertCache::new(&gpu, &specs, hp.n_expert, EXPERT_CACHE_SLOTS, MAX_BATCH * hp.n_expert_used)?)
+            // slots per mapped layer: from the free memory left now (every other allocation of open is done). The cache
+            // constructor takes a fixed amount beyond its slot pools (streams, events, tables), measured at 87-103 MiB,
+            // so the fit is checked after the allocation and retried with fewer slots when the margin is not left.
+            let per_slot: usize = specs.iter().map(|sp| sp.bytes.iter().sum::<usize>()).sum();
+            let margin = sizing.expert_margin_mib * crate::memplan::MIB;
+            let mut slots = match sizing.expert_slots {
+                Some(n) => n,
+                None => crate::memplan::expert_slots_fit(gpu.mem_info().0, margin, per_slot, hp.n_expert),
+            };
+            let max_pairs = sizing.max_batch * hp.n_expert_used;
+            let mut attempt = 0;
+            let cache = loop {
+                let c = ExpertCache::new(&gpu, &specs, hp.n_expert, slots, max_pairs)?;
+                let free = gpu.mem_info().0;
+                if sizing.expert_slots.is_some() || free >= margin || slots == 1 || attempt == 3 {
+                    break c;
+                }
+                c.free(&gpu)?;
+                slots = slots.saturating_sub((margin - free).div_ceil(per_slot)).max(1);
+                attempt += 1;
+            };
+            if slots == 0 {
+                return Err("open: no device memory left for the expert cache".into());
+            }
+            eprintln!("load: expert cache {slots} slots per mapped layer ({} MiB), device free {} MiB", slots * per_slot >> 20,
+                      gpu.mem_info().0 >> 20);
+            (Some((cache, slots)))
         } else {
             None
         };
+        let (expert_cache, expert_slots) = match expert_cache {
+            Some((c, n)) => (Some(c), n),
+            None => (None, 0),
+        };
         Ok(Self {
             expert_cache,
+            expert_slots,
+            sizing,
+            act_rows,
             routing_trace: None,
-            res_a: f32_buf(&gpu, max_t * hcd)?,
-            res_b: f32_buf(&gpu, max_t * hcd)?,
-            mixed: f32_buf(&gpu, max_t * ne)?,
-            inject: f32_buf(&gpu, max_t * hc_cfg.hc)?,
-            attn_out: f32_buf(&gpu, max_t * ne)?,
-            moe_out: f32_buf(&gpu, max_t * ne)?,
-            head_out: f32_buf(&gpu, max_t * ne)?,
-            emb: f32_buf(&gpu, max_t * ne)?,
-            logits: f32_buf(&gpu, MAX_BATCH * vocab)?,
+            res_a,
+            res_b,
+            mixed,
+            inject,
+            attn_out,
+            moe_out,
+            head_out,
+            emb,
+            logits,
             logits_host,
             emb_host,
             gpu,
@@ -228,10 +307,7 @@ impl GpuModel {
             ref_prof: None,
             ref_last: std::time::Instant::now(),
             pf_prof: None,
-            lin_pf,
-            hc_pf,
             moe_bs,
-            attn_pf,
         })
     }
 
@@ -291,7 +367,7 @@ impl GpuModel {
 
     fn run(&mut self, seq: &mut Sequence, tokens: &[u32], mut trace: Option<&mut Vec<Vec<f32>>>) -> Result<Vec<f32>, String> {
         let t = tokens.len();
-        assert!(t >= 1 && t <= self.limits.max_tokens, "token count {t} out of range");
+        assert!(t >= 1 && t <= self.prefill_max(), "token count {t} out of range");
         let ne = self.hp.n_embd;
         let hcd = self.hc_cfg.dim();
         let hc_n = self.hc_cfg.hc;
@@ -328,7 +404,7 @@ impl GpuModel {
             let layer = &self.layers[il];
             // attention / linear attention
             if pf {
-                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_pf, t, cur,
+                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
                                    self.mixed.ptr, self.inject.ptr, &self.s)?;
             } else {
                 hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
@@ -339,7 +415,7 @@ impl GpuModel {
                 Attn::Linear(w) => {
                     let st = seq.lin[il].as_mut().ok_or("missing linear state")?;
                     if pf {
-                        prefill::linattn_block(&self.gpu, &self.s, &self.lin_dims, w, st, &self.lin_pf,
+                        prefill::linattn_block(&self.gpu, &self.s, &self.lin_dims, w, st, &self.lin_scratch,
                                                self.mixed.ptr, self.attn_out.ptr, t)?;
                     } else {
                         linattn::prefill(&self.gpu, &self.s, &self.lin_dims, w, st, &mut self.lin_scratch,
@@ -349,7 +425,7 @@ impl GpuModel {
                 }
                 Attn::Full(fa) => {
                     if pf {
-                        prefill::fullattn_pf(&self.gpu, &self.s, fa, &mut self.pool, &mut seq.table, &mut self.attn_pf,
+                        prefill::fullattn_pf(&self.gpu, &self.s, fa, &mut self.pool, &mut seq.table, &mut self.fa_scratch,
                                              seq.pos, t, self.mixed.ptr, self.attn_out.ptr)?;
                     } else {
                         fa.forward(&self.gpu, &self.s, &mut self.pool, &mut seq.table, &mut self.fa_scratch,
@@ -364,7 +440,7 @@ impl GpuModel {
 
             // MoE block
             if pf {
-                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_pf, t, cur,
+                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
                                    self.mixed.ptr, self.inject.ptr, &self.s)?;
             } else {
                 hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
@@ -449,7 +525,7 @@ impl GpuModel {
     /// is used through each sequence's own tables. Returns the logits of every sequence.
     pub fn decode_batch(&mut self, seqs: &mut [&mut Sequence], tokens: &[u32]) -> Result<Vec<Vec<f32>>, String> {
         let b = tokens.len();
-        assert!(b >= 1 && b <= MAX_BATCH && b == seqs.len() && b <= self.limits.max_tokens, "batch {b} out of range");
+        assert!(b >= 1 && b <= MAX_BATCH && b == seqs.len() && b <= self.sizing.max_batch && b <= self.act_rows, "batch {b} out of range");
         let ne = self.hp.n_embd;
         let hcd = self.hc_cfg.dim();
         let vocab = self.hp.vocab;
@@ -553,6 +629,11 @@ impl GpuModel {
     /// Accumulated stage times of `decode_batch` (name, ms) since the last call; resets them.
     pub fn take_ref_profile(&mut self) -> Vec<(&'static str, f64)> {
         self.ref_prof.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    /// Largest prefill chunk (token rows per `forward` call).
+    pub fn prefill_max(&self) -> usize {
+        self.sizing.prefill_chunk.unwrap_or(self.limits.max_tokens)
     }
 
     pub fn vram_free_total(&self) -> (usize, usize) {

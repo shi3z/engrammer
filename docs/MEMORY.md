@@ -148,3 +148,60 @@ them is implemented in code in this tree.
 - cuMemGetInfo deltas for small allocations read 0 or rounded; class sums are the reliable figures.
 - The hit-rate simulation uses 40 traces and an analytic wave order; the engine's wave order is ascending expert id, the
   same as the simulation.
+
+## 9. Sizing pass: freed VRAM and dynamic expert slots (measured)
+
+Raw numbers: `docs/measurements/vram_budget.json`. Example: `crates/gpu/examples/vram_budget.rs` (real `GpuModel::open_sized`,
+free memory from cuMemGetInfo, greedy ids and logit hashes of a B = 8, 8-step batched run). Test: `tests/memplan2_gpu.rs`.
+
+Correction to the mirror in section 1: `mem_breakdown mirror` allocated one copy of the prefill-side scratch. `GpuModel::open`
+allocated two (the batched prefill buffers `lin_pf`, `hc_pf`, `attn_pf` next to the decode buffers `lin_scratch`, `hc_scratch`,
+`fa_scratch`, same sizes at max_t). The open measurements below are the reference; the mirror totals are about 122 MiB low.
+
+### Changes and what they freed (mapped 3, 128 expert slots fixed, free after `open`)
+
+| Change | Freed MiB | Measurement |
+|---|---|---|
+| (a) Prefill linear, hc and full-attention scratch use the decode buffers (one set at max_t = 512) | 122 | free 513 -> 635.2; scratch stage 1443 -> 1565 (mapped 10: 5369 -> 5491) |
+| (b1) Logits buffers sized by `Sizing::max_batch` (8, not 32) | 24 | 635.2 -> 659.2 |
+| (b2) Per-token scratch and activations sized by `Sizing::prefill_chunk` (128, not 512) | 254 | 635.2 -> 889.2 |
+| (c) KV pool | 0 | Fixed allocation of `kv_pages` pages (400 MiB at 64 pages); it cannot shrink except by lowering kv_pages. Pages are already allocated lazily by the page table, so only the budget matters |
+| (d) Duplicate tensors | 0 | Inspection of the weight uploads: no tensor is uploaded twice. The batched MoE scratch (`moe_sc`, B rows, inside prepare_batched) is now the one `MoeBScratch` of the prefill path: about 2 MiB at max_b 32 (mirror measurement), 0.5 MiB at B 8 |
+| (e) CUDA graph | 0 | `graph.rs` allocates nothing in its wrapper; no graph is captured by the engine |
+
+Defaults keep the previous sizes except for the expert cache (`Sizing::default()`: max_batch 32, prefill_chunk = max_tokens,
+dynamic slots with a 512 MiB margin). With the defaults the freed 122 MiB goes to slots; the logits and chunk options are opt-in.
+
+### Expert slots (2.30 MB per expert and mapped layer, 6.59 MiB per slot index at 3 layers, 21.95 MiB at 10)
+
+| Mapped | Baseline (fixed) | Default (dynamic, margin 512) | max_batch 8 + chunk 128 (dynamic, margin 512) |
+|---|---|---|---|
+| 3 | 128 slots | 145 slots (+17), 521 MiB free | 187 slots (+59), 517 MiB free |
+| 10 | 128 slots | 220 slots (+92), 547 MiB free | 234 slots (+106), 525 MiB free |
+
+`GpuModel::open_sized` sizes the cache from the free memory left after every other allocation of open: slots =
+(free - margin) / (bytes of one slot over the mapped layers), capped at n_expert = 256. The cache constructor takes a
+fixed amount beyond its pools (about 90 MiB, the same in the baseline build), so the fit is checked after the
+allocation and retried with fewer slots if the margin is not left. The activations and logits are allocated before the
+cache, so the margin is measured against the memory that is really left.
+
+The margin is not spent on sequences. Eight sequences take about 8 x 60 MiB of linear state (section 2) plus KV pages, so
+at the 512 MiB default the B = 8 run leaves 41 MiB after the eighth sequence at mapped 3. A margin below about 500 MiB
+would run out of memory at that batch (seen once while the activations were not yet counted).
+
+### Identity
+
+- Batched decode, B = 8, 8 greedy steps (prompts [760 + i, 6511, 314]): token ids and the FNV hash of every logits row (16 per run,
+  prefill and 8 steps) are identical to the pre-change build (HEAD) at mapped 3 and mapped 10, for the dynamic and the fixed
+  128-slot cache, and for max_batch 8 with chunk 128.
+- Quality gate (98 tokens, reference `gen128.log`): PASS, token-identical, new build with the defaults.
+- `cargo test -p engrammer-gpu --test memplan2_gpu`: CPU test and the ignored B = 8 id test pass.
+- Expert cache size does not change the numerics: the cache holds the same expert bytes in any slot count.
+
+### Layout notes
+
+- The prefill-path scratch types (`LinearPrefillScratch`, `HcPfScratch`, `AttnPfScratch`) are now aliases of the decode-path
+  types with the same layout. Their fields are `pub`/`pub(crate)` so the prefill functions can use them.
+- `Limits` is unchanged (26 literals across the crates would have needed editing). The new options are in `Sizing`, passed
+  to `GpuModel::open_sized`; `open` keeps its signature.
+- `EXPERT_CACHE_SLOTS` (128) remains as a constant for reporting only.

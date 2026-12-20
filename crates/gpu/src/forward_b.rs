@@ -22,7 +22,7 @@ use engrammer_backend_cuda::{CUdeviceptr, DeviceBuf};
 use engrammer_model::hyperconnection::HcConfig;
 use engrammer_model::full_attention::FullAttnConfig;
 
-use crate::forward::{Attn, GpuModel, Sequence, MAX_BATCH};
+use crate::forward::{Attn, GpuModel, Sequence};
 use crate::fullattn_b::{self, BatchScratch, BatchTables};
 use crate::gemm_b::gemm_b;
 use crate::gemv::{gemv, WKind};
@@ -31,7 +31,7 @@ use std::time::Instant;
 use crate::hc::{self, HcWeights};
 use crate::linattn_b::{self, LinearBatchScratch};
 use crate::mem::DeviceTensor;
-use crate::moe_b::{self, MoeBScratch};
+use crate::moe_b;
 use crate::ple::PleSeq;
 use crate::sample::{self, DrawCfg, Sampler};
 
@@ -53,7 +53,6 @@ pub struct BatchedState {
     tables: BatchTables,
     bsc: BatchScratch,
     lin_sc: LinearBatchScratch,
-    moe_sc: MoeBScratch,
     sampler: Sampler,
     /// u64 [max_b] per-sequence RNG states of `sample::sample` (set by `seed_sampling`).
     rng: DeviceBuf,
@@ -159,7 +158,7 @@ impl GpuModel {
     /// One-time allocation of the batched-step scratch for up to `max_b` sequences. Call once after `open`.
     /// The KV page tables cover the whole pool (`kv_pages` pages per sequence at most).
     pub fn prepare_batched(&mut self, max_b: usize) -> Result<(), String> {
-        let cap = MAX_BATCH.min(self.limits.max_tokens);
+        let cap = self.sizing.max_batch.min(self.act_rows);
         if max_b == 0 || max_b > cap {
             return Err(format!("prepare_batched: max_b {max_b} outside 1..={cap}"));
         }
@@ -196,7 +195,6 @@ impl GpuModel {
             tables: BatchTables::new(gpu, max_b, self.limits.kv_pages, self.limits.page_size)?,
             bsc: BatchScratch::new(gpu, &fcfg, max_b, max_len)?,
             lin_sc: LinearBatchScratch::new(gpu, max_b)?,
-            moe_sc: MoeBScratch::new(gpu, &self.layers[0].moe, max_b)?,
             sampler: Sampler::new(gpu, max_b)?,
             rng: gpu.alloc(max_b * 8)?,
             qkvz: gpu.alloc(max_b * QKVZ_ROWS * 4)?,
@@ -404,7 +402,7 @@ impl GpuModel {
                 let mut rec = |n: &'static str| {
                     let _ = mark(prof, last, sprof, n);
                 };
-                moe_b::forward_marked(&self.gpu, &layer.moe, &st.moe_sc, cache, self.mixed.ptr, self.moe_out.ptr, b,
+                moe_b::forward_marked(&self.gpu, &layer.moe, &self.moe_bs, cache, self.mixed.ptr, self.moe_out.ptr, b,
                                       MOE_TH, &self.s, &mut rec)?;
             }
             hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;

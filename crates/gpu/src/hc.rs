@@ -75,10 +75,10 @@ pub fn load_head(gpu: &Gpu, g: &mut GgufFile, cfg: &HcConfig) -> Result<HcWeight
 /// Device scratch for up to `max_t` tokens. Allocate once and reuse.
 pub struct HcScratch {
     pub max_t: usize,
-    xn: DeviceBuf,
-    li: DeviceBuf,
-    lo: DeviceBuf,
-    gate: DeviceBuf,
+    pub(crate) xn: DeviceBuf,
+    pub(crate) li: DeviceBuf,
+    pub(crate) lo: DeviceBuf,
+    pub(crate) gate: DeviceBuf,
 }
 
 impl HcScratch {

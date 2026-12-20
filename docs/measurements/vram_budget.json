@@ -1,0 +1,83 @@
+{
+  "description": "Device memory after GpuModel::open (cuMemGetInfo, MiB) before and after the sizing pass; RTX 3090, 24147 MiB total. Batched identity: B=8, 8 greedy steps, logits FNV-1a per row.",
+  "baseline_head": {
+    "note": "HEAD build (EXPERT_CACHE_SLOTS = 128, prefill and decode scratch allocated twice, MoE batch scratch sized for MAX_BATCH)",
+    "free_after_open_mib": {
+      "mapped3_slots128": 513,
+      "mapped10_slots128": 2464
+    },
+    "free_after_scratch_stage_mib": {
+      "mapped3": 1443,
+      "mapped10": 5369
+    },
+    "free_after_scratch_stage_mib_new_build": {
+      "mapped3": 1565,
+      "mapped10": 5491
+    }
+  },
+  "changes_measured_mib": [
+    {
+      "id": "a",
+      "change": "prefill linear/hc/full-attention scratch shares the decode buffers (one set, max_t = 512 rows)",
+      "saved_mib": 122,
+      "method": "free after open, 128 slots, mapped 3: 513 -> 635.2; scratch stage 1443 -> 1565"
+    },
+    {
+      "id": "b1",
+      "change": "logits buffer and pinned logits sized by Sizing::max_batch (8 instead of 32)",
+      "saved_mib": 24,
+      "method": "free after open, 128 slots: 635.2 -> 659.2 (max_batch 8 alone)"
+    },
+    {
+      "id": "b2",
+      "change": "per-token scratch and activations sized by Sizing::prefill_chunk (128 instead of 512)",
+      "saved_mib": 254,
+      "method": "free after open, 128 slots: 635.2 -> 889.2 (chunk 128 alone)"
+    },
+    {
+      "id": "c",
+      "change": "KV pool: no change (fixed allocation of kv_pages pages; 400 MiB at 64 pages)",
+      "saved_mib": 0
+    },
+    {
+      "id": "d",
+      "change": "MoE batch scratch: decode and prefill share one MoeBScratch (removes the separate max_b copy)",
+      "saved_mib": "about 2 at max_b 32, 0.5 at B 8 (mirror measurement of MoeBScratch, not separately measured in open)"
+    },
+    {
+      "id": "e",
+      "change": "CUDA graph memory: none allocated (graph.rs has no device allocation in the wrapper)",
+      "saved_mib": 0
+    }
+  ],
+  "configurations_free_after_open_mib": {
+    "mapped3_slots128_shared": 635.2,
+    "mapped3_slots128_shared_max_batch8": 659.2,
+    "mapped3_slots128_shared_chunk128": 889.2,
+    "mapped3_slots128_shared_max_batch8_chunk128": 913.2,
+    "mapped3_dynamic_default_margin512": 521.2,
+    "mapped3_dynamic_max_batch8_chunk128_margin512": 517.2,
+    "mapped10_slots128_shared": 2587.2,
+    "mapped10_dynamic_default_margin512": 547.2,
+    "mapped10_dynamic_max_batch8_chunk128_margin512": 525.2
+  },
+  "expert_slots_per_mapped_layer": {
+    "mapped3_baseline": 128,
+    "mapped3_default": 145,
+    "mapped3_b8_c128": 187,
+    "mapped10_baseline": 128,
+    "mapped10_default": 220,
+    "mapped10_b8_c128": 234,
+    "slot_cost_mib_all_mapped": {
+      "mapped3": 6.586,
+      "mapped10": 21.95
+    },
+    "per_slot_per_layer_mb": 2.3
+  },
+  "identity": {
+    "b8_8_steps_ids_vs_baseline": "identical at mapped 3 and 10 (dynamic and fixed 128 slots; max_batch 8 + chunk 128)",
+    "logits_fnv_rows_compared_per_run": 16,
+    "quality_gate": "PASS: 98 ids token-identical to the reference (new build, default config)"
+  },
+  "limits_margin_note": "Default margin 512 MiB leaves 41 MiB after 8 sequences at mapped 3 (linear state 60 MiB each as measured). A margin below ~500 MiB would not cover B=8 sequences."
+}

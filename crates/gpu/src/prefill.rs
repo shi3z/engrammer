@@ -49,37 +49,10 @@ const N_V: usize = 32;
 const CONV_CH: usize = 8192;
 const VALUE_DIM: usize = 4096;
 
-/// Per-token intermediates of the linear-attention block, for up to `max_t` tokens. Same layout as linattn::LinearScratch.
-pub struct LinearPrefillScratch {
-    pub max_t: usize,
-    pub qkvz: DeviceBuf,
-    pub ba: DeviceBuf,
-    pub beta: DeviceBuf,
-    pub decay: DeviceBuf,
-    pub cv: DeviceBuf,
-    pub gated: DeviceBuf,
-}
-
-impl LinearPrefillScratch {
-    pub fn new(gpu: &Gpu, max_t: usize) -> Result<Self, String> {
-        Ok(Self {
-            max_t,
-            qkvz: gpu.alloc(max_t * QKVZ_ROWS * 4)?,
-            ba: gpu.alloc(max_t * BA_ROWS * 4)?,
-            beta: gpu.alloc(max_t * N_V * 4)?,
-            decay: gpu.alloc(max_t * N_V * 4)?,
-            cv: gpu.alloc(max_t * CONV_CH * 4)?,
-            gated: gpu.alloc(max_t * VALUE_DIM * 4)?,
-        })
-    }
-
-    pub fn free(self, gpu: &Gpu) -> Result<(), String> {
-        for b in [self.qkvz, self.ba, self.beta, self.decay, self.cv, self.gated] {
-            gpu.free(b)?;
-        }
-        Ok(())
-    }
-}
+/// Per-token intermediates of the linear-attention block for up to `max_t` tokens. The prefill path uses the same
+/// buffers as the decode path (linattn::LinearScratch, identical layout): one set is allocated by `GpuModel::open`
+/// and the two paths run one after the other on the same stream, so they share it.
+pub type LinearPrefillScratch = crate::linattn::LinearScratch;
 
 /// Sequential gated delta rule over `t` tokens (one block per value head). Reads `sc.cv`, `sc.decay`, `sc.beta`, `sc.qkvz`
 /// (z part) and writes `sc.gated`; updates `st.recurrent`. Launch only, no synchronisation.
@@ -152,27 +125,8 @@ pub fn project(gpu: &Gpu, s: &Stream, kind: WKind, w: CUdeviceptr, x: CUdevicept
     Ok(())
 }
 
-/// Scratch of `hc_mix_pf` for up to `max_t` tokens (same layout as hc::HcScratch).
-pub struct HcPfScratch {
-    pub max_t: usize,
-    xn: DeviceBuf,
-    li: DeviceBuf,
-    lo: DeviceBuf,
-    gate: DeviceBuf,
-}
-
-impl HcPfScratch {
-    pub fn new(gpu: &Gpu, cfg: &engrammer_model::hyperconnection::HcConfig, max_t: usize) -> Result<Self, String> {
-        let (dim, lr, hc) = (cfg.dim(), cfg.low_rank, cfg.hc);
-        Ok(Self {
-            max_t,
-            xn: gpu.alloc(max_t * dim * 4)?,
-            li: gpu.alloc(max_t * (lr + hc) * 4)?,
-            lo: gpu.alloc(max_t * lr * 4)?,
-            gate: gpu.alloc(max_t * dim * 4)?,
-        })
-    }
-}
+/// Scratch of `hc_mix_pf` for up to `max_t` tokens: the same buffers as hc::HcScratch, shared with the decode path.
+pub type HcPfScratch = crate::hc::HcScratch;
 
 /// `hc::hc_mix` over `t` rows with the down and up projections as `project` GEMMs (hc::hc_mix issues one GEMV per row).
 /// Same kernels and math for the rest. `x` `[T, hc, n]` -> `mixed` `[T, n]`, `inject` `[T, hc]`.
@@ -205,54 +159,9 @@ pub fn hc_mix_pf(gpu: &Gpu, cfg: &engrammer_model::hyperconnection::HcConfig, w:
 // per-token GEMV loops of the projections (q, k, v, indexer q/k, output) are `project` GEMMs. The scratch is owned
 // here because the fullattn scratch fields are private to fullattn.rs.
 
-/// Activation scratch of `fullattn_pf` for up to `max_tokens` tokens and `max_ctx` positions (same layout as
-/// fullattn::FullAttnScratch).
-pub struct AttnPfScratch {
-    pub max_tokens: usize,
-    pub max_ctx: usize,
-    max_blocks: usize,
-    qf: DeviceBuf,
-    q: DeviceBuf,
-    kraw: DeviceBuf,
-    kn: DeviceBuf,
-    vraw: DeviceBuf,
-    iqraw: DeviceBuf,
-    iq: DeviceBuf,
-    ikraw: DeviceBuf,
-    scores: DeviceBuf,
-    mask: DeviceBuf,
-    attn: DeviceBuf,
-    pages: DeviceBuf,
-}
-
-impl AttnPfScratch {
-    pub fn new(gpu: &Gpu, cfg: &engrammer_model::full_attention::FullAttnConfig, page_size: usize, max_tokens: usize,
-               max_ctx: usize) -> Result<Self, String> {
-        let f = |n: usize| gpu.alloc(n.max(1) * 4);
-        let qw = cfg.n_head * cfg.head_dim;
-        let kvw = cfg.n_head_kv * cfg.head_dim;
-        let iqw = cfg.idx_n_head * cfg.idx_dim;
-        let max_blocks = if cfg.kpool > 0 { (max_ctx / cfg.kpool).max(1) } else { 1 };
-        let ix = cfg.kpool > 0;
-        Ok(Self {
-            max_tokens,
-            max_ctx,
-            max_blocks,
-            qf: f(max_tokens * 2 * qw)?,
-            q: f(max_tokens * qw)?,
-            kraw: f(max_tokens * kvw)?,
-            kn: f(max_tokens * kvw)?,
-            vraw: f(max_tokens * kvw)?,
-            iqraw: f(if ix { max_tokens * iqw } else { 0 })?,
-            iq: f(if ix { max_tokens * iqw } else { 0 })?,
-            ikraw: f(if ix { max_tokens * cfg.idx_dim } else { 0 })?,
-            scores: f(if ix { max_tokens * max_blocks } else { 0 })?,
-            mask: gpu.alloc((if ix { max_tokens * max_blocks } else { 0 }).max(1))?,
-            attn: f(max_tokens * qw)?,
-            pages: gpu.alloc(max_ctx.div_ceil(page_size) * 4)?,
-        })
-    }
-}
+/// Activation scratch of `fullattn_pf` for up to `max_tokens` tokens and `max_ctx` positions: the same buffers as
+/// fullattn::FullAttnScratch, shared with the decode path.
+pub type AttnPfScratch = crate::fullattn::FullAttnScratch;
 
 /// `FullAttnLayer::forward` for `t` tokens at `start_pos` with the projections as GEMMs. `x` and `y` are device buffers
 /// of t * n_embd f32. Queues on `s`; no synchronisation. Same checks and kernels as fullattn.rs.
