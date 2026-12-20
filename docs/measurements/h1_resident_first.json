@@ -1,0 +1,490 @@
+{
+  "name": "H1 resident-first expert execution (batched MoE, mapped layers)",
+  "base_commit": "8946ef7",
+  "gpu": "RTX 3090 (sm_86)",
+  "date": "2026-12-20",
+  "method": {
+    "harness": "crates/gpu/examples/h1_resident_sweep.rs (mapped_sweep copy: MoE stage sum, event profile medians)",
+    "steps": "20 timed steps per rep, 16 warm-up steps, ctx 64 synthetic prompts, greedy",
+    "reps": "3 timed reps (step_ms_median = median of 3 reps); fill_wait / moe / span from 3 event-mode passes (median)",
+    "fill_wait_definition": "event-mode interval between the boundary before the wait (shared expert, or the resident group) and the boundary after the compute-stream wait on the fill event (residual stall)",
+    "moe_stage_definition": "sum of the event-mode intervals named router, top8, group, ptab, issue, shared, fill_wait, gate_up, down, combine, moe",
+    "expert_mode": "MODE_CURRENT (0) in both runs: the expert kernel set of the baseline binary; the default MODE_COMBINED of the other in-progress change is not measured here",
+    "lock": "every config is one GPU lock hold (flock $CLAUDE_JOB_DIR/tmp/gpu.lock)"
+  },
+  "runs": [
+    {
+      "label": "before: ENGRAMMER_RESIDENT_FIRST=0, M=18 S=180",
+      "log": "m18_before.log",
+      "exit": "rc=0",
+      "rows": [
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 8,
+          "expert_mode": 0,
+          "step_ms_median": 39.796,
+          "step_ms_reps": [
+            40.47,
+            39.796,
+            39.635
+          ],
+          "tok_s": 201.03,
+          "misses_per_step": 21.5,
+          "h2d_bytes_per_step": 149120,
+          "expert_pair_bytes_est_per_step": 48827855,
+          "fill_wait_ms_per_step": 3.155,
+          "fill_wait_reps": [
+            3.138,
+            3.161,
+            3.155
+          ],
+          "moe_stage_ms_per_step": 24.489,
+          "moe_stage_reps": [
+            24.364,
+            24.489,
+            24.55
+          ],
+          "moe_stages_ms": {
+            "moe": 9.745,
+            "router": 0.201,
+            "top8": 0.235,
+            "group": 0.072,
+            "issue": 0.548,
+            "shared": 0.991,
+            "fill_wait": 3.155,
+            "gate_up": 6.506,
+            "down": 2.818,
+            "combine": 0.209
+          },
+          "gpu_span_ms_per_step": 40.274,
+          "free_after_mib": 2067,
+          "used_after_mib": 22080
+        },
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 16,
+          "expert_mode": 0,
+          "step_ms_median": 50.224,
+          "step_ms_reps": [
+            50.422,
+            50.224,
+            50.143
+          ],
+          "tok_s": 318.57,
+          "misses_per_step": 35.5,
+          "h2d_bytes_per_step": 282752,
+          "expert_pair_bytes_est_per_step": 80685284,
+          "fill_wait_ms_per_step": 5.489,
+          "fill_wait_reps": [
+            5.489,
+            5.519,
+            5.463
+          ],
+          "moe_stage_ms_per_step": 32.25,
+          "moe_stage_reps": [
+            32.25,
+            32.279,
+            32.244
+          ],
+          "moe_stages_ms": {
+            "router": 0.8,
+            "top8": 0.521,
+            "group": 0.159,
+            "ptab": 0.064,
+            "shared": 2.073,
+            "gate_up": 14.042,
+            "down": 7.764,
+            "combine": 0.472,
+            "issue": 0.868,
+            "fill_wait": 5.489
+          },
+          "gpu_span_ms_per_step": 50.646,
+          "free_after_mib": 1587,
+          "used_after_mib": 22560
+        },
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 24,
+          "expert_mode": 0,
+          "step_ms_median": 61.93,
+          "step_ms_reps": [
+            61.877,
+            61.93,
+            62.178
+          ],
+          "tok_s": 387.53,
+          "misses_per_step": 42.5,
+          "h2d_bytes_per_step": 416384,
+          "expert_pair_bytes_est_per_step": 96519297,
+          "fill_wait_ms_per_step": 6.74,
+          "fill_wait_reps": [
+            6.774,
+            6.735,
+            6.74
+          ],
+          "moe_stage_ms_per_step": 39.246,
+          "moe_stage_reps": [
+            39.255,
+            39.246,
+            39.208
+          ],
+          "moe_stages_ms": {
+            "router": 1.074,
+            "top8": 0.529,
+            "group": 0.161,
+            "ptab": 0.068,
+            "shared": 2.304,
+            "gate_up": 16.515,
+            "down": 9.146,
+            "combine": 0.478,
+            "issue": 2.218,
+            "fill_wait": 6.74
+          },
+          "gpu_span_ms_per_step": 62.845,
+          "free_after_mib": 1089,
+          "used_after_mib": 23058
+        },
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 32,
+          "expert_mode": 0,
+          "step_ms_median": 77.562,
+          "step_ms_reps": [
+            77.562,
+            77.557,
+            77.834
+          ],
+          "tok_s": 412.57,
+          "misses_per_step": 78.8,
+          "h2d_bytes_per_step": 550016,
+          "expert_pair_bytes_est_per_step": 179060721,
+          "fill_wait_ms_per_step": 13.398,
+          "fill_wait_reps": [
+            13.399,
+            13.398,
+            13.351
+          ],
+          "moe_stage_ms_per_step": 52.121,
+          "moe_stage_reps": [
+            52.104,
+            52.151,
+            52.121
+          ],
+          "moe_stages_ms": {
+            "router": 1.451,
+            "top8": 0.534,
+            "group": 0.163,
+            "ptab": 0.071,
+            "shared": 2.43,
+            "gate_up": 19.698,
+            "down": 11.046,
+            "combine": 0.493,
+            "issue": 2.86,
+            "fill_wait": 13.398
+          },
+          "gpu_span_ms_per_step": 78.441,
+          "free_after_mib": 537,
+          "used_after_mib": 23610
+        }
+      ]
+    },
+    {
+      "label": "after: resident-first (default), M=18 S=180",
+      "log": "m18_after.log",
+      "exit": "rc=0",
+      "rows": [
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 8,
+          "expert_mode": 0,
+          "step_ms_median": 37.515,
+          "step_ms_reps": [
+            37.538,
+            37.382,
+            37.515
+          ],
+          "tok_s": 213.25,
+          "misses_per_step": 21.3,
+          "h2d_bytes_per_step": 149120,
+          "expert_pair_bytes_est_per_step": 48373290,
+          "fill_wait_ms_per_step": 0.153,
+          "fill_wait_reps": [
+            0.154,
+            0.146,
+            0.153
+          ],
+          "moe_stage_ms_per_step": 22.097,
+          "moe_stage_reps": [
+            22.063,
+            22.097,
+            22.133
+          ],
+          "moe_stages_ms": {
+            "moe": 9.83,
+            "router": 0.209,
+            "top8": 0.239,
+            "group": 0.072,
+            "issue": 0.492,
+            "gate_up": 7.07,
+            "down": 3.16,
+            "shared": 0.691,
+            "fill_wait": 0.153,
+            "combine": 0.189
+          },
+          "gpu_span_ms_per_step": 37.929,
+          "free_after_mib": 2067,
+          "used_after_mib": 22080
+        },
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 16,
+          "expert_mode": 0,
+          "step_ms_median": 46.294,
+          "step_ms_reps": [
+            46.294,
+            46.204,
+            46.318
+          ],
+          "tok_s": 345.62,
+          "misses_per_step": 34.6,
+          "h2d_bytes_per_step": 282752,
+          "expert_pair_bytes_est_per_step": 78639741,
+          "fill_wait_ms_per_step": 0.355,
+          "fill_wait_reps": [
+            0.351,
+            0.362,
+            0.355
+          ],
+          "moe_stage_ms_per_step": 28.372,
+          "moe_stage_reps": [
+            28.348,
+            28.403,
+            28.372
+          ],
+          "moe_stages_ms": {
+            "router": 0.82,
+            "top8": 0.535,
+            "group": 0.164,
+            "ptab": 0.066,
+            "shared": 1.48,
+            "gate_up": 15.322,
+            "down": 8.377,
+            "combine": 0.466,
+            "issue": 0.788,
+            "fill_wait": 0.355
+          },
+          "gpu_span_ms_per_step": 47.081,
+          "free_after_mib": 1587,
+          "used_after_mib": 22560
+        },
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 24,
+          "expert_mode": 0,
+          "step_ms_median": 57.925,
+          "step_ms_reps": [
+            57.95,
+            57.906,
+            57.925
+          ],
+          "tok_s": 414.33,
+          "misses_per_step": 41.0,
+          "h2d_bytes_per_step": 416384,
+          "expert_pair_bytes_est_per_step": 93072179,
+          "fill_wait_ms_per_step": 0.296,
+          "fill_wait_reps": [
+            0.296,
+            0.293,
+            0.297
+          ],
+          "moe_stage_ms_per_step": 34.93,
+          "moe_stage_reps": [
+            34.891,
+            34.93,
+            34.93
+          ],
+          "moe_stages_ms": {
+            "router": 1.093,
+            "top8": 0.538,
+            "group": 0.164,
+            "ptab": 0.07,
+            "shared": 1.551,
+            "gate_up": 18.534,
+            "down": 10.077,
+            "combine": 0.475,
+            "issue": 2.118,
+            "fill_wait": 0.296
+          },
+          "gpu_span_ms_per_step": 58.757,
+          "free_after_mib": 1089,
+          "used_after_mib": 23058
+        },
+        {
+          "M": 18,
+          "S_used": 180,
+          "B": 32,
+          "expert_mode": 0,
+          "step_ms_median": 69.324,
+          "step_ms_reps": [
+            69.332,
+            69.324,
+            69.245
+          ],
+          "tok_s": 461.6,
+          "misses_per_step": 74.3,
+          "h2d_bytes_per_step": 550016,
+          "expert_pair_bytes_est_per_step": 168908770,
+          "fill_wait_ms_per_step": 1.71,
+          "fill_wait_reps": [
+            1.709,
+            1.71,
+            1.721
+          ],
+          "moe_stage_ms_per_step": 43.482,
+          "moe_stage_reps": [
+            43.47,
+            43.506,
+            43.482
+          ],
+          "moe_stages_ms": {
+            "router": 1.474,
+            "top8": 0.541,
+            "group": 0.165,
+            "ptab": 0.071,
+            "shared": 1.805,
+            "gate_up": 22.323,
+            "down": 12.181,
+            "combine": 0.492,
+            "issue": 2.723,
+            "fill_wait": 1.71
+          },
+          "gpu_span_ms_per_step": 70.056,
+          "free_after_mib": 537,
+          "used_after_mib": 23610
+        }
+      ]
+    },
+    {
+      "label": "before: ENGRAMMER_RESIDENT_FIRST=0, M=14 S=180",
+      "log": "m14_before.log",
+      "exit": "rc=0",
+      "rows": [
+        {
+          "M": 14,
+          "S_used": 180,
+          "B": 24,
+          "expert_mode": 0,
+          "step_ms_median": 60.437,
+          "step_ms_reps": [
+            60.437,
+            60.368,
+            60.645
+          ],
+          "tok_s": 397.11,
+          "misses_per_step": 36.1,
+          "h2d_bytes_per_step": 416384,
+          "expert_pair_bytes_est_per_step": 82985370,
+          "fill_wait_ms_per_step": 5.829,
+          "fill_wait_reps": [
+            5.92,
+            5.829,
+            5.814
+          ],
+          "moe_stage_ms_per_step": 37.598,
+          "moe_stage_reps": [
+            37.743,
+            37.569,
+            37.598
+          ],
+          "moe_stages_ms": {
+            "router": 1.08,
+            "top8": 0.529,
+            "group": 0.163,
+            "ptab": 0.078,
+            "shared": 2.151,
+            "gate_up": 16.451,
+            "down": 9.119,
+            "combine": 0.481,
+            "issue": 1.731,
+            "fill_wait": 5.829
+          },
+          "gpu_span_ms_per_step": 61.24,
+          "free_after_mib": 489,
+          "used_after_mib": 23658
+        }
+      ]
+    },
+    {
+      "label": "after: resident-first (default), M=14 S=180",
+      "log": "m14_after.log",
+      "exit": "rc=0",
+      "rows": [
+        {
+          "M": 14,
+          "S_used": 180,
+          "B": 24,
+          "expert_mode": 0,
+          "step_ms_median": 56.574,
+          "step_ms_reps": [
+            56.427,
+            56.574,
+            56.642
+          ],
+          "tok_s": 424.22,
+          "misses_per_step": 34.8,
+          "h2d_bytes_per_step": 416384,
+          "expert_pair_bytes_est_per_step": 80184661,
+          "fill_wait_ms_per_step": 0.255,
+          "fill_wait_reps": [
+            0.255,
+            0.255,
+            0.265
+          ],
+          "moe_stage_ms_per_step": 33.609,
+          "moe_stage_reps": [
+            33.579,
+            33.609,
+            33.75
+          ],
+          "moe_stages_ms": {
+            "router": 1.093,
+            "top8": 0.534,
+            "group": 0.165,
+            "ptab": 0.078,
+            "shared": 1.535,
+            "gate_up": 17.996,
+            "down": 9.833,
+            "combine": 0.478,
+            "issue": 1.646,
+            "fill_wait": 0.255
+          },
+          "gpu_span_ms_per_step": 57.388,
+          "free_after_mib": 489,
+          "used_after_mib": 23658
+        }
+      ]
+    }
+  ],
+  "correctness": {
+    "run": "one GPU lock hold after the last code change (comment-only edits after it)",
+    "moe_b_gpu": "pass (resident layer 0 and cached layer 38: f32 path worst 5.2e-7 vs single-token reference; B=1..64)",
+    "moe_b_bw_gpu": "pass (moe_b_small_path_matches_per_pair, rel err 2.5e-7)",
+    "expert_cache2_gpu": "pass (batch plan equals CPU model; 120 steps, 282 fills)",
+    "expert_cache_gpu": "pass (per-pair LRU equals CPU model; 468 hits, 762 misses, 486 host fallbacks)",
+    "resident_first_gpu": "pass: (a) cached f32 output (th=64), default split (th=4) and f16 path (th=0) bitwise equal to the previous contract for B=1,8,24,32 (12 cases); (b) synthetic 40 steps / 125 waves: device LRU table, owner, miss list and every pair address equal the CPU model; resident/missed lists equal the CPU split; no victim is used by the wave; fill bytes checked; event counts per wave: 1 lookup, 1 order, 1 fill, 2 fill waits",
+    "forward_b_gpu (ignored test, run with --ignored)": "pass: token ids identical to decode_batch at all 8 steps for B=1, 3, 6 (3 mapped layers); worst relative logit diff 7.6e-5 at B=6 (same bound as before)"
+  },
+  "notes": [
+    "The brief's 15.2 ms fill wait at B=24 was not reproduced by this harness: the before run gives 6.74 ms (M=18) and 5.83 ms (M=14) with the same event metric.",
+    "Misses per step (counters[1]) are per-pair first-occurrence misses, as before (the protect flag keeps the per-pair counters).",
+    "gate_up and down stages rise by about 3 ms in total at B=24 with the split (two launches per wave); not diagnosed.",
+    "Another change in the same files (set_expert_mode, mb_gu_comb / mb_down_comb / mb_*_wpe kernels, default MODE_COMBINED) was present in the working tree during this work; these measurements pin MODE_CURRENT (0) for both before and after."
+  ]
+}

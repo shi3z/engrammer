@@ -16,6 +16,7 @@
 //! Both paths: the compute stream waits for the previous fill of the layer, the copy stream does the fill, and the
 //! compute stream waits for `fill_done[layer]` before the MoE kernels read the slots.
 //! The caller must keep the expert tensors (`MoeLayer` or the mapped buffers) alive while the cache exists.
+use std::cell::Cell;
 use std::os::raw::c_uint;
 
 use engrammer_backend_cuda::runtime::{Arg, CUevent, Event, Gpu, PinnedBuf, Stream};
@@ -133,6 +134,20 @@ pub struct ExpertCache {
     /// host-served experts (device side; `fill_counters` reads all four, `counters` the first two)
     counters: DeviceBuf,
     call: u32,
+    /// host counts of issued events (see `event_counts`)
+    n_lookup: u64,
+    n_order: u64,
+    n_fill: u64,
+    fill_waits: Cell<u64>,
+}
+
+/// Events issued by one cache since construction (host-side count, no device read).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EventCounts {
+    pub lookups: u64,
+    pub orders: u64,
+    pub fills: u64,
+    pub fill_waits: u64,
 }
 
 impl ExpertCache {
@@ -217,6 +232,7 @@ impl ExpertCache {
         Ok(Self {
             n_expert, max_pairs, layers, copy, lookup_done: Event::new()?, plan_start: Event::new()?,
             plan_end: Event::new()?, fill_start: Event::new()?, fill_end: Event::new()?, counters, call: 0,
+            n_lookup: 0, n_order: 0, n_fill: 0, fill_waits: Cell::new(0),
         })
     }
 
@@ -335,29 +351,86 @@ impl ExpertCache {
     /// without making `compute` wait for the fill; call `wait_fill` before any kernel reads `out` or the slots.
     pub fn issue(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, ids: CUdeviceptr, n_pairs: usize,
                  out: CUdeviceptr) -> Result<(), String> {
+        self.lookup_pairs(gpu, compute, layer, ids, n_pairs, out, 0)?;
+        self.fill_wave(gpu, layer)
+    }
+
+    /// Per-pair lookup of `cache_lookup` (`protect` = 0: the contract of `issue`; 1: experts resident at the start of the call
+    /// are protected from eviction by this call). Records `lookup_done`; no fill.
+    #[allow(clippy::too_many_arguments)]
+    fn lookup_pairs(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, ids: CUdeviceptr, n_pairs: usize,
+                    out: CUdeviceptr, protect: i32) -> Result<(), String> {
         if layer >= self.layers.len() || n_pairs == 0 || n_pairs > self.max_pairs {
             return Err(format!("expert_cache.resolve: layer {layer} / n_pairs {n_pairs} out of range (max {})", self.max_pairs));
         }
         self.call = self.call.checked_add(1).ok_or("expert_cache: call counter overflow")?;
         let l = &self.layers[layer];
         wait(compute, &l.fill_done)?;
+        self.fill_waits.set(self.fill_waits.get() + 1);
         gpu.launch("cache", "cache_lookup", [1, 1, 1], [256, 1, 1], 0, compute, &[
             Arg::Ptr(ids), Arg::I32(n_pairs as i32), Arg::Ptr(l.prm.ptr), Arg::Ptr(l.table.ptr), Arg::Ptr(l.owner.ptr),
             Arg::Ptr(l.stamp.ptr), Arg::I32(l.n_slots as i32), Arg::I32(l.pinned.len() as i32), Arg::U32(self.call),
-            Arg::Ptr(out), Arg::Ptr(l.miss.ptr), Arg::Ptr(l.miss_count.ptr), Arg::Ptr(self.counters.ptr)])?;
+            Arg::Ptr(out), Arg::Ptr(l.miss.ptr), Arg::Ptr(l.miss_count.ptr), Arg::Ptr(self.counters.ptr),
+            Arg::I32(protect)])?;
         self.lookup_done.record(compute)?;
+        self.n_lookup += 1;
+        Ok(())
+    }
+
+    /// Per-pair lookup of one wave (`cache_lookup` with `protect` = 1), without the fill: every expert resident at the start
+    /// of the call is touched before the first miss, so no miss of the wave takes the slot of an expert of the same wave
+    /// (the contract of `issue` can evict one that a later pair needs). A wave of at most `slots - pinned` experts always
+    /// gets a slot for each miss. `compute` waits for the previous fill of `layer` first and records `lookup_done`. Then
+    /// `order_wave` (compute) and `fill_wave` (copy stream). No host sync. Counters as `issue`.
+    pub fn lookup_wave(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, ids: CUdeviceptr, n_pairs: usize,
+                       out: CUdeviceptr) -> Result<(), String> {
+        self.lookup_pairs(gpu, compute, layer, ids, n_pairs, out, 1)
+    }
+
+    /// Resident-first split of the wave after `lookup_wave` (compute stream, device side): the wave's experts
+    /// `uniq[u_base .. u_base + min(wave_len, *nuniq - u_base))` are written to `uniq_res` (resident before the call, in
+    /// wave order) and `uniq_miss` (assigned a slot by this call), with counts in `n_res` and `n_miss` (device i32).
+    /// Consumers read these lists with their own `uniq` / `nuniq` arguments; nothing is read back to the host.
+    #[allow(clippy::too_many_arguments)]
+    pub fn order_wave(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, uniq: CUdeviceptr, nuniq: CUdeviceptr,
+                      u_base: usize, wave_len: usize, uniq_res: CUdeviceptr, uniq_miss: CUdeviceptr, n_res: CUdeviceptr,
+                      n_miss: CUdeviceptr) -> Result<(), String> {
+        if layer >= self.layers.len() || wave_len == 0 || wave_len > 256 {
+            return Err(format!("expert_cache.order_wave: layer {layer} / wave_len {wave_len} out of range (1..=256)"));
+        }
+        let l = &self.layers[layer];
+        gpu.launch("cache", "cache_order", [1, 1, 1], [256, 1, 1], 0, compute, &[
+            Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(u_base as i32), Arg::I32(wave_len as i32), Arg::Ptr(l.miss.ptr),
+            Arg::Ptr(l.miss_count.ptr), Arg::Ptr(uniq_res), Arg::Ptr(uniq_miss), Arg::Ptr(n_res), Arg::Ptr(n_miss)])?;
+        self.n_order += 1;
+        Ok(())
+    }
+
+    /// Fill of the misses of the last `lookup_wave` of `layer` on the copy stream (after `lookup_done`), then
+    /// `fill_done[layer]`. The slots it writes are victims of that lookup: not touched by the same call.
+    pub fn fill_wave(&mut self, gpu: &Gpu, layer: usize) -> Result<(), String> {
+        let l = &self.layers[layer];
         wait(&self.copy, &self.lookup_done)?;
         let max_bytes = l.spec.bytes.iter().copied().max().unwrap_or(0);
         self.fill_start.record(&self.copy)?;
         launch_fill(gpu, &self.copy, [max_bytes.div_ceil(4096) as u32, self.max_pairs as u32, 3],
                 l.miss.ptr, l.miss_count.ptr, l.prm.ptr)?;
         self.fill_end.record(&self.copy)?;
-        l.fill_done.record(&self.copy)
+        l.fill_done.record(&self.copy)?;
+        self.n_fill += 1;
+        Ok(())
     }
 
     /// `compute` waits (device side) for the last fill of `layer`.
     pub fn wait_fill(&self, compute: &Stream, layer: usize) -> Result<(), String> {
+        self.fill_waits.set(self.fill_waits.get() + 1);
         wait(compute, &self.layers[layer].fill_done)
+    }
+
+    /// Host-side count of the events this cache issued since construction (measurement and tests): lookups (lookup_done
+    /// records), order launches, fills (fill_done records), and compute-stream waits on a fill_done event.
+    pub fn event_counts(&self) -> EventCounts {
+        EventCounts { lookups: self.n_lookup, orders: self.n_order, fills: self.n_fill, fill_waits: self.fill_waits.get() }
     }
 
     /// Duration of the most recent fill in ms (CUDA events). Host wait on the fill: measurement only.

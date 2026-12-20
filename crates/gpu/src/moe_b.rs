@@ -6,11 +6,15 @@
 //! per expert, f32 GEMV path when the expert has <= `th` pairs, f16 tensor-core path otherwise -> shared expert
 //! (Q8_0 rows) -> combine.
 //!
-//! Cached (host-mapped) layers: the unique experts are processed in waves of at most `slots` experts (the cache's slot
-//! count). Per wave: `mb_wave_ids` writes the wave's pair ids (other pairs get a resident pad expert, a lookup hit),
-//! `ExpertCache::issue` fills the wave's misses into slots (device side), the shared expert runs while the first fill
-//! is in flight, then the expert kernels of the wave run on `u_base..u_base + slots` of the unique list. A wave never
-//! evicts an expert of the same wave, so no expert is read from host memory: every miss is one transfer.
+//! Cached (host-mapped) layers, resident-first (default; `ENGRAMMER_RESIDENT_FIRST=0` = previous contract): the unique
+//! experts are processed in waves of at most the layer's LRU slots (slots - pinned). Per wave: `mb_wave_ids` writes the
+//! wave's pair ids (other pairs get a pad expert of the wave); `ExpertCache::lookup_wave` decides the slots (the experts
+//! resident at the start of the wave are protected from eviction in it); `order_wave` splits the wave on the device into
+//! resident and missed experts (`uniq_res` / `uniq_miss` with device counts); `fill_wave` copies the misses on the copy
+//! stream. The resident group's expert kernels run at once, the shared expert (wave 0) overlaps the fill, and only the
+//! missed group waits for the fill event. The expert kernels read the two lists in place of `uniq` / `nuniq` (u_base 0),
+//! so the per-expert arithmetic and the per-pair outputs (and the combine order) are unchanged.
+//! Previous contract: waves of `slots` experts, one `issue` per wave (lookup + fill), then all kernels after the wait.
 //!
 //! `th`: experts with at most `th` (token, slot) pairs use the f32 path (bitwise equal to the per-pair kernels on the
 //! same bytes); larger groups use the f16 path. `th >= 64` gives f32 everywhere, `th = 0` gives f16 everywhere.
@@ -78,6 +82,12 @@ pub struct MoeBScratch {
     uniq: DeviceBuf,
     nuniq: DeviceBuf,
     rank: DeviceBuf,
+    /// resident-first split of one wave (cache_order): resident and missed experts of the wave as uniq-style lists, with
+    /// their device counts. The expert kernels read these in place of `uniq` / `nuniq` (u_base 0).
+    uniq_res: DeviceBuf,
+    uniq_miss: DeviceBuf,
+    n_res: DeviceBuf,
+    n_miss: DeviceBuf,
     /// pair ids of one wave for `ExpertCache::issue` [max_b * 8] i32
     ids_w: DeviceBuf,
     /// SwiGLU hidden per pair [max_b * 8, n_ff] and routed outputs per pair [max_b * 8, n_embd]
@@ -119,6 +129,10 @@ impl MoeBScratch {
             uniq: f(NE)?,
             nuniq: f(1)?,
             rank: f(NE)?,
+            uniq_res: f(NE)?,
+            uniq_miss: f(NE)?,
+            n_res: f(1)?,
+            n_miss: f(1)?,
             ids_w: f(np)?,
             hid: f(np * l.n_ff)?,
             dn: f(np * l.n_embd)?,
@@ -134,7 +148,7 @@ impl MoeBScratch {
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
         for b in [self.logits, self.ids, self.wts, self.ptab, self.counts, self.offs, self.list, self.uniq, self.nuniq,
-                  self.rank, self.ids_w, self.hid, self.dn, self.sh_g, self.sh_u, self.sh_h, self.sh_out, self.sh_logit,
+                  self.rank, self.uniq_res, self.uniq_miss, self.n_res, self.n_miss, self.ids_w, self.hid, self.dn, self.sh_g, self.sh_u, self.sh_h, self.sh_out, self.sh_logit,
                   self.part_a, self.part_b] {
             gpu.free(b)?;
         }
@@ -185,6 +199,30 @@ fn check_ks(kind: WKind, k: usize, ks: usize) -> Result<(), String> {
     Ok(())
 }
 
+/// Cached layers: resident-first ordering (default). `ENGRAMMER_RESIDENT_FIRST=0` selects the previous per-wave contract
+/// (one issue, then the fill wait, then all experts of the wave). Read once per process.
+fn resident_first() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    match RESIDENT_FIRST_OVERRIDE.load(Relaxed) {
+        1 => false,
+        2 => true,
+        _ => {
+            static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+            *ON.get_or_init(|| std::env::var("ENGRAMMER_RESIDENT_FIRST").map(|v| v != "0").unwrap_or(true))
+        }
+    }
+}
+
+/// 0 = the environment default, 1 = previous contract, 2 = resident-first (for tests that compare both in one process).
+static RESIDENT_FIRST_OVERRIDE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Overrides the cached-layer ordering for later calls: `Some(true)` resident-first, `Some(false)` previous contract,
+/// `None` the environment default.
+pub fn set_resident_first(on: Option<bool>) {
+    let v = match on { None => 0, Some(false) => 1, Some(true) => 2 };
+    RESIDENT_FIRST_OVERRIDE.store(v, std::sync::atomic::Ordering::Relaxed);
+}
+
 #[allow(clippy::too_many_arguments)]
 fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCache, usize)>, x: CUdeviceptr,
        out: CUdeviceptr, b: usize, th: u32, s: &Stream, ks: Option<(usize, usize)>,
@@ -232,7 +270,7 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
             mark("ptab");
             shared_stage(gpu, l, sc, x, b, s)?;
             mark("shared");
-            expert_stage(gpu, l, sc, x, th, s, 0, n_active, plan, mark)?;
+            expert_stage(gpu, l, sc, x, th, s, 0, n_active, plan, sc.uniq.ptr, sc.nuniq.ptr, mark)?;
         }
         Some((c, layer)) => {
             if layer >= c.n_layers() {
@@ -244,24 +282,49 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
                 return Err(format!("moe_b: cache layer {layer} was built from other expert tensors"));
             }
             let slots = c.n_slots();
-            let waves = waves_for(b, slots);
+            // wave size: the layer's LRU slots (slots - pinned) on the resident-first path, where the set-level plan
+            // gives every miss of a wave a victim outside the wave; `slots` on the previous contract (unchanged)
+            let rf = resident_first();
+            let wsz = if rf { c.slots(layer) - c.pinned(layer).len() } else { slots };
+            let waves = (b * NU).min(NE).div_ceil(wsz);
             for w in 0..waves {
-                let u_base = w * slots;
-                let wave_len = slots.min(n_active as usize) as u32;
+                let u_base = w * wsz;
+                let wave_len = wsz.min(n_active as usize) as u32;
                 // ids of this wave's pairs (others: pad), then the lookup and the fill of its misses
                 gpu.launch(moe, "mb_wave_ids", [1, 1, 1], [256, 1, 1], 0, s, &[
                     Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.rank.ptr), Arg::Ptr(sc.uniq.ptr),
-                    Arg::Ptr(sc.nuniq.ptr), Arg::I32(slots as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
-                c.issue(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
-                mark("issue");
-                if w == 0 {
-                    // the shared expert does not depend on the routing: queued while the first fill runs
-                    shared_stage(gpu, l, sc, x, b, s)?;
-                    mark("shared");
+                    Arg::Ptr(sc.nuniq.ptr), Arg::I32(wsz as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
+                if rf {
+                    // lookup -> device split of the wave into resident / missed experts -> fill of the misses on the copy
+                    // stream. The resident group runs at once (its slots are not written by this fill: the fill only
+                    // writes victims of this lookup); the shared expert (wave 0) overlaps the fill; only the missed group
+                    // waits for the fill event.
+                    c.lookup_wave(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
+                    c.order_wave(gpu, s, layer, sc.uniq.ptr, sc.nuniq.ptr, u_base, wave_len as usize, sc.uniq_res.ptr,
+                                 sc.uniq_miss.ptr, sc.n_res.ptr, sc.n_miss.ptr)?;
+                    c.fill_wave(gpu, layer)?;
+                    mark("issue");
+                    expert_stage(gpu, l, sc, x, th, s, 0, wave_len, plan, sc.uniq_res.ptr, sc.n_res.ptr, mark)?;
+                    if w == 0 {
+                        shared_stage(gpu, l, sc, x, b, s)?;
+                        mark("shared");
+                    }
+                    c.wait_fill(s, layer)?;
+                    mark("fill_wait");
+                    expert_stage(gpu, l, sc, x, th, s, 0, wave_len, plan, sc.uniq_miss.ptr, sc.n_miss.ptr, mark)?;
+                } else {
+                    // previous contract (ENGRAMMER_RESIDENT_FIRST=0): one issue (lookup + fill), then all experts of the wave
+                    c.issue(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
+                    mark("issue");
+                    if w == 0 {
+                        // the shared expert does not depend on the routing: queued while the first fill runs
+                        shared_stage(gpu, l, sc, x, b, s)?;
+                        mark("shared");
+                    }
+                    c.wait_fill(s, layer)?;
+                    mark("fill_wait");
+                    expert_stage(gpu, l, sc, x, th, s, u_base, wave_len, plan, sc.uniq.ptr, sc.nuniq.ptr, mark)?;
                 }
-                c.wait_fill(s, layer)?;
-                mark("fill_wait");
-                expert_stage(gpu, l, sc, x, th, s, u_base, wave_len, plan, mark)?;
             }
         }
     }
@@ -288,7 +351,8 @@ struct Plan {
 /// f16 path is chosen per expert by `th` on the device; experts outside the range are not touched.
 #[allow(clippy::too_many_arguments)]
 fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u32, s: &Stream, u_base: usize,
-                grid_y: u32, plan: Plan, mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
+                grid_y: u32, plan: Plan, uniq: CUdeviceptr, nuniq: CUdeviceptr, mark: &mut dyn FnMut(&'static str))
+                -> Result<(), String> {
     let (d, ff) = (l.n_embd, l.n_ff);
     let moe = "moe_b";
     let (kg, ku, kd) = (kind_code(l.gate_kind)?, kind_code(l.up_kind)?, kind_code(l.down_kind)?);
@@ -301,16 +365,16 @@ fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u
     gpu.launch(moe, "mb_gu_f32", [(ff / (8 * GU_TILES)) as u32, grid_y, ksg], [256, 1, 1],
                f32_smem(2, kg, ku, d / plan.ksg, GU_TILES)?, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(gu_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(ff as i32), Arg::I32(d as i32),
         Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub), Arg::Ptr(sc.part_b.ptr), Arg::U64(gu_zs)])?;
     gpu.launch(moe, "mb_gu_mma", [(ff / 64) as u32, grid_y, ksg], [128, 1, 1], 0, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(gu_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(ff as i32), Arg::I32(d as i32),
         Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub), Arg::Ptr(sc.part_b.ptr), Arg::U64(gu_zs)])?;
     if ksg > 1 {
         gpu.launch(moe, "mb_gu_sum", [(ff as u32).div_ceil(256), grid_y, 1], [256, 1, 1], 0, s, &[
             Arg::Ptr(sc.part_a.ptr), Arg::Ptr(sc.part_b.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr),
-            Arg::Ptr(sc.offs.ptr), Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32),
+            Arg::Ptr(sc.offs.ptr), Arg::Ptr(sc.list.ptr), Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(ff as i32),
             Arg::I32(ksg as i32), Arg::U64(zs_gu), Arg::I32(ub)])?;
     }
     mark("gate_up");
@@ -321,21 +385,22 @@ fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u
     gpu.launch(moe, "mb_down_f32", [(d / (8 * DN_TILES)) as u32, grid_y, ksd], [256, 1, 1],
                f32_smem(1, kd, 0, ff / plan.ksd, DN_TILES)?, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(dn_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(d as i32), Arg::I32(ff as i32),
         Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub), Arg::U64(dn_zs)])?;
     gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, ksd], [128, 1, 1], 0, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(dn_out), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-        Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
+        Arg::Ptr(sc.list.ptr), Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(d as i32), Arg::I32(ff as i32),
         Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub), Arg::U64(dn_zs)])?;
     if ksd > 1 {
         gpu.launch(moe, "mb_dn_sum", [(d as u32).div_ceil(256), grid_y, 1], [256, 1, 1], 0, s, &[
             Arg::Ptr(sc.part_a.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
-            Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ksd as i32),
+            Arg::Ptr(sc.list.ptr), Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::I32(d as i32), Arg::I32(ksd as i32),
             Arg::U64(zs_dn), Arg::I32(ub)])?;
     }
     mark("down");
     Ok(())
 }
+
 
 /// Shared expert (Q8_0 rows over all b tokens, one pass per matrix) and its sigmoid gate -> sc.sh_out, sc.sh_logit.
 fn shared_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: usize, s: &Stream) -> Result<(), String> {
@@ -435,7 +500,7 @@ pub fn bench_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b:
     let np = b * NU;
     let (ksg, ksd) = (splitk::choose_moe(l.gate_kind, l.n_ff, l.n_embd, b).ks, splitk::choose_moe(l.down_kind, l.n_embd, l.n_ff, b).ks);
     let plan = Plan { ksg, ksd, np, variant: Variant::TwoStage };
-    expert_stage(gpu, l, sc, x, th, s, 0, grid_y, plan, &mut |_| {})
+    expert_stage(gpu, l, sc, x, th, s, 0, grid_y, plan, sc.uniq.ptr, sc.nuniq.ptr, &mut |_| {})
 }
 
 /// Shared expert with `shared_stage` (`per_token` = false: gemm_b over all rows, the current code) or with the previous

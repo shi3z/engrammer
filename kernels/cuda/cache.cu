@@ -17,19 +17,28 @@
 #define FILL_THREADS 256
 #define FILL_CHUNK 16  // bytes per thread per iteration (uint4)
 
-// One block. For each pair in order: hit -> refresh LRU stamp; miss -> evict the least recently used slot that was not
+// One block. protect != 0: first touch (stamp = cur) every slot whose expert is resident at the start of the call. Then, for
+// each pair in order: hit -> refresh LRU stamp; miss -> evict the least recently used slot that was not
 // touched in this call, assign it, and append (expert, slot) to the miss list. counters[0] += hits, counters[1] += misses.
 extern "C" __global__ void cache_lookup(const int* __restrict__ ids, int n_pairs, const unsigned long long* __restrict__ prm,
                                         int* __restrict__ table, int* __restrict__ owner, unsigned* __restrict__ stamp,
                                         int n_slots, int lo, unsigned cur, unsigned long long* __restrict__ out,
                                         int* __restrict__ miss, int* __restrict__ miss_count,
-                                        unsigned long long* __restrict__ counters)
+                                        unsigned long long* __restrict__ counters, int protect)
 {
     __shared__ unsigned long long best_key[LOOKUP_THREADS];
     __shared__ int e_sh, slot_sh, mc_sh;
     const int t = threadIdx.x;
     if (t == 0) mc_sh = 0;
     __syncthreads();
+    if (protect) {
+        // every expert resident at the start of the call is touched before the first miss: no miss can take its slot
+        for (int p = t; p < n_pairs; p += LOOKUP_THREADS) {
+            const int s = table[ids[p]];
+            if (s >= 0) stamp[s] = cur;
+        }
+        __syncthreads();
+    }
 
     for (int p = 0; p < n_pairs; ++p) {
         if (t == 0) {
@@ -270,5 +279,60 @@ extern "C" __global__ void cache_fill_p(const int* __restrict__ miss, const int*
                 }
             }
         }
+    }
+}
+
+// Resident-first split of one wave (single block, 256 threads; wave = uniq[u_base .. u_base + min(wave_len, *nuniq - u_base))).
+// An expert of the wave is a miss when the lookup of this call assigned it a slot (an entry of miss[0..*miss_count)).
+// Resident experts are written in wave order to uniq_res[0..*n_res), missed experts to uniq_miss[0..*n_miss). The
+// moe_b expert kernels read these compacted lists (their own `uniq`/`nuniq` arguments), so the resident group can run
+// before the fill of the missed group has landed. wave_len <= 256 (the host guarantees it: at most 256 experts per call).
+#define ORDER_THREADS 256
+#define ORDER_MAX_EXPERT 1024
+
+extern "C" __global__ void cache_order(const int* __restrict__ uniq, const int* __restrict__ nuniq, int u_base, int wave_len,
+                                       const int* __restrict__ miss, const int* __restrict__ miss_count,
+                                       int* __restrict__ uniq_res, int* __restrict__ uniq_miss,
+                                       int* __restrict__ n_res, int* __restrict__ n_miss)
+{
+    __shared__ unsigned char mflag[ORDER_MAX_EXPERT];
+    __shared__ int sc[ORDER_THREADS];
+    __shared__ int nw_sh;
+    const int t = threadIdx.x;
+    for (int i = t; i < ORDER_MAX_EXPERT; i += ORDER_THREADS) mflag[i] = 0;
+    if (t == 0) {
+        int nw = *nuniq - u_base;
+        if (nw > wave_len) nw = wave_len;
+        nw_sh = nw < 0 ? 0 : nw;
+    }
+    __syncthreads();
+    const int nw = nw_sh;
+    const int nm = *miss_count;
+    for (int m = t; m < nm; m += ORDER_THREADS) mflag[miss[2 * m]] = 1;
+    __syncthreads();
+
+    int e = -1;
+    int is_res = 0;
+    if (t < nw) {
+        e = uniq[u_base + t];
+        is_res = mflag[e] ? 0 : 1;
+    }
+    sc[t] = is_res;
+    __syncthreads();
+    for (int off = 1; off < ORDER_THREADS; off <<= 1) {
+        const int v = (t >= off) ? sc[t - off] : 0;
+        __syncthreads();
+        sc[t] += v;
+        __syncthreads();
+    }
+    const int incl = sc[t];            // residents in [0, t] (inclusive scan)
+    const int total_res = sc[ORDER_THREADS - 1];
+    if (t < nw) {
+        if (is_res) uniq_res[incl - 1] = e;     // residents before t are incl - 1
+        else uniq_miss[t - incl] = e;           // misses before t are t - (residents before t) = t - incl
+    }
+    if (t == 0) {
+        *n_res = total_res;
+        *n_miss = nw - total_res;
     }
 }
