@@ -160,3 +160,32 @@ extern "C" __global__ void gemv_q6_k(const uint8_t* __restrict__ W, const float*
     acc = warp_sum(acc);
     if (lane == 0) y[row] = acc;
 }
+
+// F32 weights (router, norms): one warp per row.
+extern "C" __global__ void gemv_f32(const float* __restrict__ W, const float* __restrict__ x,
+                                    float* __restrict__ y, int rows, int K) {
+    int row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;
+    int lane = threadIdx.x & 31;
+    if (row >= rows) return;
+    const float* w = W + (size_t)row * K;
+    float acc = 0.f;
+    for (int k = lane; k < K; k += 32) acc += w[k] * x[k];
+    acc = warp_sum(acc);
+    if (lane == 0) y[row] = acc;
+}
+
+// BF16 weights (indexer projections): bf16 is the high half of an f32.
+extern "C" __global__ void gemv_bf16(const uint16_t* __restrict__ W, const float* __restrict__ x,
+                                     float* __restrict__ y, int rows, int K) {
+    int row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;
+    int lane = threadIdx.x & 31;
+    if (row >= rows) return;
+    const uint16_t* w = W + (size_t)row * K;
+    float acc = 0.f;
+    for (int k = lane; k < K; k += 32) {
+        float wf = __uint_as_float(((uint32_t)w[k]) << 16);
+        acc += wf * x[k];
+    }
+    acc = warp_sum(acc);
+    if (lane == 0) y[row] = acc;
+}

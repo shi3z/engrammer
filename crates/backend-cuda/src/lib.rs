@@ -2,6 +2,7 @@
 //! Weights stay in their quantized GGUF block format on the device.
 #![allow(non_camel_case_types, dead_code)]
 use std::ffi::{c_void, CString};
+pub mod runtime;
 use std::os::raw::{c_char, c_int, c_uint};
 
 pub type CUresult = c_int;

@@ -1,0 +1,10 @@
+[package]
+name = "engrammer-gpu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+engrammer-gguf = { path = "../gguf" }
+engrammer-model = { path = "../model" }
+engrammer-backend-cuda = { path = "../backend-cuda" }
