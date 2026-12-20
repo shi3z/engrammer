@@ -1,0 +1,442 @@
+{
+ "experiment": "E1 PCIe bound and overlap, mapped-10, forward_b",
+ "source_example": "crates/gpu/examples/e1_pcie.rs",
+ "cfg": {
+  "mapped": 10,
+  "cache_layers": 10,
+  "slots": 128,
+  "pair_bytes": 2301952,
+  "ctx": 64,
+  "warm": 16,
+  "timed": 16,
+  "sample_steps": 8,
+  "profile_steps": 8
+ },
+ "measured_sources": {
+  "timed_step": "16 timed steps, no debug reads (measured)",
+  "global_hits_misses": "ExpertCache counters over the timed steps (measured)",
+  "sampled_per_layer_misses": "ExpertCache::last_misses per layer at each step boundary, 8 steps (measured; exact only when waves==1)",
+  "fill_duration": "ExpertCache::last_fill_ms (CUDA events, last fill = layer 9, last wave) (measured)",
+  "stage_marks": "8 profile steps with host syncs (measured, perturbed; see notes)"
+ },
+ "rows": [
+  {
+   "B": 1,
+   "waves": 1,
+   "timed": {
+    "step_ms_mean": 15.2849,
+    "tok_s_total": 65.424,
+    "launches_per_step": 1285.0,
+    "syncs_per_step": 1.0,
+    "free_mib": 2291
+   },
+   "measured": {
+    "pairs_per_layer_per_step": 8,
+    "pairs_per_step_all_mapped": 80,
+    "unique_experts_per_step": "NOT MEASURED (no counter reachable from an example)",
+    "hits_per_step": 68.5,
+    "misses_per_step": 11.5,
+    "hit_rate": 0.85625,
+    "per_layer_misses_mean_sampled": [
+     0.5,
+     0.375,
+     0.5,
+     0.375,
+     0.25,
+     0.75,
+     1,
+     0.625,
+     1,
+     1.125
+    ],
+    "last_fill_ms_samples": [
+     0.4895,
+     0.1014,
+     0.1014,
+     0.8428,
+     0.3635,
+     0.1014,
+     0.1014,
+     1.1745
+    ],
+    "effective_fill_bw_GBps_median": 7.263343387372544,
+    "effective_fill_bw_GBps_samples": [
+     9.405319713993872,
+     8.193943996203133,
+     6.332742778541953,
+     5.879826309067687
+    ]
+   },
+   "byte_model": {
+    "pcie_bytes_per_step": 26472448.0,
+    "pcie_serial_time_ms_at_measured_bw": 3.6446642528319453,
+    "overlap_ratio_hidden_fraction": 0.9951435855891947,
+    "note": "overlap = 1 - fill_wait/serial fill time; fill_wait from profile pass (perturbed)"
+   },
+   "stage_profile_perturbed": {
+    "fill_wait_ms": 0.0177,
+    "stage_sum_ms": 140.45409999999995,
+    "ple_stage_ms": 123.5537,
+    "moe_marks_ms": {
+     "router": 0.1118,
+     "top8": 0.172,
+     "group": 0.0782,
+     "ptab": 0.0,
+     "shared": 1.9502,
+     "gate_up": 0.5201,
+     "down": 0.4461,
+     "combine": 0.5229,
+     "moe": 3.189,
+     "moe_combine": 0.4391,
+     "issue": 0.2047,
+     "fill_wait": 0.0177
+    },
+    "attention_ms": {
+     "hc_mix": 3.1346,
+     "lin_attn": 3.5921,
+     "attn_combine": 0.3807,
+     "full_attn": 1.1174
+    },
+    "head_ms": 0.7325,
+    "sample_ms": 0.1067
+   },
+   "not_measured": [
+    "unique experts per step",
+    "per-layer expert compute time",
+    "device-event wait on compute stream",
+    "DRAM bytes",
+    "compute-only bound for layers 37-39"
+   ]
+  },
+  {
+   "B": 8,
+   "waves": 1,
+   "timed": {
+    "step_ms_mean": 50.8385,
+    "tok_s_total": 157.361,
+    "launches_per_step": 2384.0,
+    "syncs_per_step": 1.0,
+    "free_mib": 1871
+   },
+   "measured": {
+    "pairs_per_layer_per_step": 64,
+    "pairs_per_step_all_mapped": 640,
+    "unique_experts_per_step": "NOT MEASURED (no counter reachable from an example)",
+    "hits_per_step": 612.12,
+    "misses_per_step": 27.88,
+    "hit_rate": 0.9564375,
+    "per_layer_misses_mean_sampled": [
+     2.25,
+     1.875,
+     2.5,
+     3.625,
+     6.125,
+     4.25,
+     3.25,
+     2.875,
+     3.375,
+     3.875
+    ],
+    "last_fill_ms_samples": [
+     2.9123,
+     0.8509,
+     2.5364,
+     0.7332,
+     1.0199,
+     0.2836,
+     0.7168,
+     2.2036
+    ],
+    "effective_fill_bw_GBps_median": 6.3879117759704425,
+    "effective_fill_bw_GBps_samples": [
+     5.532968444185008,
+     8.115943119050417,
+     6.352966409083741,
+     9.418788870703766,
+     4.514073928816551,
+     8.116897038081806,
+     6.4228571428571435,
+     6.267794518061354
+    ]
+   },
+   "byte_model": {
+    "pcie_bytes_per_step": 64178421.76,
+    "pcie_serial_time_ms_at_measured_bw": 10.04685474859272,
+    "overlap_ratio_hidden_fraction": 0.9980889541572511,
+    "note": "overlap = 1 - fill_wait/serial fill time; fill_wait from profile pass (perturbed)"
+   },
+   "stage_profile_perturbed": {
+    "fill_wait_ms": 0.0192,
+    "stage_sum_ms": 197.5215,
+    "ple_stage_ms": 140.2731,
+    "moe_marks_ms": {
+     "router": 0.1601,
+     "top8": 0.1716,
+     "group": 0.0701,
+     "ptab": 0.0,
+     "shared": 7.9908,
+     "gate_up": 3.6923,
+     "down": 1.7909,
+     "combine": 0.1695,
+     "moe": 17.7202,
+     "moe_combine": 0.4167,
+     "issue": 0.3896,
+     "fill_wait": 0.0192
+    },
+    "attention_ms": {
+     "hc_mix": 6.4271,
+     "lin_attn": 10.7168,
+     "attn_combine": 0.4238,
+     "full_attn": 3.2944
+    },
+    "head_ms": 2.8438,
+    "sample_ms": 0.1116
+   },
+   "not_measured": [
+    "unique experts per step",
+    "per-layer expert compute time",
+    "device-event wait on compute stream",
+    "DRAM bytes",
+    "compute-only bound for layers 37-39"
+   ]
+  },
+  {
+   "B": 16,
+   "waves": 1,
+   "timed": {
+    "step_ms_mean": 89.8736,
+    "tok_s_total": 178.028,
+    "launches_per_step": 1450.0,
+    "syncs_per_step": 1.0,
+    "free_mib": 1391
+   },
+   "measured": {
+    "pairs_per_layer_per_step": 128,
+    "pairs_per_step_all_mapped": 1280,
+    "unique_experts_per_step": "NOT MEASURED (no counter reachable from an example)",
+    "hits_per_step": 1210.94,
+    "misses_per_step": 69.06,
+    "hit_rate": 0.9460468750000001,
+    "per_layer_misses_mean_sampled": [
+     5.625,
+     5.25,
+     6.625,
+     7.875,
+     9.5,
+     7.75,
+     6.875,
+     5.5,
+     6,
+     7.75
+    ],
+    "last_fill_ms_samples": [
+     2.6573,
+     5.5757,
+     4.6776,
+     2.9204,
+     4.8292,
+     1.9753,
+     1.0117,
+     4.5363
+    ],
+    "effective_fill_bw_GBps_median": 5.296788591821662,
+    "effective_fill_bw_GBps_samples": [
+     7.796473111805215,
+     3.7156891511379735,
+     3.936979647682572,
+     7.094085741679222,
+     4.766735691211795,
+     5.826841492431529,
+     9.101322526440644,
+     4.059611577717523
+    ]
+   },
+   "byte_model": {
+    "pcie_bytes_per_step": 158972805.12,
+    "pcie_serial_time_ms_at_measured_bw": 30.01305458281966,
+    "overlap_ratio_hidden_fraction": 0.9989604523620245,
+    "note": "overlap = 1 - fill_wait/serial fill time; fill_wait from profile pass (perturbed)"
+   },
+   "stage_profile_perturbed": {
+    "fill_wait_ms": 0.0312,
+    "stage_sum_ms": 312.9249000000001,
+    "ple_stage_ms": 211.2836,
+    "moe_marks_ms": {
+     "router": 1.1017,
+     "top8": 0.7349,
+     "group": 0.3007,
+     "ptab": 0.1944,
+     "shared": 21.7081,
+     "gate_up": 21.5425,
+     "down": 8.7438,
+     "combine": 0.8798,
+     "moe": 0.0,
+     "moe_combine": 0.3762,
+     "issue": 0.6131,
+     "fill_wait": 0.0312
+    },
+    "attention_ms": {
+     "hc_mix": 13.5095,
+     "lin_attn": 15.9028,
+     "attn_combine": 0.545,
+     "full_attn": 4.1255
+    },
+    "head_ms": 3.1591,
+    "sample_ms": 0.1197
+   },
+   "not_measured": [
+    "unique experts per step",
+    "per-layer expert compute time",
+    "device-event wait on compute stream",
+    "DRAM bytes",
+    "compute-only bound for layers 37-39"
+   ]
+  },
+  {
+   "B": 24,
+   "waves": 2,
+   "timed": {
+    "step_ms_mean": 112.4743,
+    "tok_s_total": 213.382,
+    "launches_per_step": 1576.0,
+    "syncs_per_step": 1.0,
+    "free_mib": 911
+   },
+   "measured": {
+    "pairs_per_layer_per_step": 192,
+    "pairs_per_step_all_mapped": 1920,
+    "unique_experts_per_step": "NOT MEASURED (no counter reachable from an example)",
+    "hits_per_step": 3748.69,
+    "misses_per_step": 91.31,
+    "hit_rate": 0.9762213541666667,
+    "per_layer_misses_mean_sampled": null,
+    "last_fill_ms_samples": [
+     0.1024,
+     0.1024,
+     0.1024,
+     0.1024,
+     0.1024,
+     0.1014,
+     0.1055,
+     0.1055
+    ],
+    "effective_fill_bw_GBps_median": null,
+    "effective_fill_bw_GBps_samples": []
+   },
+   "byte_model": {
+    "pcie_bytes_per_step": 210191237.12,
+    "pcie_serial_time_ms_at_measured_bw": null,
+    "overlap_ratio_hidden_fraction": null,
+    "note": "overlap = 1 - fill_wait/serial fill time; fill_wait from profile pass (perturbed)"
+   },
+   "stage_profile_perturbed": {
+    "fill_wait_ms": 1.5831,
+    "stage_sum_ms": 199.83010000000002,
+    "ple_stage_ms": 82.9393,
+    "moe_marks_ms": {
+     "router": 1.3828,
+     "top8": 0.7189,
+     "group": 0.3001,
+     "ptab": 0.1958,
+     "shared": 30.5188,
+     "gate_up": 22.7129,
+     "down": 10.328,
+     "combine": 0.7361,
+     "moe": 0.0,
+     "moe_combine": 0.4115,
+     "issue": 1.5054,
+     "fill_wait": 1.5831
+    },
+    "attention_ms": {
+     "hc_mix": 14.0126,
+     "lin_attn": 20.9378,
+     "attn_combine": 0.6358,
+     "full_attn": 4.8602
+    },
+    "head_ms": 3.2387,
+    "sample_ms": 0.1168
+   },
+   "not_measured": [
+    "unique experts per step",
+    "per-layer expert compute time",
+    "device-event wait on compute stream",
+    "DRAM bytes",
+    "compute-only bound for layers 37-39",
+    "per-layer misses: waves=2, last wave only"
+   ]
+  },
+  {
+   "B": 32,
+   "waves": 2,
+   "timed": {
+    "step_ms_mean": 267.566,
+    "tok_s_total": 119.597,
+    "launches_per_step": 1632.0,
+    "syncs_per_step": 1.0,
+    "free_mib": 427
+   },
+   "measured": {
+    "pairs_per_layer_per_step": 256,
+    "pairs_per_step_all_mapped": 2560,
+    "unique_experts_per_step": "NOT MEASURED (no counter reachable from an example)",
+    "hits_per_step": 4930.69,
+    "misses_per_step": 189.31,
+    "hit_rate": 0.9630253906249999,
+    "per_layer_misses_mean_sampled": null,
+    "last_fill_ms_samples": [
+     0.1126,
+     0.1137,
+     0.1137,
+     0.1137,
+     0.1116,
+     0.1137,
+     0.1137,
+     0.1126
+    ],
+    "effective_fill_bw_GBps_median": null,
+    "effective_fill_bw_GBps_samples": []
+   },
+   "byte_model": {
+    "pcie_bytes_per_step": 435782533.12,
+    "pcie_serial_time_ms_at_measured_bw": null,
+    "overlap_ratio_hidden_fraction": null,
+    "note": "overlap = 1 - fill_wait/serial fill time; fill_wait from profile pass (perturbed)"
+   },
+   "stage_profile_perturbed": {
+    "fill_wait_ms": 1.2043,
+    "stage_sum_ms": 358.2131999999999,
+    "ple_stage_ms": 186.5916,
+    "moe_marks_ms": {
+     "router": 1.7568,
+     "top8": 0.7157,
+     "group": 0.2903,
+     "ptab": 0.1949,
+     "shared": 73.1117,
+     "gate_up": 25.0926,
+     "down": 12.4606,
+     "combine": 0.74,
+     "moe": 0.0,
+     "moe_combine": 0.4328,
+     "issue": 1.9371,
+     "fill_wait": 1.2043
+    },
+    "attention_ms": {
+     "hc_mix": 14.1896,
+     "lin_attn": 26.5606,
+     "attn_combine": 0.6234,
+     "full_attn": 5.7989
+    },
+    "head_ms": 3.1271,
+    "sample_ms": 0.118
+   },
+   "not_measured": [
+    "unique experts per step",
+    "per-layer expert compute time",
+    "device-event wait on compute stream",
+    "DRAM bytes",
+    "compute-only bound for layers 37-39",
+    "per-layer misses: waves=2, last wave only"
+   ]
+  }
+ ]
+}
