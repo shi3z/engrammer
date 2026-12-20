@@ -1,0 +1,65 @@
+--- a/crates/gpu/src/hc.rs
++++ b/crates/gpu/src/hc.rs
+@@ -10,7 +10,8 @@
+ use engrammer_gguf::GgufFile;
+ use engrammer_model::hyperconnection::HcConfig;
+ 
+-use crate::gemv::{gemv, WKind};
++use crate::gemm_b::gemm_b;
++use crate::gemv::WKind;
+ use crate::mem::{upload_tensor, DeviceTensor};
+ 
+ const BLOCK: u32 = 256;
+@@ -159,11 +160,8 @@
+                &[Arg::Ptr(x), Arg::Ptr(w.norm.ptr()), Arg::Ptr(xn), Arg::I32(n as i32), Arg::I32(hc as i32),
+                  Arg::F32(cfg.eps)])?;
+ 
+-    // 2. down projection, one GEMV per token: li[t] = W_down xn[t]
+-    for tok in 0..t {
+-        gemv(gpu, w.down_kind, w.down.ptr(), xn + (tok * dim * 4) as u64, li + (tok * rows_down * 4) as u64,
+-             rows_down, dim, s)?;
+-    }
++    // 2. down projection over the t rows: li[t] = W_down xn[t] (one gemm_b: each weight row read once for all rows)
++    gemm_b(gpu, w.down_kind, w.down.ptr(), xn, li, rows_down, dim, t, s)?;
+ 
+     // 3. scale by 1/hc, lo = silu(li[..lr]), inject = li[lr..]
+     let with_inject = inject.is_some();
+@@ -173,10 +171,8 @@
+                &[Arg::Ptr(li), Arg::Ptr(lo), Arg::Ptr(inject_ptr), Arg::I32(t as i32), Arg::I32(lr as i32),
+                  Arg::I32(hc as i32), Arg::I32(rows_down as i32), Arg::I32(with_inject as i32)])?;
+ 
+-    // 4. up projection, one GEMV per token: gate[t] = W_up lo[t]
+-    for tok in 0..t {
+-        gemv(gpu, w.up_kind, w.up.ptr(), lo + (tok * lr * 4) as u64, gate + (tok * dim * 4) as u64, dim, lr, s)?;
+-    }
++    // 4. up projection over the t rows: gate[t] = W_up lo[t] (one gemm_b)
++    gemm_b(gpu, w.up_kind, w.up.ptr(), lo, gate, dim, lr, t, s)?;
+ 
+     // 5. mixed[t,c] = (1/hc) sum_s xn[t,s,c] * sigmoid(gate[t,s,c])
+     gpu.launch("hc", "hc_gated_mean", [(n as u32).div_ceil(128), t as u32, 1], [128, 1, 1], 0, s,
+--- a/crates/gpu/src/ple.rs
++++ b/crates/gpu/src/ple.rs
+@@ -14,6 +14,7 @@
+ use engrammer_model::hparams::Hparams;
+ use engrammer_model::ple::{segment_rows, Ple, PleConfig, PleTable};
+ 
++use crate::gemm_b::gemm_b;
+ use crate::gemv::gemv;
+ use crate::mem::{upload_tensor, DeviceTensor};
+ 
+@@ -231,12 +232,9 @@
+         let f = 4u64;
+         let kind_k = self.key.wkind().unwrap();
+         let kind_v = self.value.wkind().unwrap();
+-        for t in 0..t_n as u64 {
+-            gemv(gpu, kind_k, self.key.ptr(), emb + t * ne as u64 * f, self.key_out.ptr + t * hd as u64 * f, hd, ne, cs)?;
+-        }
+-        for t in 0..t_n as u64 {
+-            gemv(gpu, kind_v, self.value.ptr(), emb + t * ne as u64 * f, self.val_out.ptr + t * ne as u64 * f, ne, ne, cs)?;
+-        }
++        // key / value projections of the t_n rows: one gemm_b each (weights read once for all rows)
++        gemm_b(gpu, kind_k, self.key.ptr(), emb, self.key_out.ptr, hd, ne, t_n, cs)?;
++        gemm_b(gpu, kind_v, self.value.ptr(), emb, self.val_out.ptr, ne, ne, t_n, cs)?;
+         let grid = [hc as u32, t_n as u32, 1];
+         let block = [256u32, 1, 1];
+         gpu.launch("util", "util_rms_grouped", grid, block, 0, cs, &[

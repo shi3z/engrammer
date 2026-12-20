@@ -22,9 +22,10 @@ use crate::mem::{upload_tensor, DeviceTensor};
 use crate::expert_cache::{ExpertCache, LayerSpec};
 use crate::moe::{moe_forward, moe_forward_cached, MoeLayer, MoeScratch};
 
-/// Device expert cache for the mapped layers (decode and small batches; sized for EXPERT_CACHE_MAX_T tokens).
+/// Device expert cache for the mapped layers. Sized for MAX_BATCH tokens (waves of `moe_b::forward_cached` issue up to
+/// MAX_BATCH * n_expert_used pairs per call). The per-call `decode_batch` / `forward` paths gate on EXPERT_CACHE_MAX_T.
 pub const EXPERT_CACHE_SLOTS: usize = 128;
-const EXPERT_CACHE_MAX_T: usize = 8;
+pub(crate) const EXPERT_CACHE_MAX_T: usize = 8;
 use crate::ple::{PleGpu, PleSeq};
 
 /// Limits fixed at open time. The KV pool holds `kv_pages` pages of `page_size` positions (all full layers together).
@@ -37,16 +38,16 @@ pub struct Limits {
     pub mapped_expert_layers: usize,
 }
 
-enum Attn {
+pub(crate) enum Attn {
     Linear(LinearWeightsGpu),
     Full(FullAttnLayer),
 }
 
-struct Layer {
-    hc_attn: HcWeights,
-    hc_ffn: HcWeights,
-    attn: Attn,
-    moe: MoeLayer,
+pub(crate) struct Layer {
+    pub(crate) hc_attn: HcWeights,
+    pub(crate) hc_ffn: HcWeights,
+    pub(crate) attn: Attn,
+    pub(crate) moe: MoeLayer,
 }
 
 /// Per-sequence state. Recurrent and conv states are owned by the sequence and never shared implicitly.
@@ -66,30 +67,35 @@ pub struct GpuModel {
     pub gpu: Gpu,
     pub hp: Hparams,
     pub limits: Limits,
-    hc_cfg: HcConfig,
-    lin_dims: LinearDims,
-    layers: Vec<Layer>,
-    head: HcWeights,
-    output: DeviceTensor,
-    pool: KvPool,
-    fa_scratch: FullAttnScratch,
-    lin_scratch: LinearScratch,
-    hc_scratch: HcScratch,
-    moe_scratch: MoeScratch,
-    ple: PleGpu,
-    s: Stream,
-    res_a: DeviceBuf,
-    res_b: DeviceBuf,
-    mixed: DeviceBuf,
-    inject: DeviceBuf,
-    attn_out: DeviceBuf,
-    moe_out: DeviceBuf,
-    head_out: DeviceBuf,
-    emb: DeviceBuf,
-    logits: DeviceBuf,
-    logits_host: PinnedBuf,
-    emb_host: PinnedBuf,
-    cpu: Weights,
+    pub(crate) hc_cfg: HcConfig,
+    pub(crate) lin_dims: LinearDims,
+    pub(crate) layers: Vec<Layer>,
+    pub(crate) head: HcWeights,
+    pub(crate) output: DeviceTensor,
+    pub(crate) pool: KvPool,
+    pub(crate) fa_scratch: FullAttnScratch,
+    pub(crate) lin_scratch: LinearScratch,
+    pub(crate) hc_scratch: HcScratch,
+    pub(crate) moe_scratch: MoeScratch,
+    pub(crate) ple: PleGpu,
+    pub(crate) s: Stream,
+    pub(crate) res_a: DeviceBuf,
+    pub(crate) res_b: DeviceBuf,
+    pub(crate) mixed: DeviceBuf,
+    pub(crate) inject: DeviceBuf,
+    pub(crate) attn_out: DeviceBuf,
+    pub(crate) moe_out: DeviceBuf,
+    pub(crate) head_out: DeviceBuf,
+    pub(crate) emb: DeviceBuf,
+    pub(crate) logits: DeviceBuf,
+    pub(crate) logits_host: PinnedBuf,
+    pub(crate) emb_host: PinnedBuf,
+    pub(crate) cpu: Weights,
+    /// Scratch and tables of the batched step (`prepare_batched`); None until it is called.
+    pub(crate) bat: Option<crate::forward_b::BatchedState>,
+    /// Stage timing of `decode_batch` (reference path), see `set_ref_profiling`.
+    pub(crate) ref_prof: Option<Vec<(&'static str, f64)>>,
+    pub(crate) ref_last: std::time::Instant,
 }
 
 /// Largest number of sequences decoded in one call.
@@ -160,7 +166,7 @@ impl GpuModel {
         let expert_cache = if limits.mapped_expert_layers > 0 {
             let first = hp.n_layer - limits.mapped_expert_layers;
             let specs: Vec<LayerSpec> = layers[first..].iter().map(|l| LayerSpec::from_moe(&l.moe)).collect();
-            Some(ExpertCache::new(&gpu, &specs, hp.n_expert, EXPERT_CACHE_SLOTS, EXPERT_CACHE_MAX_T * hp.n_expert_used)?)
+            Some(ExpertCache::new(&gpu, &specs, hp.n_expert, EXPERT_CACHE_SLOTS, MAX_BATCH * hp.n_expert_used)?)
         } else {
             None
         };
@@ -194,7 +200,20 @@ impl GpuModel {
             ple,
             s,
             cpu,
+            bat: None,
+            ref_prof: None,
+            ref_last: std::time::Instant::now(),
         })
+    }
+
+    /// Returns a sequence's KV pages to the pool and frees its linear-attention state (its device memory).
+    /// The sequence must not be used afterwards.
+    pub fn release_sequence(&mut self, mut seq: Sequence) -> Result<(), String> {
+        seq.table.release_all(&mut self.pool);
+        for st in seq.lin.drain(..).flatten() {
+            st.free(&self.gpu)?;
+        }
+        Ok(())
     }
 
     pub fn new_sequence(&mut self) -> Result<Sequence, String> {
@@ -313,7 +332,8 @@ impl GpuModel {
         self.s.sync()?;
         let _ = hc_n;
         seq.pos += t;
-        Ok(self.logits_host.as_slice().chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+        // one row only: the pinned buffer holds MAX_BATCH rows
+        Ok(self.logits_host.as_slice()[..self.hp.vocab * 4].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
     }
 
     /// Batched decode: one new token for each of `seqs` (B = tokens.len() <= MAX_BATCH), in one pass over the layers.
@@ -337,6 +357,10 @@ impl GpuModel {
             self.gpu.h2d_async(self.emb.ptr, self.emb_host.as_slice().as_ptr(), b * ne * 4, &self.s)?;
         }
         hc::hc_init(&self.gpu, &self.hc_cfg, b, self.emb.ptr, self.res_a.ptr, &self.s)?;
+        if self.ref_prof.is_some() {
+            self.ref_last = std::time::Instant::now();
+        }
+        crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "prologue")?;
         let mut cur = self.res_a.ptr;
         let mut nxt = self.res_b.ptr;
         let row_hc = (hcd * 4) as u64;
@@ -355,6 +379,7 @@ impl GpuModel {
             let layer = &self.layers[il];
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, b, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
+            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "hc_mix")?;
             for i in 0..b {
                 let x = self.mixed.ptr + i as u64 * row_e;
                 let y = self.attn_out.ptr + i as u64 * row_e;
@@ -370,11 +395,14 @@ impl GpuModel {
                     }
                 }
             }
+            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, if matches!(layer.attn, Attn::Linear(_)) { "lin_attn" } else { "full_attn" })?;
             hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "attn_combine")?;
             std::mem::swap(&mut cur, &mut nxt);
 
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, b, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
+            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "hc_mix")?;
             match self.expert_cache.as_mut() {
                 Some(c) if b <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {
                     let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
@@ -383,7 +411,9 @@ impl GpuModel {
                 }
                 _ => moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, b, &self.s)?,
             }
+            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "moe")?;
             hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "moe_combine")?;
             std::mem::swap(&mut cur, &mut nxt);
         }
         // head for every row, then one logits GEMV per row (the LM head reads its weights once per row here;
@@ -394,6 +424,7 @@ impl GpuModel {
             gemv(&self.gpu, kind, self.output.ptr(), self.head_out.ptr + i as u64 * row_e,
                  self.logits.ptr + (i * vocab * 4) as u64, vocab, ne, &self.s)?;
         }
+        crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "head")?;
         self.gpu.d2h_async(self.logits_host.as_mut_slice().as_mut_ptr(), self.logits.ptr, b * vocab * 4, &self.s)?;
         self.s.sync()?;
         for sq in seqs.iter_mut() {
@@ -404,6 +435,17 @@ impl GpuModel {
             .map(|i| all[i * vocab * 4..(i + 1) * vocab * 4]
                 .chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
             .collect())
+    }
+
+    /// Stage timing of `decode_batch` (every stage boundary syncs the stream). Measurement only.
+    pub fn set_ref_profiling(&mut self, on: bool) {
+        self.ref_prof = if on { Some(Vec::new()) } else { None };
+        self.ref_last = std::time::Instant::now();
+    }
+
+    /// Accumulated stage times of `decode_batch` (name, ms) since the last call; resets them.
+    pub fn take_ref_profile(&mut self) -> Vec<(&'static str, f64)> {
+        self.ref_prof.as_mut().map(std::mem::take).unwrap_or_default()
     }
 
     pub fn vram_free_total(&self) -> (usize, usize) {

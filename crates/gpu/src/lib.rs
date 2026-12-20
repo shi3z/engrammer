@@ -16,5 +16,6 @@ pub mod ple;
 pub mod sample;
 pub mod prefill;
 pub mod forward;
+pub mod forward_b;
 pub mod graph;
 pub mod vce;
