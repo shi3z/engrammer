@@ -256,10 +256,17 @@ impl Gpu {
         check(unsafe { cuMemsetD8Async(dst, v, bytes, s.0) }, "cuMemsetD8Async")
     }
 
-    pub fn mem_info(&self) -> (usize, usize) {
+    /// (free, total) device memory in bytes. A failed query is an error, never a zero reading: a zero free value
+    /// would make admission control refuse work forever.
+    pub fn try_mem_info(&self) -> Result<(usize, usize), String> {
         let (mut f, mut t) = (0usize, 0usize);
-        unsafe { cuMemGetInfo_v2(&mut f, &mut t) };
-        (f, t)
+        check(unsafe { cuMemGetInfo_v2(&mut f, &mut t) }, "cuMemGetInfo")?;
+        Ok((f, t))
+    }
+
+    /// Same as `try_mem_info`; panics if the driver query fails.
+    pub fn mem_info(&self) -> (usize, usize) {
+        self.try_mem_info().expect("cuMemGetInfo failed")
     }
 
     /// Launches `module::func` on stream `s`. `shared` is dynamic shared memory in bytes.

@@ -14,6 +14,7 @@ pub mod moe;
 pub mod moe_b;
 pub mod ple;
 pub mod sample;
+pub mod sched;
 pub mod prefill;
 pub mod forward;
 pub mod forward_b;
