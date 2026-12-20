@@ -180,15 +180,19 @@ impl PleGpu {
         self.copy_done[slot].synchronize()
     }
 
-    /// Runs the layer block for the T tokens staged in `slot`, in place on `hidden` (T x hc*n_embd f32, device).
-    /// Enqueued on the compute stream; `sync` waits for it.
-    pub fn apply(&self, gpu: &Gpu, seq: &mut PleSeq, slot: usize, hidden: CUdeviceptr) -> Result<(), String> {
+    /// Runs the layer block on the module's own compute stream (standalone use, e.g. tests); `sync` waits for it.
+    pub fn apply_on_own_stream(&self, gpu: &Gpu, seq: &mut PleSeq, slot: usize, hidden: CUdeviceptr) -> Result<(), String> {
+        self.apply(gpu, seq, slot, hidden, &self.compute)
+    }
+
+    /// Runs the layer block for the T tokens staged in `slot`, in place on `hidden` (T x hc*n_embd f32, device), on the
+    /// caller's stream `cs`. The caller's stream must be the one that runs the following layers, so that ordering holds.
+    pub fn apply(&self, gpu: &Gpu, seq: &mut PleSeq, slot: usize, hidden: CUdeviceptr, cs: &Stream) -> Result<(), String> {
         let t_n = self.staged[slot];
         assert!(t_n > 0, "apply without stage");
         let (ne, hc, hd) = (self.n_embd, self.hc, self.hd);
         let (k, dil) = (self.kernel, self.dilation);
         let hist_rows = (k - 1) * dil;
-        let cs = &self.compute;
         wait_event(cs, &self.copy_done[slot])?;
         let emb = self.emb[slot].ptr;
         let f = 4u64;

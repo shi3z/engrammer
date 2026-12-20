@@ -1,0 +1,280 @@
+//! Integrated GPU forward pass of Qwen4-35B-A3B. Activations stay on the device for the whole forward call; the only
+//! device-to-host transfer per call is the final logits row. Routing never leaves the device. PLE rows are gathered
+//! on the CPU ahead of time and copied through pinned memory on a dedicated stream.
+//!
+//! Buffers are allocated in `GpuModel::open` (weights, KV pool, scratch, activations); nothing is allocated per token.
+//! The forward call issues kernels only; synchronisation happens once, at the end, to read the logits.
+use engrammer_backend_cuda::runtime::{Arg, Gpu, PinnedBuf, Stream};
+use engrammer_backend_cuda::{CUdeviceptr, DeviceBuf};
+use engrammer_gguf::GgufFile;
+use engrammer_model::full_attention::compress_ratios;
+use engrammer_model::hparams::Hparams;
+use engrammer_model::hyperconnection::HcConfig;
+use engrammer_model::linear_attention::LinearDims;
+use engrammer_model::weights::Weights;
+use std::path::PathBuf;
+
+use crate::fullattn::{FullAttnLayer, FullAttnScratch, KvPool, PageTable};
+use crate::gemv::{gemv, WKind};
+use crate::hc::{self, HcScratch, HcWeights};
+use crate::linattn::{self, LinearScratch, LinearStateGpu, LinearWeightsGpu};
+use crate::mem::{upload_tensor, DeviceTensor};
+use crate::moe::{moe_forward, MoeLayer, MoeScratch};
+use crate::ple::{PleGpu, PleSeq};
+
+/// Limits fixed at open time. The KV pool holds `kv_pages` pages of `page_size` positions (all full layers together).
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    pub max_tokens: usize,
+    pub page_size: usize,
+    pub kv_pages: usize,
+    /// Number of trailing layers whose routed experts live in mapped host memory (VRAM budget, see docs/VRAM_BUDGET.md).
+    pub mapped_expert_layers: usize,
+}
+
+enum Attn {
+    Linear(LinearWeightsGpu),
+    Full(FullAttnLayer),
+}
+
+struct Layer {
+    hc_attn: HcWeights,
+    hc_ffn: HcWeights,
+    attn: Attn,
+    moe: MoeLayer,
+}
+
+/// Per-sequence state. Recurrent and conv states are owned by the sequence and never shared implicitly.
+pub struct Sequence {
+    pub table: PageTable,
+    pub lin: Vec<Option<LinearStateGpu>>,
+    pub ple: PleSeq,
+    pub pos: usize,
+}
+
+pub struct GpuModel {
+    pub gpu: Gpu,
+    pub hp: Hparams,
+    pub limits: Limits,
+    hc_cfg: HcConfig,
+    lin_dims: LinearDims,
+    layers: Vec<Layer>,
+    head: HcWeights,
+    output: DeviceTensor,
+    pool: KvPool,
+    fa_scratch: FullAttnScratch,
+    lin_scratch: LinearScratch,
+    hc_scratch: HcScratch,
+    moe_scratch: MoeScratch,
+    ple: PleGpu,
+    s: Stream,
+    res_a: DeviceBuf,
+    res_b: DeviceBuf,
+    mixed: DeviceBuf,
+    inject: DeviceBuf,
+    attn_out: DeviceBuf,
+    moe_out: DeviceBuf,
+    head_out: DeviceBuf,
+    emb: DeviceBuf,
+    logits: DeviceBuf,
+    logits_host: PinnedBuf,
+    emb_host: PinnedBuf,
+    cpu: Weights,
+}
+
+fn f32_buf(gpu: &Gpu, n: usize) -> Result<DeviceBuf, String> {
+    gpu.alloc(n.max(1) * 4)
+}
+
+impl GpuModel {
+    /// Loads the model onto the device. `shards` are the two GGUF files; a third handle is opened for CPU lookups.
+    pub fn open(shards: &[PathBuf], gpu_ordinal: i32, limits: Limits) -> Result<Self, String> {
+        let gpu = Gpu::open(gpu_ordinal)?;
+        let mut g = GgufFile::open(shards).map_err(|e| e.to_string())?;
+        let hp = Hparams::from_gguf(&g)?;
+        let hc_cfg = HcConfig::from_hparams(&hp);
+        let lin_dims = LinearDims::from_hparams(&hp);
+        let ratios = compress_ratios(&g)?;
+        let s = gpu.stream()?;
+        let max_t = limits.max_tokens;
+        let ne = hp.n_embd;
+        let hcd = hc_cfg.dim();
+
+        let mut layers = Vec::with_capacity(hp.n_layer);
+        let mut kv_layer = 0usize;
+        let mut kv_cfg: Option<engrammer_model::full_attention::FullAttnConfig> = None;
+        for il in 0..hp.n_layer {
+            let hc_attn = hc::load_mix(&gpu, &mut g, &hc_cfg, &format!("blk.{il}.hc_attn"))?;
+            let hc_ffn = hc::load_mix(&gpu, &mut g, &hc_cfg, &format!("blk.{il}.hc_ffn"))?;
+            let attn = if hp.recurrent[il] {
+                Attn::Linear(LinearWeightsGpu::upload(&gpu, &mut g, il)?)
+            } else {
+                let cfg = engrammer_model::full_attention::FullAttnConfig::from_hparams(&hp, ratios[il]);
+                let layer = FullAttnLayer::load(&gpu, &mut g, il, cfg.clone(), kv_layer)?;
+                if kv_cfg.is_none() {
+                    kv_cfg = Some(cfg.clone());
+                }
+                kv_layer += 1;
+                Attn::Full(layer)
+            };
+            let mapped = il + limits.mapped_expert_layers >= hp.n_layer;
+            let moe = MoeLayer::load_with(&gpu, &mut g, il, &hp, mapped)?;
+            layers.push(Layer { hc_attn, hc_ffn, attn, moe });
+            if il % 8 == 7 || il == hp.n_layer - 1 {
+                eprintln!("load: layer {il} done, device free {} MiB", gpu.mem_info().0 >> 20);
+            }
+        }
+        let n_full = kv_layer;
+        let base = kv_cfg.ok_or("no full-attention layer")?;
+        let kvcfg = crate::fullattn::kv_config(&base, limits.page_size, n_full)?;
+        let pool = KvPool::new(&gpu, kvcfg, limits.kv_pages)?;
+        eprintln!("load: KV pool, device free {} MiB", gpu.mem_info().0 >> 20);
+
+        let head = hc::load_head(&gpu, &mut g, &hc_cfg)?;
+        let output = upload_tensor(&gpu, &mut g, "output.weight")?;
+        let ple = PleGpu::new(&gpu, &mut g, &hp, max_t)?;
+        let fa_cfg = engrammer_model::full_attention::FullAttnConfig::from_hparams(&hp, 4);
+        let fa_scratch = FullAttnScratch::new(&gpu, &fa_cfg, limits.page_size, max_t, limits.page_size * limits.kv_pages)?;
+        let lin_scratch = LinearScratch::new(&gpu, max_t)?;
+        let hc_scratch = HcScratch::new(&gpu, &hc_cfg, max_t)?;
+        let moe_scratch = MoeScratch::new(&gpu, &layers[0].moe, max_t)?;
+        eprintln!("load: scratch, device free {} MiB", gpu.mem_info().0 >> 20);
+
+        let cpu = Weights::new(GgufFile::open(shards).map_err(|e| e.to_string())?);
+        let vocab = hp.vocab;
+        let logits_host = gpu.pinned(vocab * 4)?;
+        let emb_host = gpu.pinned(max_t * ne * 4)?;
+        Ok(Self {
+            res_a: f32_buf(&gpu, max_t * hcd)?,
+            res_b: f32_buf(&gpu, max_t * hcd)?,
+            mixed: f32_buf(&gpu, max_t * ne)?,
+            inject: f32_buf(&gpu, max_t * hc_cfg.hc)?,
+            attn_out: f32_buf(&gpu, max_t * ne)?,
+            moe_out: f32_buf(&gpu, max_t * ne)?,
+            head_out: f32_buf(&gpu, ne)?,
+            emb: f32_buf(&gpu, max_t * ne)?,
+            logits: f32_buf(&gpu, vocab)?,
+            logits_host,
+            emb_host,
+            gpu,
+            hp,
+            limits,
+            hc_cfg,
+            lin_dims,
+            layers,
+            head,
+            output,
+            pool,
+            fa_scratch,
+            lin_scratch,
+            hc_scratch,
+            moe_scratch,
+            ple,
+            s,
+            cpu,
+        })
+    }
+
+    pub fn new_sequence(&mut self) -> Result<Sequence, String> {
+        let table = PageTable::new(self.limits.page_size)?;
+        let mut lin = Vec::with_capacity(self.hp.n_layer);
+        for il in 0..self.hp.n_layer {
+            lin.push(if self.hp.recurrent[il] { Some(LinearStateGpu::zeros(&self.gpu, &self.s)?) } else { None });
+        }
+        let ple = self.ple.new_seq(&self.gpu)?;
+        Ok(Sequence { table, lin, ple, pos: 0 })
+    }
+
+    /// Runs `tokens` (prefill when more than one, decode when one) and returns the logits of the last token.
+    /// Kernels are queued on one stream; the only synchronisation is the final logits read.
+    pub fn forward(&mut self, seq: &mut Sequence, tokens: &[u32]) -> Result<Vec<f32>, String> {
+        self.run(seq, tokens, None)
+    }
+
+    /// Debug mode: also returns the residual [T, hc, n_embd] after every layer. Synchronises after each layer, so it is
+    /// for verification only; the normal path never synchronises inside the forward call.
+    pub fn forward_traced(&mut self, seq: &mut Sequence, tokens: &[u32]) -> Result<(Vec<f32>, Vec<Vec<f32>>), String> {
+        let mut tr = Vec::new();
+        let logits = self.run(seq, tokens, Some(&mut tr))?;
+        Ok((logits, tr))
+    }
+
+    fn run(&mut self, seq: &mut Sequence, tokens: &[u32], mut trace: Option<&mut Vec<Vec<f32>>>) -> Result<Vec<f32>, String> {
+        let t = tokens.len();
+        assert!(t >= 1 && t <= self.limits.max_tokens, "token count {t} out of range");
+        let ne = self.hp.n_embd;
+        let hcd = self.hc_cfg.dim();
+        let hc_n = self.hc_cfg.hc;
+
+        // embedding rows (CPU lookup of quantized rows, the only host-side tensor data per call)
+        {
+            let host = self.emb_host.as_mut_slice();
+            for (i, &tok) in tokens.iter().enumerate() {
+                let row = self.cpu.row("token_embd.weight", tok as usize)?;
+                for (c, v) in row.iter().enumerate() {
+                    host[(i * ne + c) * 4..(i * ne + c) * 4 + 4].copy_from_slice(&v.to_le_bytes());
+                }
+            }
+            self.gpu.h2d_async(self.emb.ptr, self.emb_host.as_slice().as_ptr(), t * ne * 4, &self.s)?;
+        }
+        // PLE rows: gathered on the CPU and copied on the PLE copy stream; the block runs at layer 1
+        self.ple.stage(&self.gpu, &mut seq.ple, 0, tokens)?;
+
+        hc::hc_init(&self.gpu, &self.hc_cfg, t, self.emb.ptr, self.res_a.ptr, &self.s)?;
+        let mut cur = self.res_a.ptr;
+        let mut nxt = self.res_b.ptr;
+
+        for il in 0..self.hp.n_layer {
+            if il == 1 {
+                self.ple.wait_staged(0)?;
+                self.ple.apply(&self.gpu, &mut seq.ple, 0, cur, &self.s)?;
+            }
+            let layer = &self.layers[il];
+            // attention / linear attention
+            hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
+                       self.mixed.ptr, self.inject.ptr, &self.s)?;
+            match &layer.attn {
+                Attn::Linear(w) => {
+                    let st = seq.lin[il].as_mut().ok_or("missing linear state")?;
+                    linattn::prefill(&self.gpu, &self.s, &self.lin_dims, w, st, &mut self.lin_scratch,
+                                     self.mixed.ptr, self.attn_out.ptr, t)?;
+                }
+                Attn::Full(fa) => {
+                    fa.forward(&self.gpu, &self.s, &mut self.pool, &mut seq.table, &mut self.fa_scratch,
+                               seq.pos, t, self.mixed.ptr, self.attn_out.ptr)?;
+                }
+            }
+            hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            std::mem::swap(&mut cur, &mut nxt);
+
+            // MoE block
+            hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
+                       self.mixed.ptr, self.inject.ptr, &self.s)?;
+            moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, t, &self.s)?;
+            hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            std::mem::swap(&mut cur, &mut nxt);
+            if let Some(tr) = trace.as_deref_mut() {
+                self.s.sync()?;
+                let mut host = vec![0u8; t * hcd * 4];
+                self.gpu.d2h_async(host.as_mut_ptr(), cur, host.len(), &self.s)?;
+                self.s.sync()?;
+                tr.push(host.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect());
+            }
+        }
+
+        // head: hc head for the last token, then output.weight (Q6_K) over the vocabulary
+        let last = cur + ((t - 1) * hcd * 4) as u64;
+        hc::hc_head(&self.gpu, &self.hc_cfg, &self.head, &self.hc_scratch, 1, last, self.head_out.ptr, &self.s)?;
+        let kind = self.output.wkind().ok_or("output.weight has no GEMV kernel")?;
+        gemv(&self.gpu, kind, self.output.ptr(), self.head_out.ptr, self.logits.ptr, self.hp.vocab, ne, &self.s)?;
+        self.gpu.d2h_async(self.logits_host.as_mut_slice().as_mut_ptr(), self.logits.ptr, self.hp.vocab * 4, &self.s)?;
+        self.s.sync()?;
+        let _ = hc_n;
+        seq.pos += t;
+        Ok(self.logits_host.as_slice().chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+    }
+
+    pub fn vram_free_total(&self) -> (usize, usize) {
+        self.gpu.mem_info()
+    }
+}

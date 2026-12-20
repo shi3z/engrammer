@@ -288,8 +288,9 @@ impl FullAttnLayer {
         if t > sc.max_tokens || start_pos + t > sc.max_ctx {
             return Err(format!("call of {t} tokens at {start_pos} exceeds scratch ({} tokens, {} positions)", sc.max_tokens, sc.max_ctx));
         }
-        if start_pos != table.len() {
-            return Err(format!("start position {start_pos} != sequence length {}", table.len()));
+        // shared page table: the first full layer of a call extends it; later layers see the same start (<= length)
+        if start_pos > table.len() {
+            return Err(format!("start position {start_pos} beyond sequence length {}", table.len()));
         }
         let pc = pool.cfg;
         let kvw = c.n_head_kv * c.head_dim;

@@ -42,6 +42,28 @@ pub struct MoeLayer {
     pub down_shexp: DeviceTensor,
     /// F32 [n_embd]
     pub gate_inp_shexp: DeviceTensor,
+    /// Quantization kind of the routed tensors (varies per layer in the UD mix: gate/up Q4_K or Q5_K, down Q5_K or Q6_K)
+    pub gate_kind: WKind,
+    pub up_kind: WKind,
+    pub down_kind: WKind,
+    /// Host backing of the routed experts when they are not resident in VRAM (empty when resident).
+    pub backing: Vec<engrammer_backend_cuda::runtime::MappedBuf>,
+}
+
+fn expert_kind(t: &DeviceTensor, name: &str, allowed: &[WKind]) -> Result<WKind, String> {
+    let k = t.wkind().ok_or_else(|| format!("{name}: no kernel for {:?}", t.ty))?;
+    if !allowed.contains(&k) {
+        return Err(format!("{name}: unsupported type {:?}", t.ty));
+    }
+    Ok(k)
+}
+
+fn sel_kernel(k: WKind) -> &'static str {
+    match k {
+        WKind::Q4K => "moe_gemv_q4k_sel",
+        WKind::Q5K => "moe_gemv_q5k_sel",
+        _ => "moe_gemv_q6k_sel",
+    }
 }
 
 fn check_tensor(t: &DeviceTensor, name: &str, ty: GgmlType, dims: &[u64]) -> Result<(), String> {
@@ -55,11 +77,28 @@ impl MoeLayer {
     /// Uploads the MoE tensors of `layer` (about 0.5 GB for the Qwen4-35B-A3B experts).
     /// The kernels assume 256 experts and top-8 routing.
     pub fn load(gpu: &Gpu, g: &mut GgufFile, layer: usize, hp: &Hparams) -> Result<Self, String> {
+        Self::load_with(gpu, g, layer, hp, false)
+    }
+
+    /// `mapped = true` keeps the routed experts in mapped host memory (zero-copy, read over PCIe by the kernels).
+    pub fn load_with(gpu: &Gpu, g: &mut GgufFile, layer: usize, hp: &Hparams, mapped: bool) -> Result<Self, String> {
         if hp.n_expert != 256 || hp.n_expert_used != 8 {
             return Err(format!("moe_gpu: kernels need n_expert 256 and n_expert_used 8, got {} / {}", hp.n_expert, hp.n_expert_used));
         }
         let (d, ff, ffs, ne) = (hp.n_embd as u64, hp.n_ff_exp as u64, hp.n_ff_shexp as u64, hp.n_expert as u64);
         let name = |s: &str| format!("blk.{layer}.{s}.weight");
+        let mut backing = Vec::new();
+        let (gate_exps, up_exps, down_exps) = if mapped {
+            let mut take = |n: &str| -> Result<DeviceTensor, String> {
+                let (t, m) = crate::mem::upload_tensor_mapped(gpu, g, &name(n))?;
+                backing.push(m);
+                Ok(t)
+            };
+            (take("ffn_gate_exps")?, take("ffn_up_exps")?, take("ffn_down_exps")?)
+        } else {
+            (upload_tensor(gpu, g, &name("ffn_gate_exps"))?, upload_tensor(gpu, g, &name("ffn_up_exps"))?,
+             upload_tensor(gpu, g, &name("ffn_down_exps"))?)
+        };
         let l = MoeLayer {
             n_embd: hp.n_embd,
             n_ff: hp.n_ff_exp,
@@ -67,34 +106,48 @@ impl MoeLayer {
             n_expert: hp.n_expert,
             n_used: hp.n_expert_used,
             router: upload_tensor(gpu, g, &name("ffn_gate_inp"))?,
-            gate_exps: upload_tensor(gpu, g, &name("ffn_gate_exps"))?,
-            up_exps: upload_tensor(gpu, g, &name("ffn_up_exps"))?,
-            down_exps: upload_tensor(gpu, g, &name("ffn_down_exps"))?,
+            gate_exps,
+            up_exps,
+            down_exps,
             gate_shexp: upload_tensor(gpu, g, &name("ffn_gate_shexp"))?,
             up_shexp: upload_tensor(gpu, g, &name("ffn_up_shexp"))?,
             down_shexp: upload_tensor(gpu, g, &name("ffn_down_shexp"))?,
             gate_inp_shexp: upload_tensor(gpu, g, &name("ffn_gate_inp_shexp"))?,
+            gate_kind: WKind::Q4K,
+            up_kind: WKind::Q4K,
+            down_kind: WKind::Q5K,
+            backing,
         };
         check_tensor(&l.router, "ffn_gate_inp", GgmlType::F32, &[d, ne])?;
-        check_tensor(&l.gate_exps, "ffn_gate_exps", GgmlType::Q4K, &[d, ff, ne])?;
-        check_tensor(&l.up_exps, "ffn_up_exps", GgmlType::Q4K, &[d, ff, ne])?;
-        check_tensor(&l.down_exps, "ffn_down_exps", GgmlType::Q5K, &[ff, d, ne])?;
+        check_tensor(&l.gate_exps, "ffn_gate_exps", l.gate_exps.ty, &[d, ff, ne])?;
+        check_tensor(&l.up_exps, "ffn_up_exps", l.up_exps.ty, &[d, ff, ne])?;
+        check_tensor(&l.down_exps, "ffn_down_exps", l.down_exps.ty, &[ff, d, ne])?;
         check_tensor(&l.gate_shexp, "ffn_gate_shexp", GgmlType::Q8_0, &[d, ffs])?;
         check_tensor(&l.up_shexp, "ffn_up_shexp", GgmlType::Q8_0, &[d, ffs])?;
         check_tensor(&l.down_shexp, "ffn_down_shexp", GgmlType::Q8_0, &[ffs, d])?;
         check_tensor(&l.gate_inp_shexp, "ffn_gate_inp_shexp", GgmlType::F32, &[d])?;
+        let mut l = l;
+        l.gate_kind = expert_kind(&l.gate_exps, "ffn_gate_exps", &[WKind::Q4K, WKind::Q5K])?;
+        l.up_kind = expert_kind(&l.up_exps, "ffn_up_exps", &[WKind::Q4K, WKind::Q5K])?;
+        l.down_kind = expert_kind(&l.down_exps, "ffn_down_exps", &[WKind::Q5K, WKind::Q6K])?;
         Ok(l)
     }
 
     /// Device bytes of the expert tensors read per routed (token, expert) pair: gate + up + down.
     pub fn expert_bytes_per_pair(&self) -> usize {
         let d = self.n_embd;
-        self.n_ff * WKind::Q4K.row_bytes(d) * 2 + d * WKind::Q5K.row_bytes(self.n_ff)
+        self.n_ff * self.gate_kind.row_bytes(d) * 2 + d * self.down_kind.row_bytes(self.n_ff)
     }
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
+        // mapped expert tensors are owned by `backing` (dropped with self), not by the device allocator
+        let mapped = !self.backing.is_empty();
         for t in [self.router, self.gate_exps, self.up_exps, self.down_exps, self.gate_shexp, self.up_shexp,
                   self.down_shexp, self.gate_inp_shexp] {
+            let is_expert = matches!(t.ty, GgmlType::Q4K | GgmlType::Q5K | GgmlType::Q6K) && t.dims.len() == 3;
+            if mapped && is_expert {
+                continue;
+            }
             gpu.free(t.buf)?;
         }
         Ok(())
@@ -174,22 +227,23 @@ pub fn moe_forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out
                &[Arg::Ptr(sc.logits.ptr), Arg::Ptr(sc.ids.ptr), Arg::Ptr(sc.wts.ptr)])?;
 
     // 3. routed experts: gate and up read token rows of x, down reads the per-pair hidden rows
-    let gate_eb = (ff * WKind::Q4K.row_bytes(d)) as u64;
-    let down_eb = (d * WKind::Q5K.row_bytes(ff)) as u64;
+    let gate_eb = (ff * l.gate_kind.row_bytes(d)) as u64;
+    let up_eb = (ff * l.up_kind.row_bytes(d)) as u64;
+    let down_eb = (d * l.down_kind.row_bytes(ff)) as u64;
     let sel = |func: &'static str, w: CUdeviceptr, xin: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize,
                x_per_pair: i32, eb: u64| -> Result<(), String> {
         gpu.launch("moe", func, [rows.div_ceil(8) as u32, np as u32, 1], [256, 1, 1], 0, s,
                    &[Arg::Ptr(w), Arg::Ptr(xin), Arg::Ptr(y), Arg::Ptr(sc.ids.ptr), Arg::I32(rows as i32),
                      Arg::I32(k as i32), Arg::I32(nu as i32), Arg::I32(x_per_pair), Arg::U64(eb)])
     };
-    sel("moe_gemv_q4k_sel", l.gate_exps.ptr(), x, sc.gate.ptr, ff, d, 0, gate_eb)?;
-    sel("moe_gemv_q4k_sel", l.up_exps.ptr(), x, sc.up.ptr, ff, d, 0, gate_eb)?;
+    sel(sel_kernel(l.gate_kind), l.gate_exps.ptr(), x, sc.gate.ptr, ff, d, 0, gate_eb)?;
+    sel(sel_kernel(l.up_kind), l.up_exps.ptr(), x, sc.up.ptr, ff, d, 0, up_eb)?;
     let swiglu = |g: CUdeviceptr, u: CUdeviceptr, h: CUdeviceptr, n: usize| -> Result<(), String> {
         gpu.launch("moe", "moe_swiglu", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
                    &[Arg::Ptr(g), Arg::Ptr(u), Arg::Ptr(h), Arg::I32(n as i32)])
     };
     swiglu(sc.gate.ptr, sc.up.ptr, sc.hid.ptr, np * ff)?;
-    sel("moe_gemv_q5k_sel", l.down_exps.ptr(), sc.hid.ptr, sc.down.ptr, d, ff, 1, down_eb)?;
+    sel(sel_kernel(l.down_kind), l.down_exps.ptr(), sc.hid.ptr, sc.down.ptr, d, ff, 1, down_eb)?;
 
     // 4. shared expert (Q8_0 GEMVs, per token) and its sigmoid gate
     for i in 0..t {

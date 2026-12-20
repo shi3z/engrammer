@@ -26,6 +26,7 @@ extern "C" {
     fn cuStreamSynchronize(s: CUstream) -> CUresult;
     fn cuMemHostAlloc(p: *mut *mut c_void, bytes: usize, flags: c_uint) -> CUresult;
     fn cuMemFreeHost(p: *mut c_void) -> CUresult;
+    fn cuMemHostGetDevicePointer_v2(dptr: *mut CUdeviceptr, p: *mut c_void, flags: c_uint) -> CUresult;
     fn cuMemcpyHtoDAsync_v2(dst: CUdeviceptr, src: *const c_void, bytes: usize, s: CUstream) -> CUresult;
     fn cuMemcpyDtoHAsync_v2(dst: *mut c_void, src: CUdeviceptr, bytes: usize, s: CUstream) -> CUresult;
     fn cuMemcpyDtoDAsync_v2(dst: CUdeviceptr, src: CUdeviceptr, bytes: usize, s: CUstream) -> CUresult;
@@ -114,6 +115,26 @@ impl Drop for Event {
     }
 }
 
+/// Page-locked host memory mapped into the device address space (zero-copy): kernels read it over PCIe through `dev`.
+/// Used for weights that do not fit in VRAM. The host pointer is for loading only.
+pub struct MappedBuf {
+    pub host: *mut c_void,
+    pub dev: CUdeviceptr,
+    pub bytes: usize,
+}
+
+impl MappedBuf {
+    pub fn as_mut_slice(&mut self) -> &mut [u8] {
+        unsafe { std::slice::from_raw_parts_mut(self.host as *mut u8, self.bytes) }
+    }
+}
+
+impl Drop for MappedBuf {
+    fn drop(&mut self) {
+        unsafe { cuMemFreeHost(self.host) };
+    }
+}
+
 /// A typed kernel argument. Pointers are device addresses.
 #[derive(Clone, Copy, Debug)]
 pub enum Arg {
@@ -161,6 +182,15 @@ impl Gpu {
         let mut p: *mut c_void = std::ptr::null_mut();
         check(unsafe { cuMemHostAlloc(&mut p, bytes.max(1), 0) }, "cuMemHostAlloc")?;
         Ok(PinnedBuf { ptr: p, bytes })
+    }
+
+    /// Host memory that is also addressable from kernels (CU_MEMHOSTALLOC_DEVICEMAP).
+    pub fn mapped(&self, bytes: usize) -> Result<MappedBuf, String> {
+        let mut p: *mut c_void = std::ptr::null_mut();
+        check(unsafe { cuMemHostAlloc(&mut p, bytes.max(1), 0x02) }, "cuMemHostAlloc(DEVICEMAP)")?;
+        let mut d: CUdeviceptr = 0;
+        check(unsafe { cuMemHostGetDevicePointer_v2(&mut d, p, 0) }, "cuMemHostGetDevicePointer")?;
+        Ok(MappedBuf { host: p, dev: d, bytes })
     }
 
     pub fn alloc(&self, bytes: usize) -> Result<DeviceBuf, String> {

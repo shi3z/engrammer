@@ -8,3 +8,6 @@ license.workspace = true
 engrammer-gguf = { path = "../gguf" }
 engrammer-model = { path = "../model" }
 engrammer-backend-cuda = { path = "../backend-cuda" }
+
+[dev-dependencies]
+engrammer-tokenizer = { path = "../tokenizer" }

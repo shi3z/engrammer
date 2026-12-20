@@ -195,3 +195,47 @@ extern "C" __global__ void moe_combine(const float* __restrict__ down, const flo
         out[(size_t)t * d + i] = acc + sig * sh[(size_t)t * d + i];
     }
 }
+
+// Selected-expert GEMV, Q6_K weights (210-byte super-blocks; same contract as moe_gemv_q4k_sel).
+extern "C" __global__ void moe_gemv_q6k_sel(const uint8_t* __restrict__ W, const float* __restrict__ X,
+                                            float* __restrict__ Y, const int* __restrict__ ids, int rows, int K,
+                                            int n_slots, int x_per_pair, unsigned long long expert_bytes) {
+    int p = blockIdx.y;
+    int row = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32;
+    int lane = threadIdx.x & 31;
+    if (row >= rows) return;
+    int e = ids[p];
+    int nb = K / 256;
+    const uint8_t* wr = W + (unsigned long long)e * expert_bytes + (size_t)row * nb * 210;
+    const float* xv = X + (size_t)(x_per_pair ? p : p / n_slots) * K;
+    float acc = 0.f;
+    for (int b = lane; b < nb; b += 32) {
+        const uint8_t* blk = wr + b * 210;
+        const uint8_t* ql_all = blk;
+        const uint8_t* qh_all = blk + 128;
+        const int8_t* sc_all = reinterpret_cast<const int8_t*>(blk + 192);
+        float d = f16(blk + 208);
+        const float* xb = xv + b * 256;
+        float s = 0.f;
+        for (int half = 0; half < 2; ++half) {
+            const uint8_t* ql = ql_all + half * 64;
+            const uint8_t* qh = qh_all + half * 32;
+            const int8_t* sc = sc_all + half * 8;
+            int yo = half * 128;
+            for (int l = 0; l < 32; ++l) {
+                int is = l / 16;
+                int q1 = ((ql[l] & 0xf) | (((qh[l] >> 0) & 3) << 4)) - 32;
+                int q2 = ((ql[l + 32] & 0xf) | (((qh[l] >> 2) & 3) << 4)) - 32;
+                int q3 = ((ql[l] >> 4) | (((qh[l] >> 4) & 3) << 4)) - 32;
+                int q4 = ((ql[l + 32] >> 4) | (((qh[l] >> 6) & 3) << 4)) - 32;
+                s += d * sc[is] * q1 * xb[yo + l];
+                s += d * sc[is + 2] * q2 * xb[yo + l + 32];
+                s += d * sc[is + 4] * q3 * xb[yo + l + 64];
+                s += d * sc[is + 6] * q4 * xb[yo + l + 96];
+            }
+        }
+        acc += s;
+    }
+    acc = warp_sum(acc);
+    if (lane == 0) Y[(size_t)p * rows + row] = acc;
+}

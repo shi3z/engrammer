@@ -102,7 +102,7 @@ fn gpu_ple_matches_cpu_five_tokens() {
     // layer block
     let h0 = hidden_input(t_n * hd);
     let hidden = dev_upload(&s.gpu, &h0);
-    s.ple.apply(&s.gpu, &mut seq, 0, hidden.ptr).unwrap();
+    s.ple.apply_on_own_stream(&s.gpu, &mut seq, 0, hidden.ptr).unwrap();
     s.ple.sync().unwrap();
     let gpu_out = dev_download(&s.gpu, hidden.ptr, t_n * hd);
     let gpu_hist = dev_download(&s.gpu, seq.hist.ptr, seq.hist.bytes / 4);
@@ -132,8 +132,8 @@ fn gpu_ple_double_buffered_split_matches_cpu() {
     let hidden = dev_upload(&s.gpu, &h0);
     s.ple.stage(&s.gpu, &mut seq, 0, &toks[..split]).unwrap();
     s.ple.stage(&s.gpu, &mut seq, 1, &toks[split..]).unwrap();
-    s.ple.apply(&s.gpu, &mut seq, 0, hidden.ptr).unwrap();
-    s.ple.apply(&s.gpu, &mut seq, 1, hidden.ptr + (split * hd * 4) as CUdeviceptr).unwrap();
+    s.ple.apply_on_own_stream(&s.gpu, &mut seq, 0, hidden.ptr).unwrap();
+    s.ple.apply_on_own_stream(&s.gpu, &mut seq, 1, hidden.ptr + (split * hd * 4) as CUdeviceptr).unwrap();
     s.ple.sync().unwrap();
     let gpu_out = dev_download(&s.gpu, hidden.ptr, toks.len() * hd);
 
