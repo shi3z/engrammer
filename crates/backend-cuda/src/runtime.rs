@@ -70,12 +70,17 @@ pub const KERNEL_IMAGES: &[(&str, &[u8])] = &[
     ("gemv", include_bytes!("../../../kernels/cuda/gemv_quant.cubin")),
     ("moe", include_bytes!("../../../kernels/cuda/moe.cubin")),
     ("linattn", include_bytes!("../../../kernels/cuda/linattn.cubin")),
+    ("linattn_b", include_bytes!("../../../kernels/cuda/linattn_b.cubin")),
     ("fullattn", include_bytes!("../../../kernels/cuda/fullattn.cubin")),
+    ("fullattn_b", include_bytes!("../../../kernels/cuda/fullattn_b.cubin")),
     ("hc", include_bytes!("../../../kernels/cuda/hc.cubin")),
     ("util", include_bytes!("../../../kernels/cuda/util.cubin")),
     ("cache", include_bytes!("../../../kernels/cuda/cache.cubin")),
     ("prefill", include_bytes!("../../../kernels/cuda/prefill.cubin")),
     ("fuse", include_bytes!("../../../kernels/cuda/fuse.cubin")),
+    ("gemm_b", include_bytes!("../../../kernels/cuda/gemm_b.cubin")),
+    ("moe_b", include_bytes!("../../../kernels/cuda/moe_b.cubin")),
+    ("sample", include_bytes!("../../../kernels/cuda/sample.cubin")),
 ];
 
 /// A stream handle. Operations queued on it run in order; different streams may overlap.

@@ -3,12 +3,17 @@
 //! inside a layer.
 pub mod expert_cache;
 pub mod fullattn;
+pub mod fullattn_b;
+pub mod gemm_b;
 pub mod gemv;
 pub mod hc;
 pub mod linattn;
+pub mod linattn_b;
 pub mod mem;
 pub mod moe;
+pub mod moe_b;
 pub mod ple;
+pub mod sample;
 pub mod prefill;
 pub mod forward;
 pub mod graph;
