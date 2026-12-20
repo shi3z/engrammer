@@ -543,7 +543,7 @@ impl GpuModel {
         if self.ref_prof.is_some() {
             self.ref_last = std::time::Instant::now();
         }
-        crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "prologue")?;
+        crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "prologue")?;
         let mut cur = self.res_a.ptr;
         let mut nxt = self.res_b.ptr;
         let row_hc = (hcd * 4) as u64;
@@ -562,7 +562,7 @@ impl GpuModel {
             let layer = &self.layers[il];
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, b, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
-            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "hc_mix")?;
+            crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "hc_mix")?;
             for i in 0..b {
                 let x = self.mixed.ptr + i as u64 * row_e;
                 let y = self.attn_out.ptr + i as u64 * row_e;
@@ -578,14 +578,14 @@ impl GpuModel {
                     }
                 }
             }
-            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, if matches!(layer.attn, Attn::Linear(_)) { "lin_attn" } else { "full_attn" })?;
+            crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, if matches!(layer.attn, Attn::Linear(_)) { "lin_attn" } else { "full_attn" })?;
             hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
-            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "attn_combine")?;
+            crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "attn_combine")?;
             std::mem::swap(&mut cur, &mut nxt);
 
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, b, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
-            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "hc_mix")?;
+            crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "hc_mix")?;
             match self.expert_cache.as_mut() {
                 Some(c) if b <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {
                     let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
@@ -594,9 +594,9 @@ impl GpuModel {
                 }
                 _ => moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, b, &self.s)?,
             }
-            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "moe")?;
+            crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "moe")?;
             hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
-            crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "moe_combine")?;
+            crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "moe_combine")?;
             std::mem::swap(&mut cur, &mut nxt);
         }
         // head for every row, then one logits GEMV per row (the LM head reads its weights once per row here;
@@ -607,7 +607,7 @@ impl GpuModel {
             gemv(&self.gpu, kind, self.output.ptr(), self.head_out.ptr + i as u64 * row_e,
                  self.logits.ptr + (i * vocab * 4) as u64, vocab, ne, &self.s)?;
         }
-        crate::forward_b::mark(&mut self.ref_prof, &mut self.ref_last, &self.s, "head")?;
+        crate::forward_b::mark_sync(&mut self.ref_prof, &mut self.ref_last, &self.s, "head")?;
         self.gpu.d2h_async(self.logits_host.as_mut_slice().as_mut_ptr(), self.logits.ptr, b * vocab * 4, &self.s)?;
         self.s.sync()?;
         for sq in seqs.iter_mut() {

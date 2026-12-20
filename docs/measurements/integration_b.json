@@ -1,0 +1,435 @@
+{
+ "device": "RTX 3090 (sm_86)",
+ "model": "Qwen4-35B-A3B UD-Q4_K_XL, mapped_expert_layers 10",
+ "build": "HEAD ed1a8a4 + working tree (integration in crates/gpu/src/forward_b.rs; other uncommitted files as found)",
+ "measured_by": "crates/gpu/examples/step_breakdown.rs (time, logits, stages) and decode_sweep (before/after)",
+ "before_after_spec_config": {
+  "config": "mapped 10, automatic expert slots (214 per mapped layer in this build), fill on (grid 4), decode_sweep, 16 warm-up and 20 timed steps",
+  "runs": {
+   "before": [
+    {
+     "B8_step_ms": 42.347,
+     "B8_tok_s": 188.91,
+     "B16_status": "OOM at sequence creation",
+     "free_before_B16_mib": 525,
+     "free_at_failure_mib": 3
+    },
+    {
+     "B8_step_ms": 42.362,
+     "B8_tok_s": 188.85,
+     "B16_status": "OOM at sequence creation",
+     "free_before_B16_mib": 525,
+     "free_at_failure_mib": 3
+    },
+    {
+     "B8_step_ms": 42.609,
+     "B8_tok_s": 187.75,
+     "B16_status": "OOM at sequence creation",
+     "free_before_B16_mib": 525,
+     "free_at_failure_mib": 3
+    }
+   ],
+   "before_median_B8_step_ms": 42.362,
+   "after": [
+    {
+     "B8_step_ms": 42.244,
+     "B8_tok_s": 189.38,
+     "B16_status": "OOM at sequence creation",
+     "free_before_B16_mib": 525,
+     "free_at_failure_mib": 3
+    },
+    {
+     "B8_step_ms": 42.485,
+     "B8_tok_s": 188.3,
+     "B16_status": "OOM at sequence creation",
+     "free_before_B16_mib": 525,
+     "free_at_failure_mib": 3
+    },
+    {
+     "B8_step_ms": 42.519,
+     "B8_tok_s": 188.15,
+     "B16_status": "OOM at sequence creation",
+     "free_before_B16_mib": 525,
+     "free_at_failure_mib": 3
+    }
+   ],
+   "after_median_B8_step_ms": 42.485
+  },
+  "note": "B=16, 24, 32 could not run in this configuration: the 512 MiB margin is consumed by the sequences (about 60 MiB of linear state each), so creating the 16th sequence fails."
+ },
+ "reduced_slots_128": {
+  "config": "mapped 10, SB_SLOTS=128 (Sizing::expert_slots), fill on (grid 4); used because B=16..24 do not fit at the automatic slot count. Not the specified 220-slot configuration.",
+  "B16": {
+   "plain": {
+    "ms_per_step_reps": [
+     78.11,
+     74.25,
+     71.81
+    ],
+    "median_ms_per_step": 74.25,
+    "median_tok_s": 215.5,
+    "expert_misses_per_step_reps": [
+     98.2,
+     76.1,
+     62.2
+    ]
+   },
+   "splitk": {
+    "ms_per_step_reps": [
+     76.35,
+     72.96,
+     69.61
+    ],
+    "median_ms_per_step": 72.96,
+    "median_tok_s": 219.3,
+    "expert_misses_per_step_reps": [
+     97.5,
+     77.8,
+     61.6
+    ]
+   },
+   "tile": {
+    "ms_per_step_reps": [
+     126.73,
+     123.1,
+     120.18
+    ],
+    "median_ms_per_step": 123.1,
+    "median_tok_s": 130.0,
+    "expert_misses_per_step_reps": [
+     96.9,
+     77.1,
+     62.0
+    ]
+   }
+  },
+  "B24": {
+   "tile": {
+    "ms_per_step_reps": [
+     140.0,
+     138.72,
+     133.93
+    ],
+    "median_ms_per_step": 138.72,
+    "median_tok_s": 173.0,
+    "expert_misses_per_step_reps": [
+     104.2,
+     95.4,
+     71.0
+    ]
+   },
+   "plain": {
+    "ms_per_step_reps": [
+     90.56,
+     89.72,
+     85.02
+    ],
+    "median_ms_per_step": 89.72,
+    "median_tok_s": 267.5,
+    "expert_misses_per_step_reps": [
+     104.0,
+     97.8,
+     74.5
+    ]
+   },
+   "splitk": {
+    "ms_per_step_reps": [
+     88.72,
+     87.24,
+     82.38
+    ],
+    "median_ms_per_step": 87.24,
+    "median_tok_s": 275.1,
+    "expert_misses_per_step_reps": [
+     104.4,
+     94.6,
+     69.9
+    ]
+   }
+  },
+  "B32": "not measured (the earlier 20-step run ran out of KV pages; not repeated)",
+  "discarded": "an earlier interleaved run in one process (B=8, B=16, B=24 at 128 slots) gave contradictory timings (B=24 splitk 318 ms vs 88 ms in a separate process); the variance was attributed to contention, and those numbers are not used."
+ },
+ "logits_split_vs_unsplit_B8_128slots": {
+  "steps": 63,
+  "rel_l2_max": 0.02401,
+  "rel_l2_max_at_step": 20,
+  "max_abs": 0.373,
+  "rel_l2_by_step": {
+   "0": 0.0001351,
+   "1": 0.0001644,
+   "2": 0.0001013,
+   "3": 0.0001227,
+   "4": 0.0001081,
+   "5": 8.332e-05,
+   "6": 0.0001401,
+   "7": 0.0001254,
+   "8": 0.0001308,
+   "9": 0.0001284,
+   "10": 0.0001397,
+   "11": 0.0002165,
+   "12": 0.0002442,
+   "13": 0.0002173,
+   "14": 0.0001376,
+   "15": 0.0001082,
+   "16": 9.373e-05,
+   "17": 0.0003614,
+   "18": 0.0001208,
+   "19": 0.0001262,
+   "20": 0.02401,
+   "21": 0.003775,
+   "22": 0.003611,
+   "23": 0.002198,
+   "24": 0.002364,
+   "25": 0.00294,
+   "26": 0.003783,
+   "27": 0.007546,
+   "28": 0.001083,
+   "29": 0.001322,
+   "30": 0.0007794,
+   "31": 0.002145,
+   "32": 0.00366,
+   "33": 0.001609,
+   "34": 0.0006136,
+   "35": 0.0009802,
+   "36": 0.0004806,
+   "37": 0.0009116,
+   "38": 0.002369,
+   "39": 0.001016,
+   "40": 0.0006742,
+   "41": 0.0002695,
+   "42": 0.0002901,
+   "43": 0.0002977,
+   "44": 0.0002995,
+   "45": 0.0003354,
+   "46": 0.00026,
+   "47": 0.0003128,
+   "48": 0.000473,
+   "49": 0.0002249,
+   "50": 0.0003455,
+   "51": 0.0001808,
+   "52": 0.0002401,
+   "53": 0.0001762,
+   "54": 0.0003178,
+   "55": 0.0002084,
+   "56": 0.0002452,
+   "57": 0.0002077,
+   "58": 0.0001711,
+   "59": 0.000191,
+   "60": 0.0001931,
+   "61": 0.0002454,
+   "62": 0.0003316
+  },
+  "kl_top20_vs_cpu_ref": {
+   "positions": 32,
+   "split_on_mean": 9.1252e-06,
+   "split_on_max": 0.00029173,
+   "split_off_mean": 9.1175e-06,
+   "split_off_max": 0.0002915
+  },
+  "top1_split_vs_unsplit_agree": "31/31"
+ },
+ "stage_chain_B24_128slots": {
+  "steps": 8,
+  "wall_ms_per_step": 88.062,
+  "gpu_chain_ms_per_step": 87.071,
+  "chain": [
+   {
+    "stage": "reserve+tables",
+    "category": "dispatch (host prologue, H2D, d2h)",
+    "ms_per_step": 0.008,
+    "share_pct": 0.0
+   },
+   {
+    "stage": "ptr_tables",
+    "category": "dispatch (host prologue, H2D, d2h)",
+    "ms_per_step": 0.01,
+    "share_pct": 0.0
+   },
+   {
+    "stage": "embed_cpu",
+    "category": "dispatch (host prologue, H2D, d2h)",
+    "ms_per_step": 0.125,
+    "share_pct": 0.1
+   },
+   {
+    "stage": "ple_stage",
+    "category": "PLE",
+    "ms_per_step": 0.394,
+    "share_pct": 0.5
+   },
+   {
+    "stage": "prologue",
+    "category": "dispatch (host prologue, H2D, d2h)",
+    "ms_per_step": 0.007,
+    "share_pct": 0.0
+   },
+   {
+    "stage": "hc_mix",
+    "category": "hc mixes",
+    "ms_per_step": 11.635,
+    "share_pct": 13.4
+   },
+   {
+    "stage": "lin_attn",
+    "category": "linear attention",
+    "ms_per_step": 17.187,
+    "share_pct": 19.7
+   },
+   {
+    "stage": "attn_combine",
+    "category": "residual combine",
+    "ms_per_step": 0.248,
+    "share_pct": 0.3
+   },
+   {
+    "stage": "router",
+    "category": "MoE experts",
+    "ms_per_step": 1.072,
+    "share_pct": 1.2
+   },
+   {
+    "stage": "top8",
+    "category": "MoE experts",
+    "ms_per_step": 0.524,
+    "share_pct": 0.6
+   },
+   {
+    "stage": "group",
+    "category": "MoE experts",
+    "ms_per_step": 0.164,
+    "share_pct": 0.2
+   },
+   {
+    "stage": "ptab",
+    "category": "MoE experts",
+    "ms_per_step": 0.088,
+    "share_pct": 0.1
+   },
+   {
+    "stage": "shared",
+    "category": "shared expert",
+    "ms_per_step": 3.68,
+    "share_pct": 4.2
+   },
+   {
+    "stage": "gate_up",
+    "category": "MoE experts",
+    "ms_per_step": 16.667,
+    "share_pct": 19.1
+   },
+   {
+    "stage": "down",
+    "category": "MoE experts",
+    "ms_per_step": 9.063,
+    "share_pct": 10.4
+   },
+   {
+    "stage": "combine",
+    "category": "MoE experts",
+    "ms_per_step": 0.475,
+    "share_pct": 0.5
+   },
+   {
+    "stage": "moe_combine",
+    "category": "residual combine",
+    "ms_per_step": 0.255,
+    "share_pct": 0.3
+   },
+   {
+    "stage": "ple_apply",
+    "category": "PLE",
+    "ms_per_step": 2.042,
+    "share_pct": 2.3
+   },
+   {
+    "stage": "full_attn",
+    "category": "full attention",
+    "ms_per_step": 3.487,
+    "share_pct": 4.0
+   },
+   {
+    "stage": "issue",
+    "category": "MoE experts",
+    "ms_per_step": 1.263,
+    "share_pct": 1.5
+   },
+   {
+    "stage": "fill_wait",
+    "category": "MoE experts",
+    "ms_per_step": 15.764,
+    "share_pct": 18.1
+   },
+   {
+    "stage": "head",
+    "category": "LM head",
+    "ms_per_step": 2.81,
+    "share_pct": 3.2
+   },
+   {
+    "stage": "sample",
+    "category": "sampling",
+    "ms_per_step": 0.097,
+    "share_pct": 0.1
+   },
+   {
+    "stage": "d2h",
+    "category": "dispatch (host prologue, H2D, d2h)",
+    "ms_per_step": 0.007,
+    "share_pct": 0.0
+   }
+  ],
+  "categories": [
+   {
+    "category": "MoE experts",
+    "ms_per_step": 45.079,
+    "share_pct": 51.8
+   },
+   {
+    "category": "linear attention",
+    "ms_per_step": 17.187,
+    "share_pct": 19.7
+   },
+   {
+    "category": "hc mixes",
+    "ms_per_step": 11.635,
+    "share_pct": 13.4
+   },
+   {
+    "category": "shared expert",
+    "ms_per_step": 3.68,
+    "share_pct": 4.2
+   },
+   {
+    "category": "full attention",
+    "ms_per_step": 3.487,
+    "share_pct": 4.0
+   },
+   {
+    "category": "LM head",
+    "ms_per_step": 2.81,
+    "share_pct": 3.2
+   },
+   {
+    "category": "PLE",
+    "ms_per_step": 2.435,
+    "share_pct": 2.8
+   },
+   {
+    "category": "residual combine",
+    "ms_per_step": 0.504,
+    "share_pct": 0.6
+   },
+   {
+    "category": "dispatch (host prologue, H2D, d2h)",
+    "ms_per_step": 0.157,
+    "share_pct": 0.2
+   },
+   {
+    "category": "sampling",
+    "ms_per_step": 0.097,
+    "share_pct": 0.1
+   }
+  ]
+ }
+}
