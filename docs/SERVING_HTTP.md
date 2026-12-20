@@ -1,7 +1,8 @@
 # HTTP serving layer (serve_http)
 
-Status: built and unit-tested without the GPU (`cargo test -p engrammer-gpu --example serve_http`: 12 tests pass).
-Not yet run on the GPU. No measurements in this document.
+Status: built and unit-tested without the GPU (`cargo test -p engrammer-gpu --example serve_http`: 13 tests;
+`cargo test -p engrammer-gpu --lib sched::`: 7 tests). Prefix checkpoints and the queue-wait rule are implemented but
+not run on the GPU. No measurements in this document.
 
 ## Files
 
@@ -14,16 +15,31 @@ Not yet run on the GPU. No measurements in this document.
 
 Not touched: `crates/gpu/src/moe_b.rs`, `kernels/cuda/moe_b.cu`, `forward.rs` prefill MoE dispatch.
 
-### Change to sched.rs (documented)
+### Changes to sched.rs (documented)
 
-The scheduler reported tokens only at completion (`Finished`), so streaming needed a per-token channel. Additions:
+Round 1 (streaming and cancel):
 
-- `Active::accept` now returns `Option<u32>` (the emitted id, `None` for a stop id). Its two call sites push `(request id, token)` into a new field `Scheduler::emitted`.
-- `Scheduler::take_emitted(&mut self) -> Vec<(u64, u32)>`: tokens since the last call, in emission order.
-- `Scheduler::reserved_pages(&self) -> usize`: KV pages reserved by admitted sequences.
-- `Scheduler::cancel(&mut self, m: &mut GpuModel, id: u64) -> Result<bool, String>`: removes a queued request, or releases an active sequence (slot, KV pages, device state, via `release_sequence`) without a `Finished` record. Call between steps only.
+- `Active::accept` returns `Option<u32>` (the emitted id, `None` for a stop id). Its call sites push `(request id, token)`
+  into `Scheduler::emitted`.
+- `Scheduler::take_emitted()`, `Scheduler::reserved_pages()`, and `Scheduler::cancel(m, id)` (queued or active; releases
+  the sequence without a `Finished` record; between steps only).
 
-Nothing else in sched.rs changed. `admission_check` is reused as is.
+Round 2 (prefix checkpoints and queue head):
+
+- `SchedConfig::ckpt_budget` (bytes, default 0 = off). `Stats` gains `checkpoint_misses`, `checkpoint_stored`,
+  `checkpoint_evicted`, `checkpoint_skipped`.
+- Retirement (step d) calls `store_turn` before the sequence is released (when `ckpt_budget > 0`). It captures the state
+  after the tokens the sequence consumed (`prompt ++ out`, truncated to `seq.pos`), replaces a stored checkpoint that is
+  a prefix of it (same conversation, earlier turn), and evicts least recently used checkpoints to stay within the budget.
+  A checkpoint is skipped when it does not fit the budget or the free VRAM (`vram_floor` kept), or when the copy fails.
+- `Checkpoint::capture` no longer requires a page-aligned length (the last page is copied whole, `pages = ceil(len/ps)`).
+  `store_checkpoint` keeps its own aligned check. `Checkpoint` gains `last_used`.
+- `open_sequence` uses `longest_prefix_with` (pure, unit-tested) over any strict prefix, sets `last_used` on a hit, and
+  counts a miss when nothing matches.
+- `lru_victims` (pure, unit-tested) is the eviction plan.
+- `Scheduler::queue_head_id()`.
+
+Unchanged: `admission_check`, the step order, the greedy choice, the stop-id rule.
 
 ## Architecture
 
@@ -38,12 +54,20 @@ Nothing else in sched.rs changed. `admission_check` is reused as is.
 - `POST /v1/completions`: `prompt` (string), `max_tokens`, `stream`.
 - Non-streaming: one JSON object with `choices[0].message.content` (or `text`), `finish_reason` (`stop` or `length`), `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`).
 - Streaming: `text/event-stream`. One event per generated token (`delta.content` or `text`, possibly empty while a UTF-8 sequence is incomplete), then one event with `finish_reason` and `usage`, then `data: [DONE]`. Each event is a single JSON line.
-- `GET /metrics` (also `/stats`): `active`, `queued`, `kv_pages_used`, `kv_pages_total`, `free_vram_mib`, `total_vram_mib`, `tok_s` (over the last 10 s, or since start if shorter), `completed`, `rejected_503`, `rejected_other`, `timeouts`, `cancelled`, `sched_steps`, `max_batch_seen`, `config`.
+- `GET /metrics` (also `/stats`): `active`, `queued`, `kv_pages_used`, `kv_pages_total`, `free_vram_mib`, `total_vram_mib`, `tok_s` (over the last 10 s, or since start if shorter), `completed`, `rejected_503`, `rejected_other`, `timeouts`, `cancelled`, `sched_steps`, `max_batch_seen`, `queue_head_wait_s`, `checkpoints` (`hits`, `misses`, `tokens_restored`, `entries`, `bytes_used`, `bytes_used_mib`, `budget_mib`, `stored`, `evicted`, `skipped`), `config`.
 - `GET /health`: `ok`.
 
 ### Admission and errors
 
-- Queue full (`--queue-max`, counted in the scheduler queue), or the request's KV pages or VRAM are not available now: HTTP 503 with `Retry-After: 1` and a JSON error (`queue_full`, `kv_pages_unavailable`, `vram_unavailable`). The check is `precheck` (pure, unit-tested), built on `admission_check`. Slots are not checked there: a request that fits pages and VRAM waits in the scheduler queue.
+- At submit (`precheck`, pure, unit-tested, built on `admission_check` with the current active count):
+  - queue full (`--queue-max`): 503 `queue_full`;
+  - KV pages or VRAM not available now: 503 `kv_pages_unavailable` / `vram_unavailable` (no waiting);
+  - all slots busy: the request queues, unless the queue head has already waited `--queue-wait-s` (default 60): then 503
+    `queue_wait_exceeded`.
+  All 503s carry `Retry-After: 1`.
+- Queue head (after every step, `head_check`, pure, unit-tested): a request that has been the queue head for `--queue-wait-s`
+  is cancelled with 503 `queue_wait_exceeded`. The requests behind it then proceed. Without this rule a stuck head blocked
+  every request until its own timeout. The clock starts when a request becomes the head, not at its arrival.
 - Prompt plus max_tokens larger than the whole KV pool: HTTP 413 (`request_too_large`).
 - Bad JSON, missing fields, bad roles, `max_tokens` out of range: HTTP 400. Unknown path 404, wrong method 405.
 - Timeout (`--req-timeout-s`, default 900, measured from arrival, so it includes queue wait): the request is cancelled. Before any token, the response is HTTP 504 JSON. After streaming started, the stream gets an error event (`{"error":{"type":"timeout",...}}`) and `[DONE]`.
@@ -67,7 +91,8 @@ flock $CLAUDE_JOB_DIR/tmp/gpu.lock env ENGRAMMER_GGUF_DIR=/home/shi3z/.claude/jo
   --kv-pages 1024 --chunk 512 --cap 8 --queue-max 64 --req-timeout-s 900
 ```
 
-Flags: `--host` (127.0.0.1; there is no auth, keep it on loopback), `--port` (8080), `--mapped` M (18), `--slots` S (0 = dynamic), `--kv-pages` (1024, pages of 128 positions; must fit VRAM with the weights, check with `mem_breakdown` or the startup log), `--chunk` (512, prefill tokens per step; also the model's `max_tokens` limit, and the prefill scratch size), `--cap` (b_max = batch capacity, 8), `--queue-max` (64), `--req-timeout-s` (900), `--max-new-cap` (4096), `--vram-floor-mib` (24), `--seq-vram-mib` (64).
+Flags: `--host` (127.0.0.1; there is no auth, keep it on loopback), `--port` (8080), `--ckpt-mib` (4096; 0 turns prefix
+checkpoints off), `--queue-wait-s` (60), `--mapped` M (18), `--slots` S (0 = dynamic), `--kv-pages` (1024, pages of 128 positions; must fit VRAM with the weights, check with `mem_breakdown` or the startup log), `--chunk` (512, prefill tokens per step; also the model's `max_tokens` limit, and the prefill scratch size), `--cap` (b_max = batch capacity, 8), `--queue-max` (64), `--req-timeout-s` (900), `--max-new-cap` (4096), `--vram-floor-mib` (24), `--seq-vram-mib` (64).
 
 Startup prints `READY http://host:port ...` after the warm-up. Startup failures (model open, prepare_batched for `--cap`, warm-up) exit with status 1.
 
@@ -78,6 +103,42 @@ curl -s localhost:8080/metrics
 curl -s localhost:8080/v1/chat/completions -d '{"messages":[{"role":"user","content":"Say hi."}],"max_tokens":16}'
 curl -sN localhost:8080/v1/chat/completions -d '{"messages":[{"role":"user","content":"Say hi."}],"max_tokens":16,"stream":true}'
 ```
+
+## Prefix checkpoints (multi-turn)
+
+Each finished request stores its state as a checkpoint: the tokens its sequence consumed (prompt, then the generated
+ids; the last generated id is not fed when the turn ended at max_new) with the KV pages, the linear-attention states and
+the PLE history. The next turn's prompt is the same conversation plus new text, so `open_sequence` restores the longest
+stored strict prefix and prefills only the rest. Matching is on token ids (a hash, confirmed by comparing tokens).
+
+- Budget: `--ckpt-mib` (default 4096) counts all of each checkpoint's device bytes, including the linear state. The
+  checkpoints live in VRAM, next to the weights and the KV pool. Eviction is LRU; a hit or a store refreshes the entry.
+- A turn's checkpoint replaces the checkpoint of the previous turn of the same conversation (a stored prefix of the new
+  tokens), so a conversation holds one entry, not one per turn.
+- Only finished requests store checkpoints. Cancelled and timed-out requests do not.
+- The prefix must match exactly. The generated answer in the next prompt is re-tokenised from text by the chat renderer,
+  so the match can stop early if the re-tokenised answer differs from the generated ids. The match then falls back to the
+  shorter stored prefix (the user message boundary is usually still matched).
+- `--ckpt-mib 0` disables storing and matching. Every admission is then a miss, and nothing is copied at retirement.
+- Assumption to check on the GPU: attention reads only positions below `seq.pos`, so the unused part of a partly filled
+  last page (copied whole) is harmless. The unit tests cannot check this.
+
+## GPU validation to run (not yet done)
+
+Run the same multi-turn load twice, once with the default and once with `--ckpt-mib 0`, and compare:
+
+- TTFT of turns 2 and 3 (`per_request` in the loadgen output, turn index 1 and 2) against turn 1. With checkpoints,
+  turn 2 should cost only the new user message plus the answer's re-tokenised tail, so expect a clear drop. If there is
+  none, check `checkpoints.hits` and `tokens_restored` first.
+- `/metrics` `checkpoints`: hits should be about (turns - 1) per conversation and misses about the first turns.
+  `tokens_restored` should be close to the prefix length of each later turn. `bytes_used_mib` must stay under
+  `budget_mib` and under the free VRAM left after the weights. The default 4096 MiB may not fit with the current KV pool;
+  `skipped` counts stores refused for VRAM.
+- Correctness: greedy answers of turn 2 with and without checkpoints must be identical (same prompt tokens, same state),
+  apart from floating-point ordering effects. Compare a few.
+- Cost: the time of each store at retirement (a synchronous device copy of the whole prefix).
+- Queue wait: run more concurrent conversations than `--cap` and check `rejected_503` with `queue_wait_exceeded` and
+  `queue_head_wait_s` under load.
 
 ## Load generator
 
@@ -102,7 +163,10 @@ Tested against a local stdlib mock with the same SSE and JSON shapes (not the GP
 - SSE framing: one `data:` line per event (newlines in content escaped).
 - Incremental text: multi-byte UTF-8 split across tokens is held back and emitted whole; `finish` flushes an incomplete tail; concatenation equals the full decode.
 - HTTP request head parsing.
-- Admission (`precheck`): queue-full, KV-page and VRAM refusals with the exact thresholds.
+- Admission (`precheck`): queue-full, KV-page, VRAM and queue-wait refusals with the exact thresholds.
+- Queue head (`head_check`): the clock starts when a request becomes head; rejection at the limit; a new head restarts it.
+- sched (`cargo test -p engrammer-gpu --lib sched::`): longest stored strict prefix (including a hash match with other
+  tokens, and non-page-aligned lengths) and the LRU eviction plan (budget, touch order, budget 0).
 - Argument parsing defaults and errors.
 
 Also compiled: all `engrammer-gpu` test targets (`cargo test -p engrammer-gpu --no-run`), so the sched.rs change does not break `tests/sched_gpu.rs`.
@@ -111,9 +175,10 @@ Not tested: anything that touches the GPU, the scheduler loop with real requests
 
 ## Open risks
 
-1. Prefix sharing is not used. `Scheduler::open_sequence` only reuses checkpoints, and this server never calls `store_checkpoint`. Multi-turn load (`--turns > 1`) therefore re-prefills the whole conversation each turn. This is the largest effect on TTFT in agent-like runs. A follow-up could store a checkpoint at the end of each completed request (the prefix must be page-aligned, and this costs VRAM for the copies).
+1. Checkpoints use VRAM. The default `--ckpt-mib 4096` may not fit beside the weights and the KV pool. The budget is checked against the free VRAM at store time, so the effect is fewer checkpoints, not an OOM. The GPU run must confirm the default.
+1a. Checkpoint copies are synchronous (`store_turn` at retirement, a device copy of the whole prefix). A copy that fails after its allocation leaks those buffers (no Drop on device buffers).
 2. Scheduler under many streams. Decode runs as one batch of up to `--cap`. Slots are not checked at submit, so requests beyond `--cap` wait in the FIFO queue (head-of-line blocking; the queue head blocks the others). One prefill chunk per step means a 16k prompt takes about 32 steps at chunk 512, and each step also includes a decode call, so ITL rises while prefills run. The scheduler's step cost and its synchronisation counts were not measured in this change.
-3. Stale admission. The submit-time VRAM and page check can pass and then fail when the queue head is admitted later. Then the head waits until its request timeout. There is no re-check or early 503 for queued requests.
+3. Stale admission. A request can pass the submit-time checks and later wait behind a head blocked on VRAM or pages. The queue-wait rule cancels such a head after `--queue-wait-s`, so the requests behind it are not held until their own timeout. A request can still wait up to `--queue-wait-s` in the queue.
 4. Cancellation latency. A cancel takes effect between steps, so up to one decode step plus one prefill chunk passes before the sequence is released. Disconnects are noticed within 250 ms while idle, or on the next write while streaming.
 5. Non-streaming disconnects are detected only by the 250 ms peek loop. A long non-streaming request can keep running for that long after the client leaves (it is cancelled, not completed).
 6. Special-token text in prompts. `Tokenizer::encode` parses special tokens, so user text containing `<|im_end|>` becomes control tokens (see the note in `tokenizer/src/chat.rs`). The raw `/v1/completions` prompt has the same property. Use `encode_opts(.., false)` for message content if this matters.

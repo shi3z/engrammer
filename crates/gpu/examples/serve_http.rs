@@ -33,7 +33,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use engrammer_gpu::forward::{GpuModel, Limits, Sizing};
-use engrammer_gpu::sched::{admission_check, Refusal, Request, SchedConfig, Scheduler, StopReason, MIB};
+use engrammer_gpu::sched::{admission_check, Refusal, Request, SchedConfig, Scheduler, StopReason, Stats, MIB};
 use engrammer_tokenizer::{chat, Tokenizer};
 
 use json::Json;
@@ -574,25 +574,49 @@ enum Ev {
     Error(Reject),
 }
 
-/// Fail-fast admission at submit time (pure). Slots are not checked: a request that fits the pages and VRAM now but
-/// finds all slots busy waits in the scheduler queue (bounded by `queue_max` and the request timeout).
-fn precheck(cfg: &SchedConfig, queued: usize, queue_max: usize, reserved: usize, need: usize, kv_pages: usize,
-            free_vram: usize) -> Result<(), Reject> {
+/// Queue-head wait tracking (pure). `state` is (head id, when it became the head). Returns the new state and the id to
+/// reject once the head has waited at least `wait` (the head then leaves the queue, so the requests behind it proceed).
+pub fn head_check(state: Option<(u64, Instant)>, head: Option<u64>, now: Instant, wait: Duration)
+    -> (Option<(u64, Instant)>, Option<u64>) {
+    match head {
+        None => (None, None),
+        Some(id) => {
+            let since = match state {
+                Some((h, t)) if h == id => t,
+                _ => now,
+            };
+            if now.duration_since(since) >= wait { (None, Some(id)) } else { (Some((id, since)), None) }
+        }
+    }
+}
+
+/// Fail-fast admission at submit time (pure). Pages and VRAM short: 503 now. All slots busy: the request queues, unless
+/// the queue head has already waited `queue_wait` (then 503, rather than waiting behind a stuck head).
+#[allow(clippy::too_many_arguments)]
+fn precheck(cfg: &SchedConfig, queued: usize, queue_max: usize, active: usize, reserved: usize, need: usize,
+            kv_pages: usize, free_vram: usize, head_waited: Duration, queue_wait: Duration) -> Result<(), Reject> {
     if queued >= queue_max {
         return Err(Reject { status: 503, code: "queue_full", msg: format!("queue is full ({queued} queued)") });
     }
-    match admission_check(cfg, 0, reserved, need, kv_pages, free_vram) {
+    match admission_check(cfg, active, reserved, need, kv_pages, free_vram) {
+        Ok(()) => Ok(()),
+        Err(Refusal::Slots) if head_waited < queue_wait => Ok(()),
+        Err(Refusal::Slots) => Err(Reject {
+            status: 503,
+            code: "queue_wait_exceeded",
+            msg: format!("the queue head has waited {:.1} s (limit {:.1} s)", head_waited.as_secs_f64(),
+                         queue_wait.as_secs_f64()),
+        }),
         Err(Refusal::Pages) => Err(Reject {
             status: 503,
             code: "kv_pages_unavailable",
-            msg: format!("request needs {need} KV pages, {} of {kv_pages} are reserved", reserved),
+            msg: format!("request needs {need} KV pages, {reserved} of {kv_pages} are reserved"),
         }),
         Err(Refusal::Vram) => Err(Reject {
             status: 503,
             code: "vram_unavailable",
             msg: format!("free VRAM {} MiB is below the admission floor", free_vram / MIB),
         }),
-        Err(Refusal::Slots) | Ok(()) => Ok(()),
     }
 }
 
@@ -619,6 +643,17 @@ struct Snap {
     queue_max: usize,
     chunk: usize,
     req_timeout_s: f64,
+    queue_wait_s: f64,
+    queue_head_wait_s: f64,
+    ckpt_budget_mib: usize,
+    ckpt_entries: usize,
+    ckpt_bytes: usize,
+    ckpt_hits: u64,
+    ckpt_misses: u64,
+    ckpt_tokens_restored: u64,
+    ckpt_stored: u64,
+    ckpt_evicted: u64,
+    ckpt_skipped: u64,
 }
 
 impl Snap {
@@ -642,11 +677,25 @@ impl Snap {
             ("cancelled", Json::n(self.cancelled as f64)),
             ("sched_steps", Json::n(self.sched_steps as f64)),
             ("max_batch_seen", n(self.max_batch_seen)),
+            ("queue_head_wait_s", f(self.queue_head_wait_s)),
+            ("checkpoints", Json::obj(vec![
+                ("hits", Json::n(self.ckpt_hits as f64)),
+                ("misses", Json::n(self.ckpt_misses as f64)),
+                ("tokens_restored", Json::n(self.ckpt_tokens_restored as f64)),
+                ("entries", n(self.ckpt_entries)),
+                ("bytes_used", n(self.ckpt_bytes)),
+                ("bytes_used_mib", n(self.ckpt_bytes / MIB)),
+                ("budget_mib", n(self.ckpt_budget_mib)),
+                ("stored", Json::n(self.ckpt_stored as f64)),
+                ("evicted", Json::n(self.ckpt_evicted as f64)),
+                ("skipped", Json::n(self.ckpt_skipped as f64)),
+            ])),
             ("config", Json::obj(vec![
                 ("cap", n(self.cap)),
                 ("queue_max", n(self.queue_max)),
                 ("chunk", n(self.chunk)),
                 ("req_timeout_s", f(self.req_timeout_s)),
+                ("queue_wait_s", f(self.queue_wait_s)),
             ])),
         ])
     }
@@ -666,6 +715,8 @@ struct Args {
     max_new_cap: usize,
     vram_floor_mib: usize,
     seq_vram_mib: usize,
+    queue_wait: Duration,
+    ckpt_mib: usize,
     shards: Vec<PathBuf>,
 }
 
@@ -685,6 +736,8 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         max_new_cap: 4096,
         vram_floor_mib: 24,
         seq_vram_mib: 64,
+        queue_wait: Duration::from_secs(60),
+        ckpt_mib: 4096,
         shards: vec![
             PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")),
             PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf")),
@@ -708,9 +761,11 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             "--max-new-cap" => a.max_new_cap = num(val()?)?,
             "--vram-floor-mib" => a.vram_floor_mib = num(val()?)?,
             "--seq-vram-mib" => a.seq_vram_mib = num(val()?)?,
+            "--queue-wait-s" => a.queue_wait = Duration::from_secs(num(val()?)? as u64),
+            "--ckpt-mib" => a.ckpt_mib = num(val()?)?,
             "-h" | "--help" => return Err("usage: serve_http [--host H] [--port P] [--mapped M] [--slots S] [--kv-pages N] \
-                 [--chunk C] [--cap B] [--queue-max Q] [--req-timeout-s T] [--max-new-cap N] [--vram-floor-mib F] \
-                 [--seq-vram-mib V]".into()),
+                 [--chunk C] [--cap B] [--queue-max Q] [--req-timeout-s T] [--queue-wait-s W] [--ckpt-mib K] \
+                 [--max-new-cap N] [--vram-floor-mib F] [--seq-vram-mib V]".into()),
             other => return Err(format!("unknown flag {other}")),
         }
         i += 2;
@@ -756,6 +811,9 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
     if let Err(e) = warm {
         return drop(ready.send(Err(format!("warm-up: {e}"))));
     }
+    // checkpoints start after the warm-up (its prompt is not a conversation); stats count the served requests only
+    sched.cfg.ckpt_budget = a.ckpt_mib * MIB;
+    sched.stats = Stats { min_free_vram: usize::MAX, ..Default::default() };
     let _ = ready.send(Ok(()));
 
     let started = Instant::now();
@@ -766,8 +824,11 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
         queue_max: a.queue_max,
         chunk: a.chunk,
         req_timeout_s: a.req_timeout.as_secs_f64(),
+        queue_wait_s: a.queue_wait.as_secs_f64(),
+        ckpt_budget_mib: a.ckpt_mib,
         ..Default::default()
     };
+    let mut head: Option<(u64, Instant)> = None;
     let mut inflight: HashMap<u64, Inflight> = HashMap::new();
     let mut next_id: u64 = 1;
     let mut tok_times: VecDeque<Instant> = VecDeque::new();
@@ -793,7 +854,9 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
                 Cmd::Submit { prompt, max_new, events, reply } => {
                     let need = (prompt.len() + max_new).div_ceil(PAGE_SIZE);
                     let free = m.vram_free_total().0;
-                    let res = precheck(&cfg, sched.queued(), a.queue_max, sched.reserved_pages(), need, a.kv_pages, free)
+                    let head_waited = head.map(|(_, t)| t.elapsed()).unwrap_or_default();
+                    let res = precheck(&cfg, sched.queued(), a.queue_max, sched.active_len(), sched.reserved_pages(),
+                                       need, a.kv_pages, free, head_waited, a.queue_wait)
                         .and_then(|()| {
                             let id = next_id;
                             next_id += 1;
@@ -832,6 +895,24 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
                 Err(e) => fatal(&format!("scheduler step: {e}"), &mut inflight),
             }
             snap.sched_steps = sched.stats.steps;
+        }
+
+        // queue head: a head that has waited queue_wait is rejected so the requests behind it can proceed
+        let (hs, reject) = head_check(head, sched.queue_head_id(), Instant::now(), a.queue_wait);
+        head = hs;
+        if let Some(id) = reject {
+            if let Some(inf) = inflight.remove(&id) {
+                if let Err(e) = sched.cancel(&mut m, id) {
+                    fatal(&format!("cancel queued {id}: {e}"), &mut inflight);
+                }
+                snap.rejected_503 += 1;
+                eprintln!("reject req={id} reason=queue_wait_exceeded");
+                let _ = inf.events.send(Ev::Error(Reject {
+                    status: 503,
+                    code: "queue_wait_exceeded",
+                    msg: format!("the queue head waited {} s without being admitted", a.queue_wait.as_secs()),
+                }));
+            }
         }
 
         // (3) deliver tokens, then completions (a sequence's last token is always emitted before its Done)
@@ -892,6 +973,16 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
             snap.free_vram_mib = free_vram / MIB;
             snap.tok_s = tok_times.len() as f64 / window;
             snap.rate_window_s = window;
+            snap.queue_head_wait_s = head.map(|(_, t)| t.elapsed().as_secs_f64()).unwrap_or(0.0);
+            let (entries, bytes) = sched.checkpoint_info();
+            snap.ckpt_entries = entries;
+            snap.ckpt_bytes = bytes;
+            snap.ckpt_hits = sched.stats.checkpoint_hits;
+            snap.ckpt_misses = sched.stats.checkpoint_misses;
+            snap.ckpt_tokens_restored = sched.stats.checkpoint_tokens;
+            snap.ckpt_stored = sched.stats.checkpoint_stored;
+            snap.ckpt_evicted = sched.stats.checkpoint_evicted;
+            snap.ckpt_skipped = sched.stats.checkpoint_skipped;
             *metrics.lock().expect("metrics lock") = snap.clone();
         }
 
@@ -1436,21 +1527,45 @@ mod tests {
 
     #[test]
     fn admission_precheck_order_and_codes() {
-        let cfg = SchedConfig { vram_floor: 24 * MIB, seq_vram_bytes: 64 * MIB, ..Default::default() };
+        let cfg = SchedConfig { vram_floor: 24 * MIB, seq_vram_bytes: 64 * MIB, b_max: 2, ..Default::default() };
         let ok_free = 1000 * MIB;
+        let w = Duration::from_secs(60);
+        let none = Duration::ZERO;
         // queue full wins
-        let r = precheck(&cfg, 4, 4, 0, 1, 100, ok_free).unwrap_err();
+        let r = precheck(&cfg, 4, 4, 0, 0, 1, 100, ok_free, none, w).unwrap_err();
         assert_eq!((r.status, r.code), (503, "queue_full"));
         // pages: 90 reserved + 11 needed > 100
-        let r = precheck(&cfg, 0, 4, 90, 11, 100, ok_free).unwrap_err();
+        let r = precheck(&cfg, 0, 4, 0, 90, 11, 100, ok_free, none, w).unwrap_err();
         assert_eq!((r.status, r.code), (503, "kv_pages_unavailable"));
-        assert!(precheck(&cfg, 0, 4, 89, 11, 100, ok_free).is_ok());
+        assert!(precheck(&cfg, 0, 4, 0, 89, 11, 100, ok_free, none, w).is_ok());
         // VRAM: floor 24 + seq 64 = 88 MiB needed
-        let r = precheck(&cfg, 0, 4, 0, 1, 100, 87 * MIB).unwrap_err();
+        let r = precheck(&cfg, 0, 4, 0, 0, 1, 100, 87 * MIB, none, w).unwrap_err();
         assert_eq!((r.status, r.code), (503, "vram_unavailable"));
-        assert!(precheck(&cfg, 0, 4, 0, 1, 100, 88 * MIB).is_ok());
-        // all slots busy is not a refusal here: the request waits in the scheduler queue
-        assert!(precheck(&cfg, 0, 4, 0, 1, 100, ok_free).is_ok());
+        assert!(precheck(&cfg, 0, 4, 0, 0, 1, 100, 88 * MIB, none, w).is_ok());
+        // all slots busy: queue while the head is young, 503 once it has waited queue_wait
+        assert!(precheck(&cfg, 0, 4, 2, 0, 1, 100, ok_free, Duration::from_secs(59), w).is_ok());
+        let r = precheck(&cfg, 1, 4, 2, 0, 1, 100, ok_free, Duration::from_secs(60), w).unwrap_err();
+        assert_eq!((r.status, r.code), (503, "queue_wait_exceeded"));
+    }
+
+    #[test]
+    fn head_check_rejects_only_a_stuck_head() {
+        let t0 = Instant::now();
+        let w = Duration::from_secs(60);
+        // first sighting of head 7 starts its clock
+        let (st, rej) = head_check(None, Some(7), t0, w);
+        assert_eq!((st.map(|s| s.0), rej), (Some(7), None));
+        // still waiting before the limit
+        let (st, rej) = head_check(st, Some(7), t0 + Duration::from_secs(59), w);
+        assert_eq!((st.map(|s| s.0), rej), (Some(7), None));
+        // at the limit: rejected, and the state is cleared
+        let (st, rej) = head_check(st, Some(7), t0 + w, w);
+        assert_eq!((st, rej), (None, Some(7)));
+        // a new head after an admission starts its own clock
+        let (st, rej) = head_check(Some((7, t0)), Some(8), t0 + Duration::from_secs(50), w);
+        assert_eq!((st.map(|s| s.0), rej), (Some(8), None));
+        // empty queue clears the state
+        assert_eq!(head_check(Some((8, t0)), None, t0 + w, w), (None, None));
     }
 
     #[test]

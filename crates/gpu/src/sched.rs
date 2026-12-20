@@ -39,6 +39,8 @@ pub struct SchedConfig {
     pub chunk: usize,
     /// Maximum prompt tokens fed per scheduler step (one chunk per step; the chunk is at most this long).
     pub prefill_budget: usize,
+    /// Device bytes the turn checkpoints may hold (LRU, see `store_turn`). 0 = no checkpoints are stored.
+    pub ckpt_budget: usize,
 }
 
 impl Default for SchedConfig {
@@ -50,6 +52,7 @@ impl Default for SchedConfig {
             stop_ids: STOP_IDS.iter().map(|&x| x as u32).collect(),
             chunk: 64,
             prefill_budget: 128,
+            ckpt_budget: 0,
         }
     }
 }
@@ -90,6 +93,8 @@ pub struct Checkpoint {
     lin: Vec<Option<(DeviceBuf, DeviceBuf)>>,
     ple_hist: DeviceBuf,
     ple_prev: Vec<u32>,
+    /// Logical clock of the last hit or store (LRU order under the budget).
+    pub last_used: u64,
 }
 
 impl Checkpoint {
@@ -103,11 +108,11 @@ impl Checkpoint {
     /// Copies the state of `seq` (which must have consumed exactly `tokens`, page-aligned) into a new checkpoint.
     pub fn capture(m: &mut GpuModel, seq: &Sequence, tokens: &[u32]) -> Result<Self, String> {
         let ps = m.limits.page_size;
-        if tokens.is_empty() || tokens.len() % ps != 0 || seq.pos != tokens.len() {
-            return Err(format!("checkpoint: prefix {} tokens (page {ps}) does not match sequence position {}",
-                               tokens.len(), seq.pos));
+        if tokens.is_empty() || seq.pos != tokens.len() {
+            return Err(format!("checkpoint: prefix {} tokens does not match sequence position {}", tokens.len(), seq.pos));
         }
-        let pages = tokens.len() / ps;
+        // whole pages; a partly filled last page is copied whole (positions past `pos` are not read)
+        let pages = tokens.len().div_ceil(ps);
         let pb = m.pool.cfg.page_bytes();
         let kv = m.gpu.alloc(pages * pb)?;
         for j in 0..pages {
@@ -132,7 +137,7 @@ impl Checkpoint {
             m.gpu.d2d_async(ple_hist.ptr, seq.ple.hist.ptr, seq.ple.hist.bytes, &m.s)?;
         }
         m.s.sync()?;
-        Ok(Self { tokens: tokens.to_vec(), pages, kv, lin, ple_hist, ple_prev: seq.ple.prev.clone() })
+        Ok(Self { tokens: tokens.to_vec(), pages, kv, lin, ple_hist, ple_prev: seq.ple.prev.clone(), last_used: 0 })
     }
 
     /// Restores the checkpoint into a fresh sequence (from `new_sequence`, position 0, no pages): reserves the prefix
@@ -301,6 +306,12 @@ pub struct Stats {
     pub checkpoint_tokens: u64,
     /// Lowest free VRAM (bytes) observed at step boundaries.
     pub min_free_vram: usize,
+    /// Admissions with no usable checkpoint (every admission when checkpoints are off).
+    pub checkpoint_misses: u64,
+    /// Turn checkpoints stored, evicted under the budget, and skipped (budget, VRAM floor or copy failure).
+    pub checkpoint_stored: u64,
+    pub checkpoint_evicted: u64,
+    pub checkpoint_skipped: u64,
 }
 
 pub struct Scheduler {
@@ -313,6 +324,7 @@ pub struct Scheduler {
     checkpoints: HashMap<u64, Checkpoint>,
     /// Tokens emitted since the last `take_emitted` (serving layer), as (request id, token id).
     emitted: Vec<(u64, u32)>,
+    ckpt_clock: u64,
     pub stats: Stats,
 }
 
@@ -344,6 +356,46 @@ pub fn argmax(v: &[f32]) -> u32 {
     best as u32
 }
 
+/// Device bytes a checkpoint of `len` positions of `seq` will hold (the copies made by `Checkpoint::capture`).
+fn ckpt_estimate(m: &GpuModel, seq: &Sequence, len: usize) -> usize {
+    let pages = len.div_ceil(m.limits.page_size);
+    pages * m.pool.cfg.page_bytes()
+        + seq.lin.iter().flatten().map(|s| s.recurrent.bytes + s.conv.bytes).sum::<usize>()
+        + seq.ple.hist.bytes
+}
+
+/// Longest strict prefix of `prompt` stored under its prefix hash: `lookup(prefix_key(prefix))` gives the stored tokens
+/// of that prefix, and a hash match is confirmed by comparing the tokens. Returns the prefix length (pure).
+pub fn longest_prefix_with<'a>(prompt: &[u32], lookup: impl Fn(u64) -> Option<&'a [u32]>) -> Option<usize> {
+    let mut h = FNV_OFFSET;
+    let mut best = None;
+    for (i, &t) in prompt.iter().enumerate() {
+        h = fnv_step(h, t);
+        let len = i + 1;
+        if len < prompt.len() && lookup(h).is_some_and(|stored| stored == &prompt[..len]) {
+            best = Some(len);
+        }
+    }
+    best
+}
+
+/// LRU eviction plan (pure). `entries` are (key, bytes, last_used); returns the keys to evict, least recently used
+/// first, until `total + incoming` fits in `budget` (or no entries are left).
+pub fn lru_victims(entries: &[(u64, usize, u64)], total: usize, incoming: usize, budget: usize) -> Vec<u64> {
+    let mut order: Vec<&(u64, usize, u64)> = entries.iter().collect();
+    order.sort_by_key(|e| e.2);
+    let mut total = total;
+    let mut out = Vec::new();
+    for e in order {
+        if total + incoming <= budget {
+            break;
+        }
+        out.push(e.0);
+        total -= e.1;
+    }
+    out
+}
+
 impl Scheduler {
     pub fn new(cfg: SchedConfig) -> Self {
         Self {
@@ -355,6 +407,7 @@ impl Scheduler {
             order: 0,
             checkpoints: HashMap::new(),
             emitted: Vec::new(),
+            ckpt_clock: 0,
             stats: Stats { min_free_vram: usize::MAX, ..Default::default() },
         }
     }
@@ -452,32 +505,87 @@ impl Scheduler {
         std::mem::take(&mut self.finished)
     }
 
-    /// A new sequence for `prompt`: from the longest stored checkpoint whose prefix is a page-aligned, strictly shorter
-    /// prefix of the prompt, else empty. Returns the sequence and the number of prompt tokens it already holds.
+    /// A new sequence for `prompt`: from the longest stored checkpoint whose tokens are a strict prefix of the prompt,
+    /// else empty. Returns the sequence and the number of prompt tokens it already holds.
     fn open_sequence(&mut self, m: &mut GpuModel, prompt: &[u32]) -> Result<(Sequence, usize), String> {
-        let ps = m.limits.page_size;
-        let mut h = FNV_OFFSET;
-        let mut best: Option<(u64, usize)> = None;
-        for (i, &t) in prompt.iter().enumerate() {
-            h = fnv_step(h, t);
-            let len = i + 1;
-            if len % ps == 0 && len < prompt.len() {
-                if let Some(c) = self.checkpoints.get(&h) {
-                    if c.tokens == prompt[..len] {
-                        best = Some((h, len));
-                    }
-                }
-            }
-        }
+        let best = longest_prefix_with(prompt, |k| self.checkpoints.get(&k).map(|c| c.tokens.as_slice()));
         let mut seq = m.new_sequence()?;
         match best {
-            Some((key, len)) => {
-                self.checkpoints[&key].restore(m, &mut seq)?;
+            Some(len) => {
+                let key = prefix_key(&prompt[..len]);
+                self.ckpt_clock += 1;
+                let clock = self.ckpt_clock;
+                let c = self.checkpoints.get_mut(&key).expect("prefix was found in the store");
+                c.last_used = clock;
+                c.restore(m, &mut seq)?;
                 self.stats.checkpoint_hits += 1;
                 self.stats.checkpoint_tokens += len as u64;
                 Ok((seq, len))
             }
-            None => Ok((seq, 0)),
+            None => {
+                self.stats.checkpoint_misses += 1;
+                Ok((seq, 0))
+            }
+        }
+    }
+
+    /// The queue head (the request that blocks the others when it does not fit), if any.
+    pub fn queue_head_id(&self) -> Option<u64> {
+        self.queue.front().map(|(r, _)| r.id)
+    }
+
+    /// Stores a checkpoint of a finished turn: the state after the tokens its sequence consumed (prompt, then the
+    /// generated ids; the last generated id is not fed when the turn ended at max_new). A stored checkpoint that is a
+    /// prefix of the new one (an earlier turn of the same conversation) is replaced. Least recently used checkpoints
+    /// are evicted to stay within `cfg.ckpt_budget`. A state that does not fit the budget or the free VRAM, or a copy
+    /// that fails, is skipped (counted, not an error). A copy that fails after allocating leaks its buffers.
+    fn store_turn(&mut self, m: &mut GpuModel, seq: &Sequence, prompt: &[u32], out: &[u32]) -> Result<(), String> {
+        let len = seq.pos;
+        if len == 0 || len > prompt.len() + out.len() {
+            self.stats.checkpoint_skipped += 1;
+            return Ok(());
+        }
+        let tokens: Vec<u32> = prompt.iter().chain(out).copied().take(len).collect();
+        let est = ckpt_estimate(m, seq, len);
+        let (free, _) = m.vram_free_total();
+        if est > self.cfg.ckpt_budget || free < est + self.cfg.vram_floor {
+            self.stats.checkpoint_skipped += 1;
+            return Ok(());
+        }
+        let superseded: Vec<u64> = self.checkpoints.iter()
+            .filter(|(_, c)| c.tokens.len() <= tokens.len() && tokens.starts_with(&c.tokens))
+            .map(|(k, _)| *k)
+            .collect();
+        for k in superseded {
+            self.drop_checkpoint(m, k)?;
+        }
+        let total: usize = self.checkpoints.values().map(|c| c.bytes()).sum();
+        let entries: Vec<(u64, usize, u64)> =
+            self.checkpoints.iter().map(|(k, c)| (*k, c.bytes(), c.last_used)).collect();
+        for k in lru_victims(&entries, total, est, self.cfg.ckpt_budget) {
+            self.drop_checkpoint(m, k)?;
+            self.stats.checkpoint_evicted += 1;
+        }
+        let mut ck = match Checkpoint::capture(m, seq, &tokens) {
+            Ok(c) => c,
+            Err(_) => {
+                self.stats.checkpoint_skipped += 1;
+                return Ok(());
+            }
+        };
+        self.ckpt_clock += 1;
+        ck.last_used = self.ckpt_clock;
+        let key = prefix_key(&tokens);
+        self.drop_checkpoint(m, key)?;
+        self.checkpoints.insert(key, ck);
+        self.stats.checkpoint_stored += 1;
+        Ok(())
+    }
+
+    fn drop_checkpoint(&mut self, m: &GpuModel, key: u64) -> Result<(), String> {
+        match self.checkpoints.remove(&key) {
+            Some(c) => c.free(m),
+            None => Ok(()),
         }
     }
 
@@ -603,6 +711,9 @@ impl Scheduler {
             }
             let a = self.active.swap_remove(i);
             self.reserved_pages -= a.pages;
+            if self.cfg.ckpt_budget > 0 {
+                self.store_turn(m, &a.seq, &a.prompt, &a.out)?;
+            }
             self.finished.push(Finished {
                 id: a.id,
                 stop: a.done.expect("checked"),
@@ -632,5 +743,81 @@ impl Scheduler {
 
     fn note_free(&mut self, free: usize) {
         self.stats.min_free_vram = self.stats.min_free_vram.min(free);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    /// Store of token prefixes keyed by their hash (stands in for the checkpoint map).
+    fn store(prefixes: &[Vec<u32>]) -> HashMap<u64, Vec<u32>> {
+        prefixes.iter().map(|p| (prefix_key(p), p.clone())).collect()
+    }
+
+    fn lp(prompt: &[u32], st: &HashMap<u64, Vec<u32>>) -> Option<usize> {
+        longest_prefix_with(prompt, |k| st.get(&k).map(|v| v.as_slice()))
+    }
+
+    #[test]
+    fn longest_prefix_picks_the_longest_stored_prefix() {
+        let st = store(&[vec![1, 2], vec![1, 2, 3, 4], vec![1, 9]]);
+        assert_eq!(lp(&[1, 2, 3, 4, 5, 6], &st), Some(4));
+        assert_eq!(lp(&[1, 2, 3, 5], &st), Some(2));
+        assert_eq!(lp(&[1, 9, 9], &st), Some(2));
+        assert_eq!(lp(&[7, 8], &st), None);
+    }
+
+    #[test]
+    fn longest_prefix_is_strict() {
+        // a stored prefix equal to the whole prompt cannot be used: there would be no token left to produce logits
+        let st = store(&[vec![1, 2, 3]]);
+        assert_eq!(lp(&[1, 2, 3], &st), None);
+        assert_eq!(lp(&[1, 2, 3, 4], &st), Some(3));
+        assert_eq!(lp(&[], &st), None);
+    }
+
+    #[test]
+    fn longest_prefix_rejects_a_hash_match_with_other_tokens() {
+        // a stored entry filed under the hash of [1,2] but holding other tokens must not match
+        let mut st = HashMap::new();
+        st.insert(prefix_key(&[1, 2]), vec![5, 6]);
+        assert_eq!(lp(&[1, 2, 3], &st), None);
+    }
+
+    #[test]
+    fn longest_prefix_matches_non_page_aligned_lengths() {
+        let prompt: Vec<u32> = (0..300).collect();
+        let st = store(&[prompt[..137].to_vec()]);
+        assert_eq!(lp(&prompt, &st), Some(137));
+    }
+
+    #[test]
+    fn lru_evicts_least_recently_used_until_it_fits() {
+        // (key, bytes, last_used): total 60 of budget 100, incoming 50 -> must free 10 at least
+        let entries = [(1u64, 20usize, 5u64), (2, 20, 1), (3, 20, 3)];
+        assert_eq!(lru_victims(&entries, 60, 50, 100), vec![2]);
+        // incoming 90 needs total <= 10: frees 2 (tick 1), 3 (tick 3), then 1
+        assert_eq!(lru_victims(&entries, 60, 90, 100), vec![2, 3, 1]);
+    }
+
+    #[test]
+    fn lru_touch_protects_an_entry() {
+        // entry 2 was used most recently (tick 9): it is the last one to go
+        let entries = [(1u64, 40usize, 1u64), (2, 40, 9)];
+        // incoming 60 needs total <= 40: entry 1 alone is enough
+        assert_eq!(lru_victims(&entries, 80, 60, 100), vec![1]);
+        // incoming 90 needs total <= 10: entry 2 goes last
+        assert_eq!(lru_victims(&entries, 80, 90, 100), vec![1, 2]);
+    }
+
+    #[test]
+    fn lru_nothing_to_evict_when_it_fits() {
+        let entries = [(1u64, 10usize, 1u64)];
+        assert!(lru_victims(&entries, 10, 80, 100).is_empty());
+        // budget 0 evicts everything
+        assert_eq!(lru_victims(&entries, 10, 0, 0), vec![1]);
+        assert!(lru_victims(&[], 0, 0, 0).is_empty());
     }
 }
