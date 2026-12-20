@@ -73,6 +73,9 @@ pub const KERNEL_IMAGES: &[(&str, &[u8])] = &[
     ("fullattn", include_bytes!("../../../kernels/cuda/fullattn.cubin")),
     ("hc", include_bytes!("../../../kernels/cuda/hc.cubin")),
     ("util", include_bytes!("../../../kernels/cuda/util.cubin")),
+    ("cache", include_bytes!("../../../kernels/cuda/cache.cubin")),
+    ("prefill", include_bytes!("../../../kernels/cuda/prefill.cubin")),
+    ("fuse", include_bytes!("../../../kernels/cuda/fuse.cubin")),
 ];
 
 /// A stream handle. Operations queued on it run in order; different streams may overlap.
