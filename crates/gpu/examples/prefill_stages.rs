@@ -24,9 +24,18 @@ fn main() {
         if filled > 0 {
             m.forward(&mut seq, &prompt[..filled]).expect("fill");
         }
+        let c0 = m.expert_cache.as_ref().map(|c| c.fill_counters(&m.gpu).expect("counters")).unwrap_or([0; 4]);
         m.set_prefill_profiling(true);
         m.forward(&mut seq, &prompt[filled..filled + chunk]).expect("chunk");
         let prof = m.take_prefill_profile();
+        let c1 = m.expert_cache.as_ref().map(|c| c.fill_counters(&m.gpu).expect("counters")).unwrap_or([0; 4]);
+        eprintln!("{label}: cache counters [pair hits, pair misses, unique fills, host served] = {:?}",
+                  [c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2], c1[3] - c0[3]]);
+        if let Some(c) = m.expert_cache.as_ref() {
+            let per = c.bytes_per_slot(0) as f64;
+            let gb = (c1[1] - c0[1]) as f64 * per / 1e9;
+            eprintln!("{label}: {} miss bytes per expert of one projection set: {per:.0}, total {gb:.2} GB of fills", (c1[1] - c0[1]));
+        }
         let total: f32 = prof.iter().map(|(_, v)| *v).sum();
         let parts: Vec<String> = prof.iter().map(|(n, v)| format!("\"{n}\":{v:.2}")).collect();
         println!("{{\"label\":\"{label}\",\"mapped\":{mapped},\"slots\":{slots},\"chunk\":{chunk},\"filled\":{filled},\"gpu_ms_sum\":{total:.2},\"stages\":{{{}}}}}", parts.join(","));

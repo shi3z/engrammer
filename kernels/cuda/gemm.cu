@@ -47,8 +47,7 @@ __device__ __forceinline__ void gg_scale_min(int j, const uint8_t* q, float* sc,
 
 // Dequantises 8 consecutive values v0..v0+7 (v0 % 8 == 0) of one 256-value superblock `blk` (GGUF block layout).
 // kind: 0 = Q4_K, 1 = Q5_K, 2 = Q6_K. The 8 values share one scale (a 32-value group, or a 16-value half for Q6_K).
-__device__ __forceinline__ void gg_dequant8(int kind, const uint8_t* blk, int v0, __half2* out) {
-    float v[8];
+__device__ __forceinline__ void gg_dequant8f(int kind, const uint8_t* blk, int v0, float* v) {
     if (kind < 2) {
         const float d = __half2float(*reinterpret_cast<const __half*>(blk));
         const float dmin = __half2float(*reinterpret_cast<const __half*>(blk + 2));
@@ -76,6 +75,12 @@ __device__ __forceinline__ void gg_dequant8(int kind, const uint8_t* blk, int v0
             v[i] = sc * (float)q;
         }
     }
+}
+
+// f16-rounded variant of gg_dequant8f (the values rounded to f16 in pairs).
+__device__ __forceinline__ void gg_dequant8(int kind, const uint8_t* blk, int v0, __half2* out) {
+    float v[8];
+    gg_dequant8f(kind, blk, v0, v);
     #pragma unroll
     for (int i = 0; i < 4; ++i) out[i] = __floats2half2_rn(v[2 * i], v[2 * i + 1]);
 }

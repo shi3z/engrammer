@@ -95,14 +95,21 @@ pub fn linattn_block(gpu: &Gpu, s: &Stream, d: &LinearDims, w: &LinearWeightsGpu
 // ---------------------------------------------------------------------------------------------------------------
 // Batched projections for any weight kind, and the hyper-connection mix over T rows with batched down/up projections.
 
-/// Tokens per `gemm_b` launch (its batch limit) and per MoE chunk of the prefill path (`moe_b` batch limit).
+/// Tokens per `gemm_b` launch (its batch limit) and per MoE call of the prefill path (resident layers).
 pub const GEMM_B_CHUNK: usize = 64;
-pub const MOE_CHUNK: usize = 64;
-/// Tokens per MoE chunk through the expert cache (its pair capacity is MAX_BATCH * n_expert_used = 256).
-pub const MOE_CHUNK_CACHED: usize = 32;
-/// `moe_b` f32 threshold used by the prefill path: at most 64 pairs per expert, so every expert takes the f32 path,
-/// which is bitwise equal to the per-pair kernels (see moe_b.rs).
-pub const MOE_F32_TH: u32 = 64;
+/// Tokens per MoE call of the prefill path on resident layers (`moe_b` batch limit, MAX_B). One call per 512 tokens: each
+/// expert's weights are dequantised once per call.
+pub const MOE_CHUNK: usize = 512;
+/// Tokens per MoE call of the prefill path on host-mapped layers (through the expert cache).
+pub const MOE_CHUNK_CACHED: usize = 512;
+/// Largest prefill chunk through the expert cache (the cache's pair capacity is this x n_expert_used).
+pub const MOE_CHUNK_CACHED_MAX: usize = MOE_CHUNK;
+/// `moe_b` f32 threshold of the prefill path: 512 >= the pairs per expert of any chunk, so every expert takes the f32 path
+/// (bitwise equal to the per-pair kernels and to the previous prefill at chunk 64, independent of the chunk size). 0 = the
+/// f16 tensor-core path for every expert: about 3x faster MoE but rel. error about 9e-2 in the prefill logits (fails the
+/// prefill vs decode test at 1e-4, see docs/measurements/p1_moe_prefill.json), so it is opt-in. Environment override
+/// MOE_PREFILL_TH (measurement).
+pub const MOE_PREFILL_TH: u32 = 512;
 
 /// Y[t][rows] = X[t][k] * W^T for any weight kind: `gemm` (tiled, exact) when the kind and shape allow it, else `gemm_b`
 /// in chunks of `GEMM_B_CHUNK` tokens (F32, BF16, and rows not a multiple of 64, e.g. the hc mixer). Queues on `s`.

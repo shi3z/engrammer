@@ -22,7 +22,7 @@ use crate::mem::{upload_tensor, DeviceTensor};
 use crate::expert_cache::{ExpertCache, LayerSpec};
 use crate::moe::{moe_forward, moe_forward_cached, MoeLayer, MoeScratch};
 use crate::moe_b::{self, MoeBScratch};
-use crate::prefill::{self, MOE_CHUNK, MOE_CHUNK_CACHED, MOE_F32_TH};
+use crate::prefill::{self, MOE_CHUNK, MOE_CHUNK_CACHED, MOE_CHUNK_CACHED_MAX, MOE_PREFILL_TH};
 
 /// Slot count of the expert cache before dynamic sizing (kept for reporting; `open` now sizes from free memory).
 pub const EXPERT_CACHE_SLOTS: usize = 128;
@@ -130,6 +130,9 @@ pub struct GpuModel {
     pub(crate) act_rows: usize,
     /// Expert slots per mapped layer in use (0 when no layer is mapped).
     pub expert_slots: usize,
+    /// Measurement only: when Some, each prefill call (t > 1) appends the MoE input of every layer (device `mixed`,
+    /// [t, n_embd] f32 on the host). Used by examples/moe_prefill_bench.rs to replay real activations per layer.
+    pub moe_capture: Option<Vec<Vec<f32>>>,
 }
 
 /// Records a stage event on `s` when profiling is on (no synchronisation).
@@ -138,6 +141,55 @@ fn pf_mark(prof: &mut Option<Vec<(&'static str, Event)>>, s: &Stream, name: &'st
         let e = Event::new()?;
         e.record(s)?;
         v.push((name, e));
+    }
+    Ok(())
+}
+
+/// Rows per resident-layer MoE call of the prefill: MOE_CHUNK, or the environment override MOE_PREFILL_CHUNK (measurement).
+fn prefill_chunk() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| std::env::var("MOE_PREFILL_CHUNK").ok().and_then(|v| v.parse().ok()).unwrap_or(MOE_CHUNK).min(MOE_CHUNK))
+}
+
+/// Rows per host-mapped-layer MoE call of the prefill: MOE_CHUNK_CACHED, or MOE_CACHED_CHUNK (measurement; at most
+/// MOE_CHUNK_CACHED_MAX).
+fn cached_chunk() -> usize {
+    static C: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *C.get_or_init(|| std::env::var("MOE_CACHED_CHUNK").ok().and_then(|v| v.parse().ok()).unwrap_or(MOE_CHUNK_CACHED)
+        .clamp(1, MOE_CHUNK_CACHED_MAX))
+}
+
+/// `moe_b` threshold of the prefill MoE: MOE_PREFILL_TH, or the environment override (measurement only: 0 =
+/// every expert on the f16 tensor-core path). Read once per process.
+fn prefill_th() -> u32 {
+    let o = PF_TH_OVERRIDE.load(std::sync::atomic::Ordering::Relaxed);
+    if o != u32::MAX {
+        return o;
+    }
+    static TH: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *TH.get_or_init(|| std::env::var("MOE_PREFILL_TH").ok().and_then(|v| v.parse().ok()).unwrap_or(MOE_PREFILL_TH))
+}
+
+/// Measurement only: overrides the prefill threshold for later calls (None = the environment default).
+static PF_TH_OVERRIDE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
+pub fn set_prefill_th(th: Option<u32>) {
+    PF_TH_OVERRIDE.store(th.unwrap_or(u32::MAX), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Prefill MoE of `t` rows (device x -> out) in chunks: MOE_CHUNK_CACHED rows through the expert cache when `cache` is
+/// Some (host-mapped layer, index ci), MOE_CHUNK rows otherwise. Each chunk is one `moe_b` call (each expert's weights are
+/// read once per chunk). Shared by `run` and the bench helpers.
+#[allow(clippy::too_many_arguments)]
+fn prefill_moe_chunks(gpu: &Gpu, s: &Stream, moe: &MoeLayer, sc: &MoeBScratch, mut cache: Option<(&mut ExpertCache, usize)>,
+                      x: CUdeviceptr, out: CUdeviceptr, t: usize, mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
+    let ne = moe.n_embd;
+    let mut c0 = 0usize;
+    while c0 < t {
+        let off = (c0 * ne * 4) as u64;
+        let c = (t - c0).min(if cache.is_some() { cached_chunk() } else { prefill_chunk() });
+        let cc = cache.as_mut().map(|(ec, ci)| (&mut **ec, *ci));
+        moe_b::forward_marked(gpu, moe, sc, cc, x + off, out + off, c, prefill_th(), s, mark)?;
+        c0 += c;
     }
     Ok(())
 }
@@ -245,7 +297,8 @@ impl GpuModel {
                 Some(n) => n,
                 None => crate::memplan::expert_slots_fit(gpu.mem_info().0, margin, per_slot, hp.n_expert),
             };
-            let max_pairs = sizing.max_batch * hp.n_expert_used;
+            // pair capacity of the cache calls: the largest prefill chunk through the cache (MOE_CHUNK_CACHED_MAX tokens)
+            let max_pairs = sizing.max_batch.max(MOE_CHUNK_CACHED_MAX) * hp.n_expert_used;
             let mut attempt = 0;
             let cache = loop {
                 let c = ExpertCache::new(&gpu, &specs, hp.n_expert, slots, max_pairs)?;
@@ -308,6 +361,7 @@ impl GpuModel {
             ref_last: std::time::Instant::now(),
             pf_prof: None,
             moe_bs,
+            moe_capture: None,
         })
     }
 
@@ -343,6 +397,70 @@ impl GpuModel {
         let mut tr = Vec::new();
         let logits = self.run(seq, tokens, Some(&mut tr))?;
         Ok((logits, tr))
+    }
+
+    /// Measurement only: device rows [t, n_embd] at `out` as host f32 (syncs the prefill stream).
+    pub fn bench_download(&self, out: CUdeviceptr, t: usize) -> Result<Vec<f32>, String> {
+        let n = t * self.hp.n_embd;
+        let mut host = vec![0u8; n * 4];
+        self.gpu.d2h_async(host.as_mut_ptr(), out, n * 4, &self.s)?;
+        self.s.sync()?;
+        Ok(host.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+    }
+
+    /// Measurement only: copies `host` (f32) to device `dst` on the prefill stream and waits for it.
+    pub fn bench_upload(&self, dst: CUdeviceptr, host: &[f32]) -> Result<(), String> {
+        let bytes: Vec<u8> = host.iter().flat_map(|f| f.to_le_bytes()).collect();
+        let mut pin = self.gpu.pinned(bytes.len())?;
+        pin.as_mut_slice().copy_from_slice(&bytes);
+        self.gpu.h2d_async(dst, pin.as_slice().as_ptr(), bytes.len(), &self.s)?;
+        self.s.sync()
+    }
+
+    /// Measurement only: the prefill MoE of layer `il` over `t` rows (device x -> out, same chunking as `run`). Returns
+    /// whether the layer is host-mapped, and the stage events (`start`, the stage names of `moe_b` per chunk, `end`).
+    pub fn bench_moe_timed(&mut self, il: usize, t: usize, x: CUdeviceptr, out: CUdeviceptr)
+                           -> Result<(bool, Vec<(&'static str, Event)>), String> {
+        let layer = &self.layers[il];
+        let mapped = !layer.moe.backing.is_empty();
+        let cache = match self.expert_cache.as_mut() {
+            Some(c) if mapped => Some((c, il + self.limits.mapped_expert_layers - self.hp.n_layer)),
+            _ => None,
+        };
+        let mut marks: Vec<(&'static str, Event)> = Vec::new();
+        let s = &self.s;
+        let mut rec = |name: &'static str| {
+            let e = Event::new().expect("event");
+            e.record(s).expect("record");
+            marks.push((name, e));
+        };
+        rec("start");
+        prefill_moe_chunks(&self.gpu, &self.s, &layer.moe, &self.moe_bs, cache, x, out, t, &mut rec)?;
+        rec("end");
+        drop(rec);
+        Ok((mapped, marks))
+    }
+
+    /// Measurement only: per chunk of `bench_moe_timed`'s pass, the per-expert pair counts [256] (host read at the end of
+    /// each chunk, which syncs the stream). Same chunking and kernels as the timed pass.
+    pub fn bench_moe_counts(&mut self, il: usize, t: usize, x: CUdeviceptr, out: CUdeviceptr)
+                            -> Result<Vec<Vec<i32>>, String> {
+        let layer = &self.layers[il];
+        let mapped = !layer.moe.backing.is_empty();
+        let cache = match self.expert_cache.as_mut() {
+            Some(c) if mapped => Some((c, il + self.limits.mapped_expert_layers - self.hp.n_layer)),
+            _ => None,
+        };
+        let mut all: Vec<Vec<i32>> = Vec::new();
+        let (gpu, s, sc) = (&self.gpu, &self.s, &self.moe_bs);
+        let mut rd = |name: &'static str| {
+            if name == "combine" {
+                all.push(moe_b::read_counts(gpu, sc, s).expect("counts"));
+            }
+        };
+        prefill_moe_chunks(gpu, s, &layer.moe, sc, cache, x, out, t, &mut rd)?;
+        drop(rd);
+        Ok(all)
     }
 
     /// Stage timing of `run` with CUDA events (no host sync inside the call; the events are read after the final
@@ -448,27 +566,23 @@ impl GpuModel {
             }
             pf_mark(&mut self.pf_prof, &self.s, "hc_mix")?;
             if pf {
-                // MoE is per token: chunks of MOE_CHUNK rows, each expert's weights read once per chunk
-                // the expert cache takes at most MAX_BATCH * n_expert_used pairs per call (32 tokens), resident layers 64
-                let mut c0 = 0usize;
-                while c0 < t {
-                    let off = (c0 * ne * 4) as u64;
-                    match self.expert_cache.as_mut() {
-                        Some(cache) if !layer.moe.backing.is_empty() => {
-                            let c = (t - c0).min(MOE_CHUNK_CACHED);
-                            let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
-                            moe_b::forward_cached(&self.gpu, &layer.moe, &self.moe_bs, cache, ci, self.mixed.ptr + off,
-                                                  self.moe_out.ptr + off, c, MOE_F32_TH, &self.s)?;
-                            c0 += c;
-                        }
-                        _ => {
-                            let c = (t - c0).min(MOE_CHUNK);
-                            moe_b::forward(&self.gpu, &layer.moe, &self.moe_bs, self.mixed.ptr + off,
-                                           self.moe_out.ptr + off, c, MOE_F32_TH, &self.s)?;
-                            c0 += c;
-                        }
-                    }
+                if self.moe_capture.is_some() {
+                    self.s.sync()?;
+                    let mut host = vec![0u8; t * ne * 4];
+                    self.gpu.d2h_async(host.as_mut_ptr(), self.mixed.ptr, host.len(), &self.s)?;
+                    self.s.sync()?;
+                    let v: Vec<f32> = host.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+                    self.moe_capture.as_mut().unwrap().push(v);
                 }
+                // mapped layers: the expert cache, index ci (its layers are the trailing `mapped_expert_layers`)
+                let cache = match self.expert_cache.as_mut() {
+                    Some(c) if !layer.moe.backing.is_empty() => {
+                        Some((c, il + self.limits.mapped_expert_layers - self.hp.n_layer))
+                    }
+                    _ => None,
+                };
+                prefill_moe_chunks(&self.gpu, &self.s, &layer.moe, &self.moe_bs, cache, self.mixed.ptr, self.moe_out.ptr,
+                                   t, &mut |_| {})?;
             } else {
                 match self.expert_cache.as_mut() {
                     Some(c) if t <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {

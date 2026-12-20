@@ -23,12 +23,12 @@
 // for its first pair p0, so the resident and the cache-slot layouts use the same kernels.
 #include "moe.cu"   // dot_q4k / dot_q5k / dot_q6k, warp_sum, f16, ld16, and (via gemm.cu) gg_dequant8 / gg_mma / gg_ldsm_*
 
-#define MB_MAXB 64
-#define MB_NP 512          // pairs per call (MB_MAXB * 8)
+#define MB_MAXB 512
+#define MB_NP 4096         // pairs per call (MB_MAXB * 8)
 #define MB_ROWS 8          // rows per block of the f32 path and of mb_*_rows (one warp per row)
 #define MB_MT 64           // rows per block of the mma path (4 warps x m16)
 #define MB_KC 64           // K values per mma chunk
-#define MB_NPM 64          // pairs per mma block (one pass: an expert has at most MAXB tokens)
+#define MB_NPM 64          // pairs per mma tile (an expert with more pairs runs one pass per tile of MB_NPM)
 #define MB_LD 72           // smem row stride (halves) of the mma tiles
 
 __device__ __forceinline__ int mb_bb(int kind) { return kind == 0 ? 144 : (kind == 1 ? 176 : 210); }
@@ -397,18 +397,39 @@ extern "C" __global__ void mb_down_f32(const unsigned long long* __restrict__ ta
 }
 
 
-// f16 tensor-core path for experts with count > th. Block = 128 threads (4 warps x 16 rows), 64 rows of one expert.
-// Per K chunk of 64: the pairs' inputs are converted to f16 into Xs[pair][k]; the weight rows are dequantised once
-// into As[row][k] (f16, GGUF values d*sc*q - dmin*m rounded to f16); mma.sync m16n8k16 accumulates in f32 registers
-// (one accumulator per pair tile of 8 and row tile of 16). NMAT = 2 fuses gate and up with the SwiGLU epilogue.
+// Tensor-core path for experts with count > th (hi/lo split, near-f32 accuracy). Block = 128 threads (4 warps x 16 rows),
+// 64 rows of one expert. Per superblock (256 K) the block's 64 weight rows of each matrix are staged in shared memory (raw
+// bytes, coalesced loads); per K chunk of MB_KS = 16 the staged bytes are dequantised to f32 and the pairs' inputs are
+// read as f32, and each is split into hi = f16(v) and lo = f16(v - hi) (As_h / As_l, Xs_h / Xs_l). mma.sync m16n8k16 then
+// takes three products per tile, hi*hi + hi*lo + lo*hi, accumulated in f32 registers (the lo*lo term is ~2^-22 relative).
+// Accumulation runs in ascending K. NMAT = 2 fuses gate and up with the SwiGLU epilogue.
+#define MB_KS 16     // K per chunk of the tensor-core path (one k16 step)
+#define MB_LD2 24    // smem row stride (halves) of the As / Xs tiles: 48 bytes, conflict-free ldmatrix
+// hi = f16(v), lo = f16((v - hi) * MB_LO_SCALE) for 8 values, packed as two uint4 (8 halves each). The residual is
+// scaled up so that it stays in the f16 normal range (unscaled, it falls into the subnormals for |v| of about 1e-3 and
+// loses most of its bits); the cross-term accumulator is divided by MB_LO_SCALE once at the end.
+#define MB_LO_SCALE 4096.0f
+__device__ __forceinline__ void mb_split8(const float* v, uint4& hi, uint4& lo) {
+    __half2 h[4], l[4];
+    #pragma unroll
+    for (int i = 0; i < 4; ++i) {
+        h[i] = __floats2half2_rn(v[2 * i], v[2 * i + 1]);
+        const float2 hf = __half22float2(h[i]);
+        l[i] = __floats2half2_rn((v[2 * i] - hf.x) * MB_LO_SCALE, (v[2 * i + 1] - hf.y) * MB_LO_SCALE);
+    }
+    hi = *reinterpret_cast<uint4*>(h);
+    lo = *reinterpret_cast<uint4*>(l);
+}
+
 template <int IN_DIV, int NMAT>
 __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict__ tab, int proj, const float* __restrict__ in,
                                             float* __restrict__ out, const int* __restrict__ counts,
                                             const int* __restrict__ offs, const int* __restrict__ list,
                                             const int* __restrict__ uniq, const int* __restrict__ nuniq, int rows, int K,
                                             int th, int k0, int k1, int u_base, float* __restrict__ out2, size_t zstride) {
-    __shared__ __align__(16) __half As[NMAT][MB_MT][MB_LD];
-    __shared__ __align__(16) __half Xs[MB_NPM][MB_LD];
+    __shared__ __align__(16) uint8_t Raw[NMAT][MB_MT * 210];   // one superblock of the block's rows, per matrix
+    __shared__ __align__(16) __half As_h[NMAT][MB_MT][MB_LD2], As_l[NMAT][MB_MT][MB_LD2];
+    __shared__ __align__(16) __half Xs_h[MB_NPM][MB_LD2], Xs_l[MB_NPM][MB_LD2];
     const int u = u_base + blockIdx.y;
     if (u >= *nuniq) return;
     const int e = uniq[u];
@@ -419,69 +440,118 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
     const int g = lane >> 2, tq = lane & 3;
     const int row0 = blockIdx.x * MB_MT;
     const int p0 = list[off];
-    const int nb = K / 256;
+    const int nbtot = K / 256;   // superblocks per weight row
     const int kind[2] = {k0, k1};
     const uint8_t* Wm[2];
     Wm[0] = (const uint8_t*)tab[p0 * 3 + proj];
     Wm[1] = NMAT == 2 ? (const uint8_t*)tab[p0 * 3 + proj + 1] : Wm[0];
-    float acc[NMAT][8][4];
+    // split-K: grid z = ks parts; part z covers K in [kbeg, kbeg + Kp) (absolute offsets into the weight rows and X)
+    const int Kp = K / gridDim.z, kbeg = blockIdx.z * Kp;
+    // pair tiles: the expert's pairs in tiles of MB_NPM (one pass over the weights per tile; a tile is one pass for <= 64
+    // pairs, the usual case at the prefill chunk size)
+    for (int pt = 0; pt < ne; pt += MB_NPM) {
+    const int nt = min(MB_NPM, ne - pt);   // pairs of this tile
+    float acc[NMAT][8][4], accx[NMAT][8][4];   // hi*hi; (hi*lo + lo*hi) * MB_LO_SCALE
     #pragma unroll
     for (int m = 0; m < NMAT; ++m)
         #pragma unroll
         for (int nc = 0; nc < 8; ++nc)
             #pragma unroll
-            for (int c = 0; c < 4; ++c) acc[m][nc][c] = 0.f;
-
-    // split-K: grid z = ks parts; part z covers K in [kbeg, kbeg + Kp) (absolute offsets into the weight rows and X)
-    const int Kp = K / gridDim.z, kbeg = blockIdx.z * Kp;
-    for (int kc = kbeg; kc < kbeg + Kp; kc += MB_KC) {
-        __syncthreads();  // previous chunk's mma done with As / Xs
-        for (int i = tid; i < MB_NPM * 8; i += 128) {
-            const int j = i >> 3, c8 = i & 7;
-            uint4 val = make_uint4(0, 0, 0, 0);
-            if (j < ne) {
-                const int p = list[off + j];
-                const float* src = in + (size_t)(p / IN_DIV) * K + kc + c8 * 8;
-                const float4 a = *reinterpret_cast<const float4*>(src);
-                const float4 b = *reinterpret_cast<const float4*>(src + 4);
-                __half2 h[4] = {__floats2half2_rn(a.x, a.y), __floats2half2_rn(a.z, a.w),
-                                __floats2half2_rn(b.x, b.y), __floats2half2_rn(b.z, b.w)};
-                val = *reinterpret_cast<uint4*>(h);
-            }
-            *reinterpret_cast<uint4*>(&Xs[j][c8 * 8]) = val;
-        }
-        for (int i = tid; i < NMAT * MB_MT * 8; i += 128) {
-            const int m = i / (MB_MT * 8);
-            const int rem = i - m * MB_MT * 8;
-            const int r = rem >> 3, it = rem & 7;
+            for (int c = 0; c < 4; ++c) acc[m][nc][c] = accx[m][nc][c] = 0.f;
+    for (int sb = kbeg / 256; sb < (kbeg + Kp) / 256; ++sb) {
+        __syncthreads();  // previous superblock's readers are done
+        // 1. the block's 64 rows of superblock sb, per matrix, to shared memory
+        for (int m = 0; m < NMAT; ++m) {
             const int bb = mb_bb(kind[m]);
-            const uint8_t* blk = Wm[m] + (size_t)(row0 + r) * nb * bb + (size_t)(kc >> 8) * bb;
-            gg_dequant8(kind[m], blk, (kc & 255) + it * 8, reinterpret_cast<__half2*>(&As[m][r][it * 8]));
-        }
-        __syncthreads();  // As / Xs ready
-        #pragma unroll
-        for (int ks = 0; ks < MB_KC / 16; ++ks) {
-            uint32_t a[NMAT][4];
-            #pragma unroll
-            for (int m = 0; m < NMAT; ++m)
-                gg_ldsm_x4(a[m], &As[m][warp * 16 + (lane & 7) + ((lane >> 3) & 1) * 8][ks * 16 + ((lane >> 4) & 1) * 8]);
-            #pragma unroll
-            for (int nc = 0; nc < 8; ++nc) {
-                uint32_t b[2];
-                gg_ldsm_x2(b, &Xs[nc * 8 + (lane & 7)][ks * 16 + ((lane >> 3) & 1) * 8]);
-                #pragma unroll
-                for (int m = 0; m < NMAT; ++m) gg_mma(acc[m][nc], a[m], b);
+            const uint8_t* src = Wm[m] + (size_t)row0 * nbtot * bb + (size_t)sb * bb;
+            if (bb % 16 == 0) {
+                const int c16 = bb / 16;
+                for (int i = tid; i < MB_MT * c16; i += 128) {
+                    const int r = i / c16, c = i - r * c16;
+                    *reinterpret_cast<uint4*>(&Raw[m][r * bb + 16 * c]) =
+                        *reinterpret_cast<const uint4*>(src + (size_t)r * nbtot * bb + 16 * c);
+                }
+            } else {   // Q6_K superblocks (210 bytes): 2-byte units
+                const int c2 = bb / 2;
+                for (int i = tid; i < MB_MT * c2; i += 128) {
+                    const int r = i / c2, c = i - r * c2;
+                    *reinterpret_cast<uint16_t*>(&Raw[m][r * bb + 2 * c]) =
+                        *reinterpret_cast<const uint16_t*>(src + (size_t)r * nbtot * bb + 2 * c);
+                }
             }
+        }
+        __syncthreads();  // superblock staged
+        for (int kk = 0; kk < 256; kk += MB_KS) {
+            const int kc = sb * 256 + kk;   // absolute K of this chunk
+            // 2a. pairs' inputs of the chunk -> Xs_h, Xs_l (hi/lo f16 split of the f32 values)
+            for (int i = tid; i < MB_NPM * (MB_KS / 8); i += 128) {
+                const int j = i / (MB_KS / 8), c8 = i - j * (MB_KS / 8);
+                uint4 vh = make_uint4(0, 0, 0, 0), vl = make_uint4(0, 0, 0, 0);
+                if (j < nt) {
+                    const int p = list[off + pt + j];
+                    const float* src = in + (size_t)(p / IN_DIV) * K + kc + c8 * 8;
+                    const float4 a = *reinterpret_cast<const float4*>(src);
+                    const float4 b = *reinterpret_cast<const float4*>(src + 4);
+                    float v[8] = {a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w};
+                    mb_split8(v, vh, vl);
+                }
+                *reinterpret_cast<uint4*>(&Xs_h[j][c8 * 8]) = vh;
+                *reinterpret_cast<uint4*>(&Xs_l[j][c8 * 8]) = vl;
+            }
+            // 2b. weight rows of the chunk: dequantised from the staged superblock, split into As_h, As_l
+            for (int i = tid; i < NMAT * MB_MT * (MB_KS / 8); i += 128) {
+                const int m = i / (MB_MT * (MB_KS / 8));
+                const int rem = i - m * MB_MT * (MB_KS / 8);
+                const int r = rem / (MB_KS / 8), it = rem - r * (MB_KS / 8);
+                const uint8_t* blk = &Raw[m][r * mb_bb(kind[m])];
+                float v[8];
+                gg_dequant8f(kind[m], blk, kk + it * 8, v);
+                uint4 vh, vl;
+                mb_split8(v, vh, vl);
+                *reinterpret_cast<uint4*>(&As_h[m][r][it * 8]) = vh;
+                *reinterpret_cast<uint4*>(&As_l[m][r][it * 8]) = vl;
+            }
+            __syncthreads();  // As / Xs ready
+            #pragma unroll
+            for (int ks = 0; ks < MB_KS / 16; ++ks) {
+                uint32_t ah[NMAT][4], al[NMAT][4];
+                #pragma unroll
+                for (int m = 0; m < NMAT; ++m) {
+                    const int ro = warp * 16 + (lane & 7) + ((lane >> 3) & 1) * 8, co = ks * 16 + ((lane >> 4) & 1) * 8;
+                    gg_ldsm_x4(ah[m], &As_h[m][ro][co]);
+                    gg_ldsm_x4(al[m], &As_l[m][ro][co]);
+                }
+                #pragma unroll
+                for (int nc = 0; nc < 8; ++nc) {
+                    if (nc * 8 >= nt) break;   // no pairs in this 8-column tile (uniform over the block)
+                    uint32_t bh[2], bl[2];
+                    gg_ldsm_x2(bh, &Xs_h[nc * 8 + (lane & 7)][ks * 16 + ((lane >> 3) & 1) * 8]);
+                    gg_ldsm_x2(bl, &Xs_l[nc * 8 + (lane & 7)][ks * 16 + ((lane >> 3) & 1) * 8]);
+                    #pragma unroll
+                    for (int m = 0; m < NMAT; ++m) {
+                        gg_mma(acc[m][nc], ah[m], bh);
+                        gg_mma(accx[m][nc], ah[m], bl);
+                        gg_mma(accx[m][nc], al[m], bh);
+                    }
+                }
+            }
+            __syncthreads();  // mma done with As / Xs
         }
     }
+    #pragma unroll
+    for (int m = 0; m < NMAT; ++m)
+        #pragma unroll
+        for (int nc = 0; nc < 8; ++nc)
+            #pragma unroll
+            for (int c = 0; c < 4; ++c) acc[m][nc][c] += accx[m][nc][c] * (1.0f / MB_LO_SCALE);
     // C fragment: c0, c1 = (row g, pairs 2tq, 2tq+1), c2, c3 = (row g+8, same pairs)
     #pragma unroll
     for (int nc = 0; nc < 8; ++nc) {
         #pragma unroll
         for (int cn = 0; cn < 2; ++cn) {
             const int j = nc * 8 + 2 * tq + cn;
-            if (j >= ne) continue;
-            const int p = list[off + j];
+            if (j >= nt) continue;
+            const int p = list[off + pt + j];
             #pragma unroll
             for (int ri = 0; ri < 2; ++ri) {
                 const int r = row0 + warp * 16 + g + ri * 8;
@@ -496,6 +566,8 @@ __device__ __forceinline__ void mb_gemm_mma(const unsigned long long* __restrict
                 }
             }
         }
+    }
+    __syncthreads();   // the next tile's staging writes Raw / As / Xs
     }
 }
 

@@ -1,0 +1,451 @@
+{
+ "task": "P1: MoE stage of prefill, T=512 tokens per layer (M=18 mapped layers, 180 expert slots, Qwen4-35B-A3B UD-Q4_K_XL, RTX 3090)",
+ "method": "examples/moe_prefill_bench.rs: MoE input = real activations of a 512-token prefill (captured per layer); the stage runs through the prefill chunking; CUDA events; median of 10 reps after a warm-up. MOE_ALT=1 alternates two prompts' inputs so the expert cache sees misses (the single-prompt repeat is warm: 0 misses). Mapped layers: expert cache. examples/prefill_stages.rs: whole chunk at pos0 (cold expert cache, the figure quoted as 1633 ms) and at pos 512.",
+ "units": "ms per layer (MoE stage), tok/s = 512 / chunk time",
+ "before": {
+  "note": "original code at HEAD c6698bd (chunk 64 resident, 32 mapped, f32 path), warm repeat of the same input (MOE_ALT unset)",
+  "summary": {
+   "resident_ms_mean": 14.76,
+   "mapped_ms_mean": 20.47,
+   "per_layer_ms_median": {
+    "0": 14.944,
+    "1": 14.566,
+    "2": 14.36,
+    "3": 14.742,
+    "4": 15.156,
+    "5": 15.138,
+    "6": 15.047,
+    "7": 14.934,
+    "8": 14.858,
+    "9": 15.331,
+    "10": 14.514,
+    "11": 14.933,
+    "12": 14.439,
+    "13": 14.216,
+    "14": 14.893,
+    "15": 14.834,
+    "16": 14.185,
+    "17": 14.442,
+    "18": 14.67,
+    "19": 14.883,
+    "20": 14.985,
+    "21": 14.652,
+    "22": 18.678,
+    "23": 18.235,
+    "24": 19.507,
+    "25": 20.454,
+    "26": 20.254,
+    "27": 20.914,
+    "28": 20.366,
+    "29": 20.763,
+    "30": 21.063,
+    "31": 20.947,
+    "32": 21.01,
+    "33": 20.962,
+    "34": 21.082,
+    "35": 21.159,
+    "36": 20.652,
+    "37": 20.11,
+    "38": 21.366,
+    "39": 20.936
+   },
+   "stages_ms_median": {
+    "0": {
+     "router": 0.538,
+     "top8": 0.114,
+     "group": 0.036,
+     "ptab": 0.027,
+     "shared": 1.105,
+     "gate_up": 8.04,
+     "down": 4.971,
+     "combine": 0.109,
+     "end": 0.001
+    },
+    "39": {
+     "router": 0.565,
+     "top8": 0.215,
+     "group": 0.064,
+     "issue": 2.291,
+     "gate_up": 10.876,
+     "down": 6.12,
+     "shared": 0.57,
+     "fill_wait": 0.04,
+     "combine": 0.18,
+     "end": 0.001
+    }
+   }
+  }
+ },
+ "before_same_binary_alt": {
+  "note": "current binary with the previous chunk sizes (MOE_PREFILL_CHUNK=64 MOE_CACHED_CHUNK=32), alternating prompts; bitwise equal to the previous prefill",
+  "summary": {
+   "resident_ms_mean": 15.452,
+   "mapped_ms_mean": 22.232,
+   "per_layer_ms_median": {
+    "0": 15.512,
+    "1": 15.184,
+    "2": 15.071,
+    "3": 15.491,
+    "4": 15.703,
+    "5": 15.17,
+    "6": 15.485,
+    "7": 15.622,
+    "8": 15.378,
+    "9": 16.106,
+    "10": 15.046,
+    "11": 15.469,
+    "12": 15.023,
+    "13": 14.933,
+    "14": 15.279,
+    "15": 15.317,
+    "16": 15.022,
+    "17": 15.548,
+    "18": 16.002,
+    "19": 15.787,
+    "20": 16.077,
+    "21": 15.709,
+    "22": 20.43,
+    "23": 20.074,
+    "24": 21.193,
+    "25": 22.197,
+    "26": 21.813,
+    "27": 23.077,
+    "28": 22.314,
+    "29": 22.529,
+    "30": 22.7,
+    "31": 22.668,
+    "32": 22.559,
+    "33": 22.715,
+    "34": 22.938,
+    "35": 22.804,
+    "36": 22.465,
+    "37": 21.795,
+    "38": 23.205,
+    "39": 22.704
+   },
+   "stages_ms_median": {
+    "0": {
+     "router": 0.565,
+     "top8": 0.117,
+     "group": 0.037,
+     "ptab": 0.028,
+     "shared": 1.143,
+     "gate_up": 8.342,
+     "down": 5.164,
+     "combine": 0.111,
+     "end": 0.002
+    },
+    "39": {
+     "router": 0.617,
+     "top8": 0.235,
+     "group": 0.067,
+     "issue": 2.487,
+     "gate_up": 11.85,
+     "down": 6.614,
+     "shared": 0.615,
+     "fill_wait": 0.042,
+     "combine": 0.19,
+     "end": 0.001
+    }
+   }
+  }
+ },
+ "after_default": {
+  "note": "current default: f32 path for all experts (MOE_PREFILL_TH=512), 512-token MoE calls on resident and mapped layers; alternating prompts",
+  "summary": {
+   "resident_ms_mean": 13.878,
+   "mapped_ms_mean": 17.295,
+   "per_layer_ms_median": {
+    "0": 13.44,
+    "1": 13.368,
+    "2": 13.286,
+    "3": 13.891,
+    "4": 13.712,
+    "5": 13.424,
+    "6": 13.363,
+    "7": 13.467,
+    "8": 13.177,
+    "9": 15.155,
+    "10": 13.853,
+    "11": 14.377,
+    "12": 13.96,
+    "13": 13.962,
+    "14": 13.154,
+    "15": 13.665,
+    "16": 13.524,
+    "17": 14.446,
+    "18": 14.54,
+    "19": 14.335,
+    "20": 14.779,
+    "21": 14.44,
+    "22": 16.246,
+    "23": 15.783,
+    "24": 17.041,
+    "25": 16.779,
+    "26": 17.555,
+    "27": 18.41,
+    "28": 17.274,
+    "29": 17.27,
+    "30": 17.266,
+    "31": 16.868,
+    "32": 16.661,
+    "33": 17.0,
+    "34": 17.478,
+    "35": 18.006,
+    "36": 17.484,
+    "37": 17.568,
+    "38": 18.672,
+    "39": 17.954
+   },
+   "stages_ms_median": {
+    "0": {
+     "router": 0.51,
+     "top8": 0.029,
+     "group": 0.009,
+     "ptab": 0.003,
+     "shared": 1.115,
+     "gate_up": 7.252,
+     "down": 4.447,
+     "combine": 0.058,
+     "end": 0.002
+    },
+    "39": {
+     "router": 0.51,
+     "top8": 0.03,
+     "group": 0.007,
+     "issue": 2.177,
+     "gate_up": 9.207,
+     "down": 4.769,
+     "shared": 1.116,
+     "fill_wait": 0.003,
+     "combine": 0.058,
+     "end": 0.001
+    }
+   }
+  },
+  "routing_and_cache": {
+   "0": {
+    "routing": {
+     "chunks": 1,
+     "pairs": 4096,
+     "unique_experts_per_chunk_mean": 203.0,
+     "unique_experts_per_chunk_min": 203,
+     "unique_experts_per_chunk_max": 203,
+     "pairs_per_active_expert_mean": 20.18,
+     "pairs_per_active_expert_p50": 10,
+     "pairs_per_active_expert_p90": 52,
+     "pairs_per_active_expert_max": 150,
+     "expert_gemm_items_per_chunk_mean": 406.0
+    },
+    "cache_counters_pass": null
+   },
+   "39": {
+    "routing": {
+     "chunks": 1,
+     "pairs": 4096,
+     "unique_experts_per_chunk_mean": 102.0,
+     "unique_experts_per_chunk_min": 102,
+     "unique_experts_per_chunk_max": 102,
+     "pairs_per_active_expert_mean": 40.16,
+     "pairs_per_active_expert_p50": 5,
+     "pairs_per_active_expert_p90": 121,
+     "pairs_per_active_expert_max": 469,
+     "expert_gemm_items_per_chunk_mean": 204.0
+    },
+    "cache_counters_pass": {
+     "passes": 11,
+     "per_pass_pair_hits": 8192,
+     "per_pass_pair_misses": 0,
+     "per_pass_unique_fills": 0,
+     "per_pass_host_served": 0
+    }
+   }
+  }
+ },
+ "after_opt_in_mma": {
+  "note": "MOE_PREFILL_TH=0: f16 tensor-core path for all experts, 512-token calls; alternating prompts. Changes prefill numerics (see correctness)",
+  "summary": {
+   "resident_ms_mean": 4.984,
+   "mapped_ms_mean": 7.509,
+   "per_layer_ms_median": {
+    "0": 4.713,
+    "1": 4.598,
+    "2": 4.65,
+    "3": 4.967,
+    "4": 4.895,
+    "5": 5.07,
+    "6": 4.753,
+    "7": 5.384,
+    "8": 4.683,
+    "9": 5.243,
+    "10": 5.147,
+    "11": 4.518,
+    "12": 4.445,
+    "13": 4.316,
+    "14": 4.78,
+    "15": 4.767,
+    "16": 5.208,
+    "17": 4.776,
+    "18": 5.337,
+    "19": 5.983,
+    "20": 5.987,
+    "21": 5.43,
+    "22": 6.924,
+    "23": 6.743,
+    "24": 7.066,
+    "25": 7.369,
+    "26": 7.543,
+    "27": 8.056,
+    "28": 7.349,
+    "29": 7.843,
+    "30": 7.548,
+    "31": 7.431,
+    "32": 7.303,
+    "33": 7.539,
+    "34": 7.585,
+    "35": 7.648,
+    "36": 7.949,
+    "37": 7.458,
+    "38": 7.931,
+    "39": 7.88
+   },
+   "stages_ms_median": {
+    "0": {
+     "router": 0.517,
+     "top8": 0.029,
+     "group": 0.009,
+     "ptab": 0.004,
+     "shared": 1.116,
+     "gate_up": 2.209,
+     "down": 0.774,
+     "combine": 0.058,
+     "end": 0.001
+    },
+    "39": {
+     "router": 0.51,
+     "top8": 0.03,
+     "group": 0.008,
+     "issue": 2.176,
+     "gate_up": 2.713,
+     "down": 1.258,
+     "shared": 1.118,
+     "fill_wait": 0.002,
+     "combine": 0.058,
+     "end": 0.001
+    }
+   }
+  },
+  "routing_and_cache": {
+   "0": {
+    "routing": {
+     "chunks": 1,
+     "pairs": 4096,
+     "unique_experts_per_chunk_mean": 203.0,
+     "unique_experts_per_chunk_min": 203,
+     "unique_experts_per_chunk_max": 203,
+     "pairs_per_active_expert_mean": 20.18,
+     "pairs_per_active_expert_p50": 10,
+     "pairs_per_active_expert_p90": 52,
+     "pairs_per_active_expert_max": 150,
+     "expert_gemm_items_per_chunk_mean": 406.0
+    },
+    "cache_counters_pass": null
+   },
+   "39": {
+    "routing": {
+     "chunks": 1,
+     "pairs": 4096,
+     "unique_experts_per_chunk_mean": 104.0,
+     "unique_experts_per_chunk_min": 104,
+     "unique_experts_per_chunk_max": 104,
+     "pairs_per_active_expert_mean": 39.38,
+     "pairs_per_active_expert_p50": 5,
+     "pairs_per_active_expert_p90": 129,
+     "pairs_per_active_expert_max": 467,
+     "expert_gemm_items_per_chunk_mean": 208.0
+    },
+    "cache_counters_pass": {
+     "passes": 11,
+     "per_pass_pair_hits": 8192,
+     "per_pass_pair_misses": 0,
+     "per_pass_unique_fills": 0,
+     "per_pass_host_served": 0
+    }
+   }
+  }
+ },
+ "end_to_end_chunk_512": {
+  "note": "prefill_stages 18 180 512 16 (mapped 18, slots 180, chunk 512). pos0 = first chunk, cold expert cache (the 1633 ms figure); pos_chunk = the second chunk after 512 tokens (warm-ish)",
+  "before_same_binary (MOE_PREFILL_CHUNK=64 MOE_CACHED_CHUNK=32)": {
+   "pos0": {
+    "gpu_ms_sum": 1628.86,
+    "moe_ms": 993.68,
+    "tok_s": 314.3
+   },
+   "pos_chunk": {
+    "gpu_ms_sum": 1407.11,
+    "moe_ms": 671.29,
+    "tok_s": 363.9
+   }
+  },
+  "after_default": {
+   "pos0": {
+    "gpu_ms_sum": 1622.44,
+    "moe_ms": 991.64,
+    "tok_s": 315.6
+   },
+   "pos_chunk": {
+    "gpu_ms_sum": 1304.76,
+    "moe_ms": 568.93,
+    "tok_s": 392.4
+   }
+  },
+  "after_opt_in_mma (MOE_PREFILL_TH=0)": {
+   "pos0": {
+    "gpu_ms_sum": 1285.66,
+    "moe_ms": 651.22,
+    "tok_s": 398.2
+   },
+   "pos_chunk": {
+    "gpu_ms_sum": 990.39,
+    "moe_ms": 225.27,
+    "tok_s": 517.0
+   }
+  },
+  "cold_fills_pos0_GB": {
+   "after_default": 4.44,
+   "after_opt_in_mma": 4.43,
+   "note": "pair misses x bytes per expert set (2.04 MB) during pos0; the same count in before and after: the cold first chunk is PCIe-fill bound (about 4.5 GB/s effective)"
+  }
+ },
+ "correctness": {
+  "f32_path_bitwise": "moe_prefill_check: FNV hashes of the f32 path outputs for layers 0, 10, 21, 22, 39 are identical between the previous kernel (moe_b.cu at HEAD) and the new one at chunk 64, and between chunk 512 and chunk 64 of the new build. The f16 path (th=0) output is also bitwise identical to the previous kernel at chunk 64.",
+  "mapped_chunk_512_vs_32_f32": "chunk 32 on mapped layers uses split-K 2 for gate/up (MOE_TABLE, batch 16-32); chunk 512 uses 1 part. rel. L2 of the MoE output 2.3e-7 (layer 22) and 7.0e-7 (layer 39): summation order only.",
+  "f16_vs_f32_per_layer_T37": {
+   "rel_l2_min": 0.00017,
+   "rel_l2_max": 0.00045,
+   "note": "moe_prefill_check, all 40 layers, T=37, inputs from a 37-token prefill; max abs error up to 3.7e-3 (layer 22, max |ref| 9.4)"
+  },
+  "f16_prefill_logits_vs_decode": {
+   "rel_T37": 0.089,
+   "rel_T37_f32": 1.3e-06,
+   "note": "prefill_path_gpu: prefill logits vs token-by-token decode (existing test, tolerance 1e-4). The f16 path fails it; the f32 path passes. Not made the default for this reason."
+  },
+  "quality_gate_98_ids": "PASS (98/98 token-identical) on the default (f32) path; PASS also with MOE_PREFILL_TH=0 (f16 path)",
+  "tests_default": "moe_b_gpu 2/2, moe_b_bw_gpu 1/1, moe_g3_gpu 2/2, moe_group_gpu 1/1, splitk_gpu 6/6, moe_cache_gpu 1/1, expert_cache_gpu 1/1, expert_cache2_gpu 2/2 (1 ignored), resident_first_gpu 2/2, prefill_gpu 2/2, prefill_path_gpu 1/1 (default f32 path)"
+ },
+ "changes": {
+  "kernels/cuda/moe_b.cu": "mb_gemm_mma (f16 path): weights staged per superblock in shared memory (dequantised from smem, same values), K chunk 32, pair tiles of 64 (an expert may have more than 64 pairs at 512 tokens), MB_MAXB 512, MB_NP 4096. Output bitwise equal to the previous kernel. The f32 kernels are unchanged.",
+  "crates/gpu/src/moe_b.rs": "MAX_B 64 -> 512; split-K only up to 64 tokens (partials sized for 64); shared expert in blocks of 64 tokens; CACHED_MAX_B = 512; read_counts (measurement).",
+  "crates/gpu/src/forward.rs": "prefill MoE chunk loop factored into prefill_moe_chunks (chunk = MOE_CHUNK, or MOE_CACHED_CHUNK through the cache); expert cache pair capacity = max(max_batch, 512) x n_used; env overrides MOE_PREFILL_CHUNK, MOE_CACHED_CHUNK, MOE_PREFILL_TH (measurement); bench helpers (bench_moe_timed, bench_moe_counts, bench_upload, bench_download), moe_capture.",
+  "crates/gpu/src/prefill.rs": "MOE_CHUNK 64 -> 512, MOE_CHUNK_CACHED 32 -> 512, MOE_F32_TH 64 -> MOE_PREFILL_TH = 512 (f32 for all experts; 0 = f16 path).",
+  "crates/gpu/examples/moe_prefill_bench.rs, moe_prefill_check.rs, prefill_stages.rs": "measurement examples (new bench and check; prefill_stages prints cache counters)."
+ },
+ "open": [
+  "The default keeps the bitwise f32 path, so the 5 ms / 8 ms targets are met only with MOE_PREFILL_TH=0 (f16). Decision needed: the f16 path changes prefill logits by about 9e-2 relative, which fails the existing prefill-vs-decode test at 1e-4. An accurate tensor-core path would split W and X into f16 hi and lo parts (3 MMAs, about f32 accuracy); not implemented.",
+  "The cold first chunk of a new prompt is PCIe-bound on mapped layers: 4.4 GB of expert fills at about 4.5 GB/s effective (fill kernel reads host-mapped memory). This is about 1 s of the 1.6 s first chunk, and no kernel change removes it. Options: DMA copies (cuMemcpyAsync) on the copy stream instead of the fill kernel (needs the miss list on the host, which the current no-sync design avoids), or fewer distinct expert fills (cache size).",
+  "cache_lookup (kernels/cuda/cache.cu) processes the 4096 pairs of a 512-token call serially (two syncs per pair): about 2.2 ms per mapped layer ('issue' stage). Looping over the unique experts would remove most of it.",
+  "Shared expert (Q8_0, gemm_b in 64-token blocks) costs about 1.1 ms per layer, now the largest term after the expert kernels on resident layers.",
+  "The bench's warm-up and timed passes use the captured inputs of the same prompt, so mapped numbers are cache-warm unless MOE_ALT=1 (alternating prompts). The cold per-layer cost is not in the per-layer table (see prefill_stages pos0)."
+ ]
+}

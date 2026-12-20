@@ -26,8 +26,13 @@ use crate::gemv::WKind;
 use crate::moe::MoeLayer;
 use crate::splitk::{self, Variant};
 
-/// Largest batch: 64 tokens x 8 slots = 512 pairs, one mma pass of 64 pairs per expert.
-pub const MAX_B: usize = 64;
+/// Largest batch: 512 tokens x 8 slots = 4096 pairs (the kernels loop over tiles of 64 pairs per expert). Batches above
+/// `SPLIT_MAX_B` run without split-K (the split partials are sized for `SPLIT_MAX_B`) and the shared expert in blocks.
+pub const MAX_B: usize = 512;
+/// Batch of the split-K scratch and of the shared expert's GEMM blocks (gemm_b takes at most 64 tokens).
+const SPLIT_MAX_B: usize = 64;
+/// Largest batch of the cached (host-mapped) path: the expert cache's pair capacity (see forward.rs, max_pairs).
+pub const CACHED_MAX_B: usize = 512;
 const NU: usize = 8;
 const NE: usize = 256;
 
@@ -113,8 +118,9 @@ impl MoeBScratch {
         }
         let f = |n: usize| gpu.alloc(n * 4);
         let np = max_b * NU;
+        let np_split = np.min(SPLIT_MAX_B * NU);
         let st = gpu.stream()?;
-        let shx = splitk::Scratch::new(gpu, &st, l.n_embd.max(l.n_ff_shexp), max_b, splitk::TABLE_MAX_KS)?;
+        let shx = splitk::Scratch::new(gpu, &st, l.n_embd.max(l.n_ff_shexp), max_b.min(SPLIT_MAX_B), splitk::TABLE_MAX_KS)?;
         drop(st);
         Ok(Self {
             shx,
@@ -141,8 +147,8 @@ impl MoeBScratch {
             sh_h: f(max_b * l.n_ff_shexp)?,
             sh_out: f(max_b * l.n_embd)?,
             sh_logit: f(max_b)?,
-            part_a: f(splitk::TABLE_MAX_KS * np * l.n_embd.max(l.n_ff))?,
-            part_b: f(splitk::TABLE_MAX_KS * np * l.n_ff)?,
+            part_a: f(splitk::TABLE_MAX_KS * np_split * l.n_embd.max(l.n_ff))?,
+            part_b: f(splitk::TABLE_MAX_KS * np_split * l.n_ff)?,
         })
     }
 
@@ -230,15 +236,23 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
     if b == 0 || b > sc.max_b {
         return Err(format!("moe_b: b = {b} outside 1..={}", sc.max_b));
     }
+    if cache.is_some() && b > CACHED_MAX_B {
+        return Err(format!("moe_b: cached batch {b} above {CACHED_MAX_B} tokens"));
+    }
     let (d, ff) = (l.n_embd, l.n_ff);
     let np = b * NU;
     let moe = "moe_b";
     let n_active = np.min(NE) as u32; // unique experts per call are at most min(256, pairs)
-    // split-K plan: from the measured table (expected pairs per expert = b * 8 / 256 on average; the table is keyed by B)
+    // split-K plan: from the measured table (expected pairs per expert = b * 8 / 256 on average; the table is keyed by B).
+    // Batches above SPLIT_MAX_B take no split-K (their partials are not allocated).
     let (ksg, ksd) = match ks {
         Some(p) => p,
+        None if b > SPLIT_MAX_B => (1, 1),
         None => (splitk::choose_moe(l.gate_kind, ff, d, b).ks, splitk::choose_moe(l.down_kind, d, ff, b).ks),
     };
+    if b > SPLIT_MAX_B && (ksg > 1 || ksd > 1) {
+        return Err(format!("moe_b: split-K above {SPLIT_MAX_B} tokens is not allocated"));
+    }
     check_ks(l.gate_kind, d, ksg)?;
     check_ks(l.up_kind, d, ksg)?;
     check_ks(l.down_kind, ff, ksd)?;
@@ -404,22 +418,45 @@ fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u
 
 /// Shared expert (Q8_0 rows over all b tokens, one pass per matrix) and its sigmoid gate -> sc.sh_out, sc.sh_logit.
 fn shared_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: usize, s: &Stream) -> Result<(), String> {
+    // blocks of SPLIT_MAX_B tokens (each token's result does not depend on the block it is in)
+    let mut t0 = 0usize;
+    while t0 < b {
+        let nb = (b - t0).min(SPLIT_MAX_B);
+        shared_block(gpu, l, sc, x + (t0 * l.n_embd * 4) as u64, t0, nb, s)?;
+        t0 += nb;
+    }
+    Ok(())
+}
+
+/// Shared expert for `b` tokens at x (rows of the whole call), outputs at the rows t0.. of sc.sh_* (b <= SPLIT_MAX_B).
+fn shared_block(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, t0: usize, b: usize, s: &Stream)
+    -> Result<(), String> {
     let (d, ffs) = (l.n_embd, l.n_ff_shexp);
     let moe = "moe_b";
+    let at = |p: CUdeviceptr, floats: usize| p + (floats * 4) as u64;
     // Batched GEMM: every shared-expert weight row is read once for all b tokens (the per-token kernel re-read
     // the weights for each token: 41 ms of a 114 ms step at B=24, see docs/measurements/e11_stage_chain.md).
     let q8_rows = |w: CUdeviceptr, xi: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize| -> Result<(), String> {
         crate::gemm_b::gemm_b_auto(gpu, &sc.shx, crate::gemv::WKind::Q8_0, w, xi, y, rows, k, b, s)
     };
-    q8_rows(l.gate_shexp.ptr(), x, sc.sh_g.ptr, ffs, d)?;
-    q8_rows(l.up_shexp.ptr(), x, sc.sh_u.ptr, ffs, d)?;
+    q8_rows(l.gate_shexp.ptr(), x, at(sc.sh_g.ptr, t0 * ffs), ffs, d)?;
+    q8_rows(l.up_shexp.ptr(), x, at(sc.sh_u.ptr, t0 * ffs), ffs, d)?;
     let n = b * ffs;
     gpu.launch("moe", "moe_swiglu", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
-               &[Arg::Ptr(sc.sh_g.ptr), Arg::Ptr(sc.sh_u.ptr), Arg::Ptr(sc.sh_h.ptr), Arg::I32(n as i32)])?;
+               &[Arg::Ptr(at(sc.sh_g.ptr, t0 * ffs)), Arg::Ptr(at(sc.sh_u.ptr, t0 * ffs)), Arg::Ptr(at(sc.sh_h.ptr, t0 * ffs)),
+                 Arg::I32(n as i32)])?;
     gpu.launch(moe, "mb_f32_rows", [1, b as u32, 1], [256, 1, 1], 0, s,
-               &[Arg::Ptr(l.gate_inp_shexp.ptr()), Arg::Ptr(x), Arg::Ptr(sc.sh_logit.ptr), Arg::I32(1), Arg::I32(d as i32),
+               &[Arg::Ptr(l.gate_inp_shexp.ptr()), Arg::Ptr(x), Arg::Ptr(at(sc.sh_logit.ptr, t0)), Arg::I32(1), Arg::I32(d as i32),
                  Arg::I32(b as i32)])?;
-    q8_rows(l.down_shexp.ptr(), sc.sh_h.ptr, sc.sh_out.ptr, d, ffs)
+    q8_rows(l.down_shexp.ptr(), at(sc.sh_h.ptr, t0 * ffs), at(sc.sh_out.ptr, t0 * d), d, ffs)
+}
+
+/// Measurement only: per-expert pair counts [256] of the last call's groups (host read, syncs the stream).
+pub fn read_counts(gpu: &Gpu, sc: &MoeBScratch, s: &Stream) -> Result<Vec<i32>, String> {
+    let mut h = vec![0u8; NE * 4];
+    gpu.d2h_async(h.as_mut_ptr(), sc.counts.ptr, NE * 4, s)?;
+    s.sync()?;
+    Ok(h.chunks_exact(4).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
 }
 
 /// Number of distinct experts of the last call (host read after the stream completes: measurement only).
