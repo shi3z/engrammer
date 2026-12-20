@@ -1,0 +1,46 @@
+{
+  "device": "NVIDIA GeForce RTX 3090 (24 GB), driver 565.57, CUDA 12.8, sm_86",
+  "model": "Qwen4-35B-A3B UD-Q4_K_XL (2 shards), 40 layers, 256 experts top-8",
+  "placement": "routed experts of layers 0-36 and attention/linear/hc/head/shared on device; experts of layers 37-39 in mapped pinned host memory (zero-copy); PLE table on CPU",
+  "measured": {
+    "prompt_tokens": 37,
+    "ttft_s": 0.709,
+    "prefill_tok_s": 52.2,
+    "decode_tok_s": 38.9,
+    "decode_ms_per_token": 25.7,
+    "device_used_gib_after_run": 21.852,
+    "device_total_gib": 23.581,
+    "kernel_launches_per_decode_token": 1346.4,
+    "host_to_device_bytes_per_decode_token": 16427,
+    "device_to_host_bytes_per_decode_token": 993280,
+    "stream_syncs_per_decode_token": 1.0,
+    "output_identical_to_cpu_reference_98_tokens": true
+  },
+  "before_optimisation": {
+    "decode_ms_per_token": 162.5,
+    "note": "row() re-read the 0.29 GB token embedding each step; LM head and expert kernels were 1-lane-per-block-bound"
+  },
+  "after_embedding_fix": {"ttft_s": 1.505, "decode_tok_s": 20.2, "decode_ms_per_token": 49.4},
+  "nsys_decode_breakdown_ms_per_token_before_kernel_rewrite": {
+    "gemv_q8_0": {"launches": 412, "gpu_ms": 17.8},
+    "moe_gemv_q5k_sel": {"launches": 48, "gpu_ms": 11.1},
+    "moe_gemv_q6k_sel": {"launches": 24, "gpu_ms": 9.7},
+    "gemv_q6_k_lm_head": {"launches": 1, "gpu_ms": 4.9},
+    "moe_gemv_q4k_sel": {"launches": 48, "gpu_ms": 3.7},
+    "fa_attn": {"launches": 10, "gpu_ms": 1.1},
+    "linattn_delta": {"launches": 30, "gpu_ms": 0.95},
+    "gpu_kernel_total": 52.4,
+    "stream_sync_wait": 45.3,
+    "cuLaunchKernel_host": 7.5
+  },
+  "gemv_bench_after_kernel_rewrite_us_per_launch": {
+    "lm_head_q6k_2048x248320": {"before": 4894, "after": 705},
+    "q8_0_2048x12288": {"before": 186, "after": 34},
+    "q8_0_4096x2048": {"before": 80, "after": 14},
+    "expert_gate_q4k_x8": {"before": 77, "after": 14},
+    "expert_gate_q5k_x8": {"before": 84, "after": 18},
+    "expert_down_q5k_x8": {"before": 80, "after": 17},
+    "expert_down_q6k_x8": {"before": 178, "after": 19}
+  },
+  "not_measured_yet": ["batch sizes 2, 4, 8, 16 (no multi-sequence decode kernel yet)", "effective bandwidth of the whole decode step", "Virtual KV paging and CPU eviction", "Engramer page selection"]
+}
