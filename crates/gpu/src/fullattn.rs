@@ -11,7 +11,7 @@
 //!
 //! `FullAttnLayer::forward` runs prefill (t > 1) or decode (t = 1) entirely on the device: the activations never return
 //! to the host. The only host-to-device traffic is the page-id list. All work is queued on the given stream.
-use engrammer_backend_cuda::runtime::{Arg, Gpu, Stream};
+use engrammer_backend_cuda::runtime::{Arg, Gpu, PinnedBuf, Stream};
 use engrammer_backend_cuda::{CUdeviceptr, DeviceBuf};
 use engrammer_gguf::GgufFile;
 use engrammer_model::full_attention::paged_kv::{PagedKvConfig, SUPPORTED_PAGE_SIZES};
@@ -140,6 +140,25 @@ impl KvPool {
         self.free.push(p);
     }
 
+    /// Takes a free page without zeroing it (the residency driver overwrites it with a restore, or it is the dummy).
+    pub(crate) fn take_raw(&mut self) -> Option<u32> {
+        self.free.pop()
+    }
+
+    /// Returns a page to the free list (residency driver: after its image was copied to the host).
+    pub(crate) fn give(&mut self, p: u32) {
+        self.release(p);
+    }
+
+    /// Deterministic shuffle of the free list (the relocation test gives restored pages other ids).
+    pub(crate) fn shuffle_free(&mut self, mut seed: u64) {
+        for i in (1..self.free.len()).rev() {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            let j = (seed >> 33) as usize % (i + 1);
+            self.free.swap(i, j);
+        }
+    }
+
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
         gpu.free(self.buf)
     }
@@ -150,6 +169,41 @@ pub struct PageTable {
     page_size: usize,
     pages: Vec<u32>,
     len: usize,
+    /// Residency hook (kernels `fa_hook` etc.): None = every page resident, the unchanged path.
+    pub(crate) hook: Option<ResidencyHook>,
+}
+
+/// Device state of the page-residency hook of one sequence (docs/VCE.md section 9).
+///
+/// Residency is per logical page and is shared by all full-attention layers (a page holds every full layer's slots).
+/// `resident` is the host mirror of `res`; the device bitmap is the input of `fa_hook`. Evicted logical pages point at
+/// `dummy` in the page table; no kernel reads them (their blocks are masked and the indexer reads `shadow`).
+pub struct ResidencyHook {
+    pub n_layers: usize,
+    pub kp: usize,
+    pub idx_dim: usize,
+    pub max_pages: usize,
+    /// Stride of the score, selection and attention-mask rows (equal to FullAttnScratch::max_blocks).
+    pub max_blocks: usize,
+    pub dummy: u32,
+    pub resident: Vec<bool>,
+    /// u8 [max_pages]: 1 = resident.
+    pub(crate) res: DeviceBuf,
+    /// u32 cnt[max_pages] | u32 miss[max_pages] | f32 mass[max_pages], accumulated over the layers of a step.
+    pub(crate) stats: DeviceBuf,
+    /// u8 [max_blocks]: attention mask of the decode query (selected and resident).
+    pub(crate) amask: DeviceBuf,
+    /// f32 [n_layers][max_blocks][idx_dim]: pooled indexer keys of every completed block, never paged.
+    pub(crate) shadow: DeviceBuf,
+    /// Pinned staging for the bitmap upload and the stats download.
+    pub(crate) stage_res: PinnedBuf,
+    pub(crate) stage_stats: PinnedBuf,
+}
+
+impl ResidencyHook {
+    pub fn stats_bytes(&self) -> usize {
+        self.max_pages * 12
+    }
 }
 
 impl PageTable {
@@ -157,10 +211,86 @@ impl PageTable {
         if !SUPPORTED_PAGE_SIZES.contains(&page_size) {
             return Err(format!("page size {page_size} not supported"));
         }
-        Ok(Self { page_size, pages: Vec::new(), len: 0 })
+        Ok(Self { page_size, pages: Vec::new(), len: 0, hook: None })
     }
     pub fn page_size(&self) -> usize {
         self.page_size
+    }
+    pub fn hook(&self) -> Option<&ResidencyHook> {
+        self.hook.as_ref()
+    }
+    /// Physical id of logical page j (the dummy id when the page is evicted).
+    pub fn phys(&self, j: usize) -> u32 {
+        self.pages[j]
+    }
+    /// Turns the residency hook on: every page resident, the indexer shadow allocated (not filled; see
+    /// `FullAttnLayer::fill_shadow`). `dummy` is a pool page reserved for evicted entries (never handed out again).
+    pub fn enable_hook(&mut self, gpu: &Gpu, n_layers: usize, kp: usize, idx_dim: usize, max_pages: usize,
+                       max_blocks: usize, dummy: u32) -> Result<(), String> {
+        if self.hook.is_some() {
+            return Err("residency hook already enabled".into());
+        }
+        if kp == 0 || idx_dim == 0 || max_blocks == 0 || max_pages == 0 {
+            return Err("residency hook needs kpool, idx_dim, max_blocks and max_pages > 0".into());
+        }
+        let h = ResidencyHook {
+            n_layers,
+            kp,
+            idx_dim,
+            max_pages,
+            max_blocks,
+            dummy,
+            resident: vec![true; self.pages.len()],
+            res: gpu.alloc(max_pages)?,
+            stats: gpu.alloc(max_pages * 12)?,
+            amask: gpu.alloc(max_blocks)?,
+            shadow: gpu.alloc(n_layers * max_blocks * idx_dim * 4)?,
+            stage_res: gpu.pinned(max_pages)?,
+            stage_stats: gpu.pinned(max_pages * 12)?,
+        };
+        self.hook = Some(h);
+        Ok(())
+    }
+    /// Releases the sequence's pages (resident ones to the pool, evicted ones are skipped; the dummy goes back too) and
+    /// frees the hook's device buffers. Use instead of `release_all` when the hook is on.
+    pub fn release_hooked(&mut self, gpu: &Gpu, pool: &mut KvPool) -> Result<(), String> {
+        let Some(h) = self.hook.take() else {
+            self.release_all(pool);
+            return Ok(());
+        };
+        let ResidencyHook { res, stats, amask, shadow, resident, dummy, .. } = h;
+        for (j, p) in self.pages.drain(..).enumerate() {
+            if resident[j] {
+                pool.release(p);
+            }
+        }
+        pool.release(dummy);
+        for b in [res, stats, amask, shadow] {
+            gpu.free(b)?;
+        }
+        self.len = 0;
+        Ok(())
+    }
+    /// Marks logical page j evicted: returns its old physical id and points the table entry at the dummy page.
+    pub fn unmap(&mut self, j: usize) -> Result<u32, String> {
+        let h = self.hook.as_mut().ok_or("unmap without residency hook")?;
+        if !h.resident[j] {
+            return Err(format!("page {j} already evicted"));
+        }
+        h.resident[j] = false;
+        let old = self.pages[j];
+        self.pages[j] = h.dummy;
+        Ok(old)
+    }
+    /// Marks logical page j resident again at physical id p.
+    pub fn map(&mut self, j: usize, p: u32) -> Result<(), String> {
+        let h = self.hook.as_mut().ok_or("map without residency hook")?;
+        if h.resident[j] {
+            return Err(format!("page {j} already resident"));
+        }
+        h.resident[j] = true;
+        self.pages[j] = p;
+        Ok(())
     }
     pub fn len(&self) -> usize {
         self.len
@@ -185,14 +315,25 @@ impl PageTable {
         for _ in 0..n_new {
             let p = pool.alloc(gpu, s)?;
             self.pages.push(p);
+            if let Some(h) = self.hook.as_mut() {
+                h.resident.push(true);
+            }
         }
         self.len = new_len;
         Ok(())
     }
     /// Returns every page of the sequence to the pool.
     pub fn release_all(&mut self, pool: &mut KvPool) {
-        for p in self.pages.drain(..) {
+        for (j, p) in self.pages.drain(..).enumerate() {
+            // an evicted entry holds the dummy id, not a page of this sequence
+            if self.hook.as_ref().is_some_and(|h| !h.resident[j]) {
+                continue;
+            }
             pool.release(p);
+        }
+        if let Some(h) = self.hook.as_mut() {
+            pool.release(h.dummy);
+            h.resident.clear();
         }
         self.len = 0;
     }
@@ -302,6 +443,13 @@ impl FullAttnLayer {
         if c.kpool > 0 && self.w.indexer.is_none() {
             return Err("QSA layer without indexer weights".into());
         }
+        if let Some(h) = table.hook.as_ref() {
+            if t != 1 || c.kpool == 0 || h.kp != c.kpool || h.idx_dim != c.idx_dim || h.max_blocks != sc.max_blocks
+                || self.kv_layer >= h.n_layers
+            {
+                return Err("residency hook: needs a decode call (t = 1) on QSA layers with the hook's shape".into());
+            }
+        }
         table.reserve(gpu, pool, s, start_pos + t)?;
         let pages: Vec<u32> = table.pages().to_vec();
         // pageable source: the copy is staged before the call returns, so `pages` may be dropped right away
@@ -372,26 +520,50 @@ impl FullAttnLayer {
                     Arg::I32(layer), Arg::I32(kvw as i32), Arg::I32(c.idx_dim as i32), Arg::I32(kp_i), Arg::I32(nr),
                     Arg::F32(fb), Arg::F32(eps), Arg::Ptr(ix.unwrap().k_norm.ptr()), Arg::I32(b_lo as i32),
                 ])?;
+                if let Some(h) = table.hook.as_ref() {
+                    self.launch_shadow_copy(gpu, s, pool, sc, h, b_lo, b_hi - b_lo)?;
+                }
             }
             // 5. indexer scores over completed blocks, then top-k selection per query
             let nb_max = (start_pos + t) / kp;
             let idx_scale = 1.0f32 / (c.idx_dim as f32).sqrt();
             let grid_y = nb_max.div_ceil(128).max(1) as u32;
-            launch(gpu, s, "fa_scores", [tt, grid_y, 1], 128, &[
-                Arg::Ptr(sc.iq.ptr), Arg::Ptr(pool.buf.ptr), Arg::Ptr(sc.pages.ptr), Arg::I32(ps), Arg::I64(pf),
-                Arg::I32(sf), Arg::I32(layer), Arg::I32(kvw as i32), Arg::I32(c.idx_dim as i32),
-                Arg::I32(c.idx_n_head as i32), Arg::I32(kp_i), Arg::I32(p0), Arg::I32(sc.max_blocks as i32),
-                Arg::F32(idx_scale), Arg::Ptr(sc.scores.ptr),
-            ])?;
+            let hook = table.hook.as_ref();
+            match hook {
+                None => launch(gpu, s, "fa_scores", [tt, grid_y, 1], 128, &[
+                    Arg::Ptr(sc.iq.ptr), Arg::Ptr(pool.buf.ptr), Arg::Ptr(sc.pages.ptr), Arg::I32(ps), Arg::I64(pf),
+                    Arg::I32(sf), Arg::I32(layer), Arg::I32(kvw as i32), Arg::I32(c.idx_dim as i32),
+                    Arg::I32(c.idx_n_head as i32), Arg::I32(kp_i), Arg::I32(p0), Arg::I32(sc.max_blocks as i32),
+                    Arg::F32(idx_scale), Arg::Ptr(sc.scores.ptr),
+                ])?,
+                Some(h) => launch(gpu, s, "fa_scores_sh", [tt, grid_y, 1], 128, &[
+                    Arg::Ptr(sc.iq.ptr), Arg::Ptr(self.shadow_ptr(h)), Arg::I32(c.idx_dim as i32),
+                    Arg::I32(c.idx_n_head as i32), Arg::I32(kp_i), Arg::I32(p0), Arg::I32(sc.max_blocks as i32),
+                    Arg::F32(idx_scale), Arg::Ptr(sc.scores.ptr),
+                ])?,
+            }
             let budget = (c.top_k / kp) as i32;
             launch(gpu, s, "fa_select", [tt, 1, 1], 256, &[
                 Arg::Ptr(sc.scores.ptr), Arg::Ptr(sc.mask.ptr), Arg::I32(sc.max_blocks as i32), Arg::I32(p0),
                 Arg::I32(kp_i), Arg::I32(budget),
             ])?;
+            // 5b. residency hook: attend only resident selected blocks; record misses and per-page selection stats
+            if let Some(h) = hook {
+                launch(gpu, s, "fa_hook", [tt, 1, 1], 256, &[
+                    Arg::Ptr(sc.mask.ptr), Arg::Ptr(sc.scores.ptr), Arg::Ptr(h.res.ptr), Arg::Ptr(h.amask.ptr),
+                    Arg::Ptr(h.stats.ptr), Arg::Ptr(h.stats.ptr + (h.max_pages * 4) as u64),
+                    Arg::Ptr(h.stats.ptr + (h.max_pages * 8) as u64), Arg::I32(sc.max_blocks as i32), Arg::I32(p0),
+                    Arg::I32(kp_i), Arg::I32(ps),
+                ])?;
+            }
         }
 
         // 6. attention over the selected keys, gated; then the output projection
-        let mask_ptr = if c.kpool > 0 { sc.mask.ptr } else { sc.pages.ptr };
+        let mask_ptr = match (c.kpool > 0, table.hook.as_ref()) {
+            (false, _) => sc.pages.ptr,
+            (true, None) => sc.mask.ptr,
+            (true, Some(h)) => h.amask.ptr,
+        };
         let scale = c.kq_scale();
         launch(gpu, s, "fa_attn", [tt, c.n_head as u32, 1], hd as u32, &[
             Arg::Ptr(sc.q.ptr), Arg::Ptr(sc.qf.ptr), Arg::Ptr(pool.buf.ptr), Arg::Ptr(sc.pages.ptr),
@@ -404,6 +576,39 @@ impl FullAttnLayer {
             gemv(gpu, wo_kind, self.w.wo.ptr(), at(&sc.attn, i * qw), y + (i * ne * 4) as u64, ne, qw, s)?;
         }
         Ok(())
+    }
+
+    fn shadow_ptr(&self, h: &ResidencyHook) -> CUdeviceptr {
+        h.shadow.ptr + (self.kv_layer * h.max_blocks * h.idx_dim * 4) as u64
+    }
+
+    fn launch_shadow_copy(&self, gpu: &Gpu, s: &Stream, pool: &KvPool, sc: &FullAttnScratch, h: &ResidencyHook,
+                          block_lo: usize, nb: usize) -> Result<(), String> {
+        let pc = pool.cfg;
+        let c = &self.cfg;
+        launch(gpu, s, "fa_shadow_copy", [nb as u32, 1, 1], 128, &[
+            Arg::Ptr(pool.buf.ptr), Arg::Ptr(sc.pages.ptr), Arg::I32(pc.page_size as i32),
+            Arg::I64(pc.page_floats() as i64), Arg::I32(pc.slot_floats() as i32), Arg::I32(self.kv_layer as i32),
+            Arg::I32((c.n_head_kv * c.head_dim) as i32), Arg::I32(c.idx_dim as i32), Arg::I32(c.kpool as i32),
+            Arg::I32(block_lo as i32), Arg::Ptr(self.shadow_ptr(h)),
+        ])
+    }
+
+    /// Fills the indexer shadow of this layer for every completed block of the sequence (positions < table.len()).
+    /// Uploads the table's current page list into `sc.pages` (queued on `s`). Needed once after `enable_hook`, when the
+    /// pooled keys are already in the pool. The sequence's pages must all be resident.
+    pub fn fill_shadow(&self, gpu: &Gpu, s: &Stream, pool: &KvPool, table: &PageTable, sc: &FullAttnScratch) -> Result<(), String> {
+        let h = table.hook.as_ref().ok_or("fill_shadow without residency hook")?;
+        if self.cfg.kpool == 0 || self.cfg.kpool != h.kp || self.kv_layer >= h.n_layers {
+            return Err("fill_shadow: layer does not match the hook".into());
+        }
+        let nb = table.len() / self.cfg.kpool;
+        if nb == 0 {
+            return Ok(());
+        }
+        let pages = table.pages();
+        gpu.h2d_async(sc.pages.ptr, pages.as_ptr() as *const u8, pages.len() * 4, s)?;
+        self.launch_shadow_copy(gpu, s, pool, sc, h, 0, nb)
     }
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {

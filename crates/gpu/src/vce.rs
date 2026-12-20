@@ -1373,3 +1373,234 @@ mod tests {
         assert_eq!(p.predict(&[7, 8], ps, 2), vec![0]);
     }
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// C5: page residency on the real model (GpuModel). The indexer's block selection is computed for every block; the
+// attention reads only the selected blocks whose page is resident (kernel fa_hook, crates/gpu/src/fullattn.rs). The
+// selection statistics of a step are read back at the step boundary (one small D2H, the only host wait), the policy
+// chooses the resident set for the next step, and the difference is enqueued on the copy stream: evictions (D2H of the
+// page image to pinned host memory, the GPU page is then free) and restores (H2D into a free GPU page). The next
+// forward waits for the copies device-side (cuStreamWaitEvent on the compute stream); the host never waits for them.
+//
+// Timing caveat: the next forward's attention needs every restored page, so the compute stream waits for the whole
+// restore. Overlap of the copies with the step would need the wait inside the attention kernels (forward.rs), which is
+// not done here; the copy time is therefore added to the step, not hidden.
+use std::time::Instant;
+
+use crate::forward::{Attn, GpuModel, Sequence};
+use crate::fullattn::PageTable;
+
+/// Result of one step boundary.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BoundaryReport {
+    /// Logical pages of the sequence (after the step).
+    pub pages: usize,
+    /// Logical pages selected by at least one block of the step (any full layer).
+    pub selected_pages: usize,
+    /// Of those, pages that were not resident (their selected blocks were not attended).
+    pub missed_pages: usize,
+    /// Selected blocks over the full layers, and those in non-resident pages.
+    pub selected_blocks: u64,
+    pub missed_blocks: u64,
+    pub resident_after: usize,
+    pub evicted: usize,
+    pub restored: usize,
+    pub h2d_bytes: usize,
+    pub d2h_bytes: usize,
+    /// Host time: waiting for the stats copy (the only host wait), policy decision, enqueueing the moves.
+    pub wait_us: f64,
+    pub decide_us: f64,
+    pub enqueue_us: f64,
+}
+
+/// Host-side state of the residency driver of one sequence.
+pub struct PageResidency {
+    pub policy: ResidentPolicy,
+    /// GPU pages the sequence may hold after a boundary (the tail page is always among them).
+    pub budget: usize,
+    pub window: SelectionWindow,
+    copy: Stream,
+    /// Host image of each logical page (allocated on first eviction, kept: pages are immutable once full).
+    host: Vec<Option<PinnedBuf>>,
+    page_bytes: usize,
+    seed: u64,
+}
+
+impl PageResidency {
+    fn apply(&mut self, gm: &mut GpuModel, table: &mut PageTable, keep: &[usize], cycle: bool)
+        -> Result<(usize, usize, usize, usize), String> {
+        // compute is idle here (the caller has synchronised): page reuse below is ordered by the copy stream only
+        gm.s.sync()?;
+        let n = table.pages().len();
+        let mut in_keep = vec![false; n];
+        for &j in keep {
+            in_keep[j] = true;
+        }
+        let pb = self.page_bytes;
+        let (mut evicted, mut restored, mut h2d, mut d2h) = (0, 0, 0, 0);
+        for j in 0..n {
+            let resident = table.hook().ok_or("residency: no hook")?.resident[j];
+            if resident && (cycle || !in_keep[j]) {
+                let p = table.unmap(j)?;
+                if self.host[j].is_none() {
+                    self.host[j] = Some(gm.gpu.pinned(pb)?);
+                }
+                let hb = self.host[j].as_ref().ok_or("host image")?;
+                gm.gpu.d2h_async(hb.ptr as *mut u8, gm.pool.page_ptr(p), pb, &self.copy)?;
+                gm.pool.give(p);
+                evicted += 1;
+                d2h += pb;
+            }
+        }
+        if cycle {
+            self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            gm.pool.shuffle_free(self.seed);
+        }
+        for j in 0..n {
+            let resident = table.hook().ok_or("residency: no hook")?.resident[j];
+            if !resident && in_keep[j] {
+                let p = gm.pool.take_raw().ok_or("residency: no free GPU page for a restore")?;
+                let hb = self.host[j].as_ref().ok_or("restore of a page that was never evicted")?;
+                gm.gpu.h2d_async(gm.pool.page_ptr(p), hb.ptr as *const u8, pb, &self.copy)?;
+                table.map(j, p)?;
+                restored += 1;
+                h2d += pb;
+            }
+        }
+        if evicted + restored > 0 {
+            let ev = Event::new()?;
+            ev.record(&self.copy)?;
+            wait_event(&gm.s, &ev)?;
+        }
+        // device bitmap for the next step, zeroed statistics
+        let h = table.hook.as_mut().ok_or("residency: no hook")?;
+        let max_pages = h.max_pages;
+        {
+            let st = h.stage_res.as_mut_slice();
+            for (j, slot) in st.iter_mut().enumerate().take(max_pages) {
+                *slot = if j < n && h.resident[j] { 1 } else { 0 };
+            }
+        }
+        gm.gpu.h2d_async(h.res.ptr, h.stage_res.as_slice().as_ptr(), max_pages, &gm.s)?;
+        gm.gpu.memset_async(h.stats.ptr, 0, h.stats_bytes(), &gm.s)?;
+        let resident_after = (0..n).filter(|&j| h.resident[j]).count();
+        Ok((evicted + restored, resident_after, h2d, d2h))
+    }
+}
+
+impl GpuModel {
+    /// Turns the residency hook on for a decoded sequence (prefill done, every page resident). Fills the indexer shadow,
+    /// then applies the policy's first placement with an empty history. Requires QSA (kpool > 0) on every full layer.
+    pub fn residency_enable(&mut self, seq: &mut Sequence, policy: ResidentPolicy, budget: usize, window: usize)
+        -> Result<PageResidency, String> {
+        let mut kp = None;
+        let mut idx_dim = None;
+        let mut n_full = 0usize;
+        for l in &self.layers {
+            if let Attn::Full(fa) = &l.attn {
+                n_full += 1;
+                if fa.cfg.kpool == 0 {
+                    return Err("residency: a full-attention layer has no indexer (kpool 0)".into());
+                }
+                if kp.is_some_and(|k| k != fa.cfg.kpool) {
+                    return Err("residency: full layers with different kpool".into());
+                }
+                kp = Some(fa.cfg.kpool);
+                idx_dim = Some(fa.cfg.idx_dim);
+            }
+        }
+        if n_full != self.pool.cfg.n_layers {
+            return Err("residency: full layer count differs from the page store".into());
+        }
+        let (kp, idx_dim) = (kp.ok_or("no full layers")?, idx_dim.ok_or("no full layers")?);
+        let ps = self.limits.page_size;
+        let max_pages = self.fa_scratch.max_ctx.div_ceil(ps);
+        let max_blocks = self.fa_scratch.max_blocks;
+        let dummy = self.pool.take_raw().ok_or("residency: no free page for the dummy entry")?;
+        seq.table.enable_hook(&self.gpu, n_full, kp, idx_dim, max_pages, max_blocks, dummy)?;
+        {
+            let h = seq.table.hook.as_ref().ok_or("hook")?;
+            self.gpu.memset_async(h.stats.ptr, 0, h.stats_bytes(), &self.s)?;
+        }
+        for l in &self.layers {
+            if let Attn::Full(fa) = &l.attn {
+                fa.fill_shadow(&self.gpu, &self.s, &self.pool, &seq.table, &self.fa_scratch)?;
+            }
+        }
+        let mut drv = PageResidency {
+            policy,
+            budget,
+            window: SelectionWindow::new(window, max_pages),
+            copy: self.gpu.stream()?,
+            host: (0..max_pages).map(|_| None).collect(),
+            page_bytes: self.pool.cfg.page_bytes(),
+            seed: 0x5eed,
+        };
+        let n = seq.table.pages().len();
+        let keep = policy.choose(&drv.window, n, budget);
+        drv.apply(self, &mut seq.table, &keep, false)?;
+        Ok(drv)
+    }
+
+    /// Step boundary: reads the step's selection statistics (one small D2H, the only host wait), records the selection,
+    /// chooses the resident set for the next step and enqueues the moves. With `cycle`, every page is evicted and
+    /// restored to other physical ids (identity test); the resident set is then all pages.
+    pub fn residency_boundary(&mut self, seq: &mut Sequence, drv: &mut PageResidency, cycle: bool)
+        -> Result<BoundaryReport, String> {
+        let n = seq.table.pages().len();
+        let (max_pages, stats_bytes) = {
+            let h = seq.table.hook().ok_or("residency_boundary without hook")?;
+            (h.max_pages, h.stats_bytes())
+        };
+        let t0 = Instant::now();
+        {
+            let h = seq.table.hook.as_ref().ok_or("hook")?;
+            self.gpu.d2h_async(h.stage_stats.ptr as *mut u8, h.stats.ptr, stats_bytes, &self.s)?;
+        }
+        self.s.sync()?;
+        let wait_us = t0.elapsed().as_secs_f64() * 1e6;
+
+        let t1 = Instant::now();
+        let raw = seq.table.hook().ok_or("hook")?.stage_stats.as_slice().to_vec();
+        let rd_u32 = |off: usize, j: usize| u32::from_le_bytes(raw[off + j * 4..off + j * 4 + 4].try_into().unwrap());
+        let mut rep = BoundaryReport { pages: n, ..Default::default() };
+        let mut sel = Vec::new();
+        for j in 0..n {
+            let cnt = rd_u32(0, j);
+            let miss = rd_u32(max_pages * 4, j);
+            rep.selected_blocks += cnt as u64;
+            rep.missed_blocks += miss as u64;
+            if cnt > 0 {
+                sel.push(j);
+                rep.selected_pages += 1;
+            }
+            if miss > 0 {
+                rep.missed_pages += 1;
+            }
+        }
+        drv.window.record(&sel);
+        let keep: Vec<usize> = if cycle { (0..n).collect() } else { drv.policy.choose(&drv.window, n, drv.budget) };
+        rep.decide_us = t1.elapsed().as_secs_f64() * 1e6;
+
+        let t2 = Instant::now();
+        let (moves, resident_after, h2d, d2h) = drv.apply(self, &mut seq.table, &keep, cycle)?;
+        rep.enqueue_us = t2.elapsed().as_secs_f64() * 1e6;
+        rep.wait_us = wait_us;
+        rep.resident_after = resident_after;
+        rep.evicted = if d2h > 0 { d2h / drv.page_bytes } else { 0 };
+        rep.restored = if h2d > 0 { h2d / drv.page_bytes } else { 0 };
+        rep.h2d_bytes = h2d;
+        rep.d2h_bytes = d2h;
+        let _ = moves;
+        Ok(rep)
+    }
+
+    /// Ends a sequence whose hook was on: frees the hook's device buffers and returns its pages (resident and dummy).
+    pub fn residency_end(&mut self, mut seq: Sequence) -> Result<(), String> {
+        seq.table.release_hooked(&self.gpu, &mut self.pool)?;
+        for st in seq.lin.drain(..).flatten() {
+            st.free(&self.gpu)?;
+        }
+        Ok(())
+    }
+}

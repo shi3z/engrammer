@@ -199,3 +199,75 @@ extern "C" __global__ void fa_attn(const float* __restrict__ q, const float* __r
     float gate = qf[(long long)t * n_head * 2 * hd + h * 2 * hd + hd + tid];
     attn[((long long)t * n_head + h) * hd + tid] = o * (1.0f / (1.0f + expf(-gate)));
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Residency hook (C5). Used only when a PageTable carries a ResidencyHook (crates/gpu/src/fullattn.rs); the kernels
+// above are unchanged, so the default path and prefill.rs are not affected.
+//
+// The indexer keys of every completed block are kept in a shadow array that is never paged:
+//   shadow_l[b * idx_dim + d] = IdxPool of block b (layer l). fa_shadow_copy fills it from the pool; fa_scores_sh
+//   scores from it, so a block whose page is not resident can still be scored and selected.
+// fa_hook turns the selection (sel, from fa_select) into the attention mask (amask): a selected block is attended only
+// if its logical page is resident. Statistics per logical page, accumulated over the layers of one step:
+//   cnt[j]  number of selected blocks in page j, miss[j] selected blocks in a non-resident page, mass[j] sum of scores.
+
+// Copies the pooled key of blocks [block_lo, block_lo + nb) (grid: nb blocks, 128 threads) into shadow_l (the layer's
+// shadow, already offset by the caller).
+extern "C" __global__ void fa_shadow_copy(const float* __restrict__ pool, const u32* __restrict__ pages, int page_size,
+                                          long long page_floats, int slot_floats, int layer, int kv_dim, int idx_dim,
+                                          int kp, int block_lo, float* __restrict__ shadow_l) {
+    int b = block_lo + blockIdx.x;
+    int last = b * kp + kp - 1;
+    const float* src = pool + (long long)pages[last / page_size] * page_floats +
+                       ((long long)layer * page_size + last % page_size) * slot_floats + 2 * kv_dim + idx_dim;
+    float* dst = shadow_l + (long long)b * idx_dim;
+    for (int d = threadIdx.x; d < idx_dim; d += blockDim.x) dst[d] = src[d];
+}
+
+// Same arithmetic as fa_scores; the pooled key comes from the shadow (shadow_l[b * idx_dim]).
+extern "C" __global__ void fa_scores_sh(const float* __restrict__ iq, const float* __restrict__ shadow_l, int idx_dim,
+                                        int idx_heads, int kp, int pos0, int max_blocks, float idx_scale,
+                                        float* scores) {
+    int t = blockIdx.x;
+    int pos = pos0 + t;
+    int nd = (pos + 1) / kp;
+    int b = blockIdx.y * blockDim.x + threadIdx.x;
+    if (b >= nd) return;
+    const float* pooled = shadow_l + (long long)b * idx_dim;
+    float score = 0.f;
+    for (int h = 0; h < idx_heads; h++) {
+        const float* q = iq + ((long long)t * idx_heads + h) * idx_dim;
+        float dot = 0.f;
+        for (int d = 0; d < idx_dim; d++) dot = __fadd_rn(dot, __fmul_rn(q[d], pooled[d]));
+        score = __fadd_rn(score, __fmul_rn(fmaxf(dot, 0.f), idx_scale));
+    }
+    scores[(long long)t * max_blocks + b] = score;
+}
+
+// For query t (grid: T blocks, 256 threads), over its nd completed blocks:
+//   sel[t][b] = 1 (selected by fa_select): amask[t][b] = res[page(b)]; if the page is not resident, miss[page]++.
+//   cnt[page]++ and mass[page] += scores[t][b] for every selected block.
+// page(b) = (b * kp) / page_size (logical page). Blocks not selected get amask 0. Stats use atomics (order of the sums
+// may vary; they never feed the attention output).
+extern "C" __global__ void fa_hook(const u8* __restrict__ sel, const float* __restrict__ scores,
+                                   const u8* __restrict__ res, u8* amask, unsigned int* cnt, unsigned int* miss,
+                                   float* mass, int max_blocks, int pos0, int kp, int page_size) {
+    int t = blockIdx.x;
+    int pos = pos0 + t;
+    int nd = (pos + 1) / kp;
+    const u8* s = sel + (long long)t * max_blocks;
+    u8* am = amask + (long long)t * max_blocks;
+    const float* sc = scores + (long long)t * max_blocks;
+    for (int b = threadIdx.x; b < nd; b += blockDim.x) {
+        int j = (b * kp) / page_size;
+        if (!s[b]) { am[b] = 0; continue; }
+        atomicAdd(&cnt[j], 1u);
+        atomicAdd(&mass[j], sc[b]);
+        if (res[j]) {
+            am[b] = 1;
+        } else {
+            am[b] = 0;
+            atomicAdd(&miss[j], 1u);
+        }
+    }
+}
