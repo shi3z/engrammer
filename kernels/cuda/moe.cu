@@ -139,6 +139,32 @@ SEL_KERNEL(moe_gemv_q4k_sel, dot_q4k, 144)
 SEL_KERNEL(moe_gemv_q5k_sel, dot_q5k, 176)
 SEL_KERNEL(moe_gemv_q6k_sel, dot_q6k, 210)
 
+// Pointer-table variant of SEL_KERNEL for experts that are not at base + id * expert_bytes (expert cache slots, or
+// host-mapped fallbacks). tab[p * 3 + proj] is the device address of the expert's tensor for projection `proj`
+// (0 gate, 1 up, 2 down), written per (token, slot) pair on the device (cache_lookup). Same arithmetic as SEL_KERNEL,
+// so the outputs are bitwise equal when tab points at the same bytes.
+#define PTR_KERNEL(NAME, DOT, BLK)                                                                              \
+extern "C" __global__ void NAME(const unsigned long long* __restrict__ tab, const float* __restrict__ X,      \
+                                float* __restrict__ Y, int proj, int rows, int K, int n_slots, int x_per_pair) { \
+    extern __shared__ float xs[];                                                                               \
+    const int p = blockIdx.y;                                                                                   \
+    const int lane = threadIdx.x & 31;                                                                          \
+    const float* xv = X + (size_t)(x_per_pair ? p : p / n_slots) * K;                                           \
+    for (int i = threadIdx.x; i < K; i += blockDim.x) xs[i] = xv[i];                                            \
+    __syncthreads();                                                                                            \
+    const int row = blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5);                                        \
+    if (row >= rows) return;                                                                                    \
+    const int nb = K / 256;                                                                                     \
+    const uint8_t* wr = (const uint8_t*)tab[p * 3 + proj] + (size_t)row * nb * BLK;                            \
+    float acc = DOT(wr, xs, nb, lane);                                                                          \
+    acc = warp_sum(acc);                                                                                        \
+    if (lane == 0) Y[(size_t)p * rows + row] = acc;                                                             \
+}
+
+PTR_KERNEL(moe_gemv_q4k_ptr, dot_q4k, 144)
+PTR_KERNEL(moe_gemv_q5k_ptr, dot_q5k, 176)
+PTR_KERNEL(moe_gemv_q6k_ptr, dot_q6k, 210)
+
 // Router: one block (256 threads, one per expert) per token. Softmax over all 256 logits, top-8 by
 // probability (ties: lower expert id first), weights renormalised by max(sum, 6.103515625e-5).
 // logits [T, 256] f32 -> ids [T, 8] i32 (descending probability), wts [T, 8] f32 (sum to 1).

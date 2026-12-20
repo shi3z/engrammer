@@ -77,6 +77,9 @@ pub struct ExpertCache {
     miss_count: DeviceBuf,
     /// u64 [2]: total hits, total misses (device side; read only by `counters`)
     counters: DeviceBuf,
+    /// events around the last fill kernel (copy stream); read only by `last_fill_ms`
+    fill_start: Event,
+    fill_end: Event,
     call: u32,
 }
 
@@ -120,8 +123,14 @@ impl ExpertCache {
         copy.sync()?; // pinned staging for the parameter blocks is released only after the copies completed
         drop(pins);
         Ok(Self {
-            n_expert, n_slots, max_pairs, layers, copy, lookup_done: Event::new()?, miss, miss_count, counters, call: 0,
+            n_expert, n_slots, max_pairs, layers, copy, lookup_done: Event::new()?, miss, miss_count, counters,
+            fill_start: Event::new()?, fill_end: Event::new()?, call: 0,
         })
+    }
+
+    /// Host-mapped source and bytes per expert that `layer` was built with.
+    pub fn spec(&self, layer: usize) -> &LayerSpec {
+        &self.layers[layer].spec
     }
 
     pub fn n_layers(&self) -> usize {
@@ -149,9 +158,19 @@ impl ExpertCache {
 
     /// Makes the experts `ids[0..n_pairs]` of `layer` resident (or assigns slots for them) and writes the device
     /// addresses to read into `out` (u64 [n_pairs * 3]: gate, up, down per pair). Queued on `compute`; no host sync.
-    /// `ids` is device i32 [n_pairs] and must hold expert indices below `n_expert`.
+    /// `ids` is device i32 [n_pairs] and must hold expert indices below `n_expert`. Equivalent to `issue` followed by
+    /// `wait_fill`.
     pub fn resolve(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, ids: CUdeviceptr, n_pairs: usize,
                    out: CUdeviceptr) -> Result<(), String> {
+        self.issue(gpu, compute, layer, ids, n_pairs, out)?;
+        self.wait_fill(compute, layer)
+    }
+
+    /// Steps 1-3 of `resolve`: lookup and replacement on `compute`, then the fill on the copy stream. Returns without
+    /// making `compute` wait for the fill, so work queued on `compute` after this call (that does not read the slots of
+    /// this call) overlaps the copy. The caller must call `wait_fill` before any kernel reads `out` or the slots.
+    pub fn issue(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, ids: CUdeviceptr, n_pairs: usize,
+                 out: CUdeviceptr) -> Result<(), String> {
         if layer >= self.layers.len() || n_pairs == 0 || n_pairs > self.max_pairs {
             return Err(format!("expert_cache.resolve: layer {layer} / n_pairs {n_pairs} out of range (max {})", self.max_pairs));
         }
@@ -168,11 +187,22 @@ impl ExpertCache {
         // 3. fill the missed experts on the copy stream
         wait(&self.copy, &self.lookup_done)?;
         let max_bytes = l.spec.bytes.iter().copied().max().unwrap_or(0);
+        self.fill_start.record(&self.copy)?;
         gpu.launch("cache", "cache_fill", [max_bytes.div_ceil(4096) as u32, self.max_pairs as u32, 3], [256, 1, 1], 0,
                    &self.copy, &[Arg::Ptr(self.miss.ptr), Arg::Ptr(self.miss_count.ptr), Arg::Ptr(l.prm.ptr)])?;
-        l.fill_done.record(&self.copy)?;
-        // 4. the MoE kernels of this call read the slots: wait for the fill
-        wait(compute, &l.fill_done)
+        self.fill_end.record(&self.copy)?;
+        l.fill_done.record(&self.copy)
+    }
+
+    /// Step 4 of `resolve`: `compute` waits (device side) for the last fill of `layer`.
+    pub fn wait_fill(&self, compute: &Stream, layer: usize) -> Result<(), String> {
+        wait(compute, &self.layers[layer].fill_done)
+    }
+
+    /// Duration of the most recent fill kernel in ms (CUDA events). Host wait on the fill: measurement only.
+    pub fn last_fill_ms(&self) -> Result<f32, String> {
+        self.fill_end.synchronize()?;
+        self.fill_end.elapsed_ms(&self.fill_start)
     }
 
     /// (hits, misses) accumulated since construction or the last `reset_counters`. Host read: measurement only.

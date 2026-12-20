@@ -19,7 +19,12 @@ use crate::gemv::{gemv, WKind};
 use crate::hc::{self, HcScratch, HcWeights};
 use crate::linattn::{self, LinearScratch, LinearStateGpu, LinearWeightsGpu};
 use crate::mem::{upload_tensor, DeviceTensor};
-use crate::moe::{moe_forward, MoeLayer, MoeScratch};
+use crate::expert_cache::{ExpertCache, LayerSpec};
+use crate::moe::{moe_forward, moe_forward_cached, MoeLayer, MoeScratch};
+
+/// Device expert cache for the mapped layers (decode and small batches; sized for EXPERT_CACHE_MAX_T tokens).
+pub const EXPERT_CACHE_SLOTS: usize = 128;
+const EXPERT_CACHE_MAX_T: usize = 8;
 use crate::ple::{PleGpu, PleSeq};
 
 /// Limits fixed at open time. The KV pool holds `kv_pages` pages of `page_size` positions (all full layers together).
@@ -53,6 +58,8 @@ pub struct Sequence {
 }
 
 pub struct GpuModel {
+    /// LRU cache of routed experts for the mapped (host-resident) layers; None when no layer is mapped.
+    pub expert_cache: Option<ExpertCache>,
     /// Routing trace (debug): when Some, every single-sequence forward appends, per layer, the top-8 expert ids of each
     /// token ([T * n_used] i32). The copy synchronises, so this is for measurement only; keep it None in serving.
     pub routing_trace: Option<Vec<Vec<Vec<i32>>>>,
@@ -150,7 +157,15 @@ impl GpuModel {
         let vocab = hp.vocab;
         let logits_host = gpu.pinned(MAX_BATCH * vocab * 4)?;
         let emb_host = gpu.pinned(max_t * ne * 4)?;
+        let expert_cache = if limits.mapped_expert_layers > 0 {
+            let first = hp.n_layer - limits.mapped_expert_layers;
+            let specs: Vec<LayerSpec> = layers[first..].iter().map(|l| LayerSpec::from_moe(&l.moe)).collect();
+            Some(ExpertCache::new(&gpu, &specs, hp.n_expert, EXPERT_CACHE_SLOTS, EXPERT_CACHE_MAX_T * hp.n_expert_used)?)
+        } else {
+            None
+        };
         Ok(Self {
+            expert_cache,
             routing_trace: None,
             res_a: f32_buf(&gpu, max_t * hcd)?,
             res_b: f32_buf(&gpu, max_t * hcd)?,
@@ -257,7 +272,14 @@ impl GpuModel {
             // MoE block
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
-            moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, t, &self.s)?;
+            match self.expert_cache.as_mut() {
+                Some(c) if t <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {
+                    let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
+                    moe_forward_cached(&self.gpu, &layer.moe, &self.moe_scratch, c, ci,
+                                       self.mixed.ptr, self.moe_out.ptr, t, &self.s)?
+                }
+                _ => moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, t, &self.s)?,
+            }
             if self.routing_trace.is_some() {
                 let nu = self.hp.n_expert_used;
                 let mut host = vec![0u8; t * nu * 4];
@@ -353,7 +375,14 @@ impl GpuModel {
 
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, b, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
-            moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, b, &self.s)?;
+            match self.expert_cache.as_mut() {
+                Some(c) if b <= EXPERT_CACHE_MAX_T && !layer.moe.backing.is_empty() => {
+                    let ci = il + self.limits.mapped_expert_layers - self.hp.n_layer;
+                    moe_forward_cached(&self.gpu, &layer.moe, &self.moe_scratch, c, ci,
+                                       self.mixed.ptr, self.moe_out.ptr, b, &self.s)?
+                }
+                _ => moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, b, &self.s)?,
+            }
             hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
             std::mem::swap(&mut cur, &mut nxt);
         }

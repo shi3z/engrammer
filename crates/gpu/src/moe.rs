@@ -16,6 +16,7 @@ use engrammer_backend_cuda::{CUdeviceptr, DeviceBuf};
 use engrammer_gguf::{GgmlType, GgufFile};
 use engrammer_model::hparams::Hparams;
 
+use crate::expert_cache::{ExpertCache, LayerSpec};
 use crate::gemv::{gemv, WKind};
 use crate::mem::{upload_tensor, DeviceTensor};
 
@@ -82,6 +83,23 @@ pub fn gemv_sel(gpu: &Gpu, kind: WKind, w: CUdeviceptr, x: CUdeviceptr, y: CUdev
                [(MOE_ROWS_PER_BLOCK * 32) as u32, 1, 1], (k * 4) as u32, s,
                &[Arg::Ptr(w), Arg::Ptr(x), Arg::Ptr(y), Arg::Ptr(ids), Arg::I32(rows as i32), Arg::I32(k as i32),
                  Arg::I32(n_slots as i32), Arg::I32(x_per_pair as i32), Arg::U64(expert_bytes)])
+}
+
+/// Pointer-table selected-expert GEMV: for each pair p, y[p, r] = dot(W_p[r], x_p) where W_p is the expert tensor at the
+/// device address `tab[p * 3 + proj]` (u64 table, e.g. written by `ExpertCache::issue`). Same contract otherwise as
+/// `gemv_sel` (`x_per_pair`, `n_slots`, grid = n_pairs in y).
+pub fn gemv_ptr(gpu: &Gpu, kind: WKind, tab: CUdeviceptr, proj: usize, x: CUdeviceptr, y: CUdeviceptr, rows: usize,
+                k: usize, n_pairs: usize, n_slots: usize, x_per_pair: bool, s: &Stream) -> Result<(), String> {
+    let func = match kind {
+        WKind::Q4K => "moe_gemv_q4k_ptr",
+        WKind::Q5K => "moe_gemv_q5k_ptr",
+        WKind::Q6K => "moe_gemv_q6k_ptr",
+        other => return Err(format!("gemv_ptr: unsupported kind {other:?}")),
+    };
+    gpu.launch("moe", func, [rows.div_ceil(MOE_ROWS_PER_BLOCK) as u32, n_pairs as u32, 1],
+               [(MOE_ROWS_PER_BLOCK * 32) as u32, 1, 1], (k * 4) as u32, s,
+               &[Arg::Ptr(tab), Arg::Ptr(x), Arg::Ptr(y), Arg::I32(proj as i32), Arg::I32(rows as i32),
+                 Arg::I32(k as i32), Arg::I32(n_slots as i32), Arg::I32(x_per_pair as i32)])
 }
 
 fn check_tensor(t: &DeviceTensor, name: &str, ty: GgmlType, dims: &[u64]) -> Result<(), String> {
@@ -203,6 +221,8 @@ pub struct MoeScratch {
     pub counts: DeviceBuf,
     pub offs: DeviceBuf,
     pub list: DeviceBuf,
+    /// cached path: per (pair, projection) device address of the expert tensor, u64 [max_t * n_used * 3]
+    pub ptab: DeviceBuf,
 }
 
 impl MoeScratch {
@@ -230,13 +250,14 @@ impl MoeScratch {
             counts: gpu.alloc(256 * 4)?,
             offs: gpu.alloc(257 * 4)?,
             list: f(np)?,
+            ptab: gpu.alloc(np * 3 * 8)?,
         })
     }
 
     pub fn free(self, gpu: &Gpu) -> Result<(), String> {
         for b in [self.logits, self.ids, self.wts, self.gate, self.up, self.hid, self.down, self.sh_gate, self.sh_up,
                   self.sh_hid, self.sh_out, self.sh_logit, self.xh, self.xs, self.hq, self.hs, self.counts,
-                  self.offs, self.list] {
+                  self.offs, self.list, self.ptab] {
             gpu.free(b)?;
         }
         Ok(())
@@ -282,7 +303,13 @@ pub fn moe_forward(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out
 /// gate, then out = sum_k w_k * expert_k + sigmoid(gate) * shared. Expects sc.down to hold the routed outputs.
 fn shared_and_combine(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, out: CUdeviceptr, t: usize, s: &Stream)
     -> Result<(), String> {
-    let (d, ffs, nu) = (l.n_embd, l.n_ff_shexp, l.n_used);
+    shared_expert(gpu, l, sc, x, t, s)?;
+    combine(gpu, l, sc, out, t, s)
+}
+
+/// Step 4: shared expert (independent of the routing) -> sc.sh_out [t, d] and the sigmoid input sc.sh_logit [t].
+fn shared_expert(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, t: usize, s: &Stream) -> Result<(), String> {
+    let (d, ffs) = (l.n_embd, l.n_ff_shexp);
     let f = 4u64;
     for i in 0..t {
         let xi = x + i as u64 * d as u64 * f;
@@ -297,6 +324,12 @@ fn shared_and_combine(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdeviceptr, 
         gemv(gpu, WKind::Q8_0, l.down_shexp.ptr(), sc.sh_hid.ptr + i as u64 * ffs as u64 * f,
              sc.sh_out.ptr + i as u64 * d as u64 * f, d, ffs, s)?;
     }
+    Ok(())
+}
+
+/// Step 5: out = sum_k w_k * expert_k + sigmoid(gate) * shared. Expects sc.down (routed) and sc.sh_out / sc.sh_logit.
+fn combine(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, out: CUdeviceptr, t: usize, s: &Stream) -> Result<(), String> {
+    let (d, nu) = (l.n_embd, l.n_used);
     gpu.launch("moe", "moe_combine", [t as u32, 1, 1], [256, 1, 1], 0, s,
                &[Arg::Ptr(sc.down.ptr), Arg::Ptr(sc.wts.ptr), Arg::Ptr(sc.sh_out.ptr), Arg::Ptr(sc.sh_logit.ptr),
                  Arg::Ptr(out), Arg::I32(d as i32), Arg::I32(nu as i32)])
@@ -335,4 +368,63 @@ pub fn moe_forward_grouped(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, x: CUdevice
                sc.list.ptr, d, ff, sc.down.ptr, s)?;
     // 5. shared expert and combine
     shared_and_combine(gpu, l, sc, x, out, t, s)
+}
+
+/// Cached variant of `moe_forward` for a host-mapped layer. `cache` layer `layer_index` must have been built from this
+/// layer's expert tensors (checked against the host addresses and bytes per expert). The router and top-8 run as in
+/// `moe_forward`; `ExpertCache::issue` makes the routed experts resident (fills from host memory on the cache's copy
+/// stream) and writes their device addresses into `sc.ptab`; the expert GEMVs read through that table. The shared
+/// expert does not depend on the routing, so it is queued while the fill runs. The host never reads the routing.
+/// Output is bitwise equal to `moe_forward` on the same input (same arithmetic, same expert bytes).
+pub fn moe_forward_cached(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, cache: &mut ExpertCache, layer_index: usize,
+                          x: CUdeviceptr, out: CUdeviceptr, t: usize, s: &Stream) -> Result<(), String> {
+    cached_impl(gpu, l, sc, cache, layer_index, x, out, t, s, true)
+}
+
+/// `moe_forward_cached` with the shared expert queued after the fill wait, i.e. without overlap. Measurement only.
+pub fn moe_forward_cached_serial(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, cache: &mut ExpertCache, layer_index: usize,
+                                 x: CUdeviceptr, out: CUdeviceptr, t: usize, s: &Stream) -> Result<(), String> {
+    cached_impl(gpu, l, sc, cache, layer_index, x, out, t, s, false)
+}
+
+fn cached_impl(gpu: &Gpu, l: &MoeLayer, sc: &MoeScratch, cache: &mut ExpertCache, layer_index: usize, x: CUdeviceptr,
+               out: CUdeviceptr, t: usize, s: &Stream, overlap: bool) -> Result<(), String> {
+    if t == 0 || t > sc.max_t {
+        return Err(format!("moe_forward_cached: t = {t} outside 1..={}", sc.max_t));
+    }
+    if layer_index >= cache.n_layers() {
+        return Err(format!("moe_forward_cached: cache layer {layer_index} of {}", cache.n_layers()));
+    }
+    let want = LayerSpec::from_moe(l);
+    let have = cache.spec(layer_index);
+    if have.host != want.host || have.bytes != want.bytes {
+        return Err(format!("moe_forward_cached: cache layer {layer_index} was built from other expert tensors"));
+    }
+    let (d, ff, ne, nu) = (l.n_embd, l.n_ff, l.n_expert, l.n_used);
+    let np = t * nu;
+    let f = 4u64;
+    // 1. router logits and top-8 on the device (as in moe_forward)
+    for i in 0..t {
+        gemv(gpu, WKind::F32, l.router.ptr(), x + i as u64 * d as u64 * f, sc.logits.ptr + i as u64 * ne as u64 * f,
+             ne, d, s)?;
+    }
+    gpu.launch("moe", "moe_route_top8", [t as u32, 1, 1], [ne as u32, 1, 1], 0, s,
+               &[Arg::Ptr(sc.logits.ptr), Arg::Ptr(sc.ids.ptr), Arg::Ptr(sc.wts.ptr)])?;
+    // 2. make the routed experts resident; sc.ptab[p * 3 + proj] = address to read
+    cache.issue(gpu, s, layer_index, sc.ids.ptr, np, sc.ptab.ptr)?;
+    // 3. shared expert (independent of the routing) and the fill wait
+    if overlap {
+        shared_expert(gpu, l, sc, x, t, s)?;
+        cache.wait_fill(s, layer_index)?;
+    } else {
+        cache.wait_fill(s, layer_index)?;
+        shared_expert(gpu, l, sc, x, t, s)?;
+    }
+    // 4. routed experts through the pointer table
+    gemv_ptr(gpu, l.gate_kind, sc.ptab.ptr, 0, x, sc.gate.ptr, ff, d, np, nu, false, s)?;
+    gemv_ptr(gpu, l.up_kind, sc.ptab.ptr, 1, x, sc.up.ptr, ff, d, np, nu, false, s)?;
+    gpu.launch("moe", "moe_swiglu", [((np * ff) as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
+               &[Arg::Ptr(sc.gate.ptr), Arg::Ptr(sc.up.ptr), Arg::Ptr(sc.hid.ptr), Arg::I32((np * ff) as i32)])?;
+    gemv_ptr(gpu, l.down_kind, sc.ptab.ptr, 2, sc.hid.ptr, sc.down.ptr, d, ff, np, nu, true, s)?;
+    combine(gpu, l, sc, out, t, s)
 }
