@@ -189,6 +189,8 @@ pub struct PleTable {
     pub reads: u64,
     /// (file offset, length) of every pread, when tracing is on (tests)
     pub trace: Option<Vec<(u64, usize)>>,
+    /// Whole table in host memory (see `load_resident`); when Some, `gather` reads from here instead of the file.
+    resident: Option<Vec<u8>>,
 }
 
 impl PleTable {
@@ -229,7 +231,34 @@ impl PleTable {
             bytes_read: 0,
             reads: 0,
             trace: None,
+            resident: None,
         })
+    }
+
+    /// Reads the whole table into host memory once (sequential, in 64 MiB pieces). Serving needs this: every token
+    /// gathers `n_heads` rows from rows never read before, and on a rotational disk each cold 72-byte pread costs about
+    /// 10 ms, so the per-token gather dominated prefill and decode. The bytes are identical, so outputs do not change.
+    pub fn load_resident(&mut self) -> Result<(), String> {
+        if self.resident.is_some() {
+            return Ok(());
+        }
+        let total = self.n_rows as usize * self.row_bytes;
+        let mut buf = vec![0u8; total];
+        const PIECE: usize = 64 << 20;
+        let mut done = 0usize;
+        while done < total {
+            let n = PIECE.min(total - done);
+            self.file
+                .read_exact_at(&mut buf[done..done + n], self.base + done as u64)
+                .map_err(|e| e.to_string())?;
+            done += n;
+        }
+        self.resident = Some(buf);
+        Ok(())
+    }
+
+    pub fn is_resident(&self) -> bool {
+        self.resident.is_some()
     }
 
     pub fn row_bytes(&self) -> usize {
@@ -255,14 +284,23 @@ impl PleTable {
                 return Err(format!("row {r} out of range ({} rows)", self.n_rows));
             }
             let off = self.base + r * self.row_bytes as u64;
-            self.file.read_exact_at(&mut buf, off).map_err(|e| e.to_string())?;
+            let src: &[u8] = match &self.resident {
+                Some(mem) => {
+                    let a = r as usize * self.row_bytes;
+                    &mem[a..a + self.row_bytes]
+                }
+                None => {
+                    self.file.read_exact_at(&mut buf, off).map_err(|e| e.to_string())?;
+                    &buf
+                }
+            };
             self.bytes_read += self.row_bytes as u64;
             self.reads += 1;
             if let Some(t) = self.trace.as_mut() {
                 t.push((off, self.row_bytes));
             }
             let dst = &mut out[i * self.head_dim..(i + 1) * self.head_dim];
-            dequant_iq4_nl(&buf, dst);
+            dequant_iq4_nl(src, dst);
             if let Some(s) = self.scale {
                 for v in dst.iter_mut() {
                     *v *= s;

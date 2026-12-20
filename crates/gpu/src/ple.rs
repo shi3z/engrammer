@@ -90,7 +90,9 @@ fn scratch(gpu: &Gpu, floats: usize) -> Result<DeviceBuf, String> {
 impl PleGpu {
     /// Opens the table and uploads the layer-1 block. `max_tokens` bounds one `stage` call (prefill chunk).
     pub fn new(gpu: &Gpu, g: &mut GgufFile, hp: &Hparams, max_tokens: usize) -> Result<Self, String> {
-        let Ple { cfg, table, layer } = Ple::open(g, hp)?;
+        let Ple { cfg, mut table, layer } = Ple::open(g, hp)?;
+        // the table is read from disk per row otherwise (16 rows per token); keep it in host memory for serving
+        table.load_resident()?;
         let il = cfg.layers[0];
         let (n_embd, hc, eps, kernel, dilation) = (layer.n_embd, layer.hc, layer.eps, layer.kernel, layer.dilation);
         let hd = hc * n_embd;
