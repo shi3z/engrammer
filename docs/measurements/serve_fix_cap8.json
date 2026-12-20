@@ -1,0 +1,63 @@
+{
+ "description": "serve_mix after the resident-PLE fix (db331e7): mixed 128/2048/8192 prompts, 64 new tokens, closed loop cap 8, N=24, M=18, S=180, KV 160 pages, chunk 256. Completed 24/24, no timeout. Aggregate output tok/s is prefill-bound: prefill is 373.6 s of 386.4 s wall.",
+ "config": [
+  {
+   "M": 18,
+   "S_used": 180,
+   "cap": 8,
+   "N": 24,
+   "kv_pages": 160,
+   "chunk": 256,
+   "prefill_budget": 256,
+   "max_new": 64,
+   "lengths": [
+    128,
+    2048,
+    8192
+   ],
+   "open_s": 155.52,
+   "total_mib": 24147,
+   "free_after_open_mib": 2057
+  }
+ ],
+ "result": [
+  {
+   "M": 18,
+   "S_used": 180,
+   "cap": 8,
+   "N": 24,
+   "completed": 24,
+   "kv_pages": 160,
+   "chunk": 256,
+   "tokens": 1536,
+   "prompt_tokens": 82944,
+   "wall_s": 386.44,
+   "agg_tok_s": 3.97,
+   "per_seq_tok_s_p50": 1.62,
+   "per_seq_tok_s_mean": 3.61,
+   "ttft_ms_p50": 75576.7,
+   "ttft_ms_p95": 143893.6,
+   "ttft_ms_p50_by_len_128_2048_8192": [
+    76469.3,
+    46579.8,
+    77362.9
+   ],
+   "itl_ms_p50": 840.95,
+   "itl_ms_p95": 1864.12,
+   "itl_n": 1512,
+   "prefill_tok_s": 222.0,
+   "prefill_ms_total": 373644,
+   "prefill_chunks": 328,
+   "prefills_completed": 24,
+   "avg_decode_batch": 3.04,
+   "max_active": 5,
+   "steps": 499,
+   "deferred_pages": 404,
+   "deferred_vram": 0,
+   "vram_total_mib": 24147,
+   "vram_free_after_open_mib": 2057,
+   "vram_min_free_mib": 1757,
+   "vram_used_peak_mib": 22390
+  }
+ ]
+}
