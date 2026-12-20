@@ -23,3 +23,4 @@ pub mod forward;
 pub mod forward_b;
 pub mod graph;
 pub mod vce;
+pub mod opts;
