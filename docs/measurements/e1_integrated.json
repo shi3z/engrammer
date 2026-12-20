@@ -1,0 +1,1322 @@
+{
+ "experiment": "E1 integrated decode measurement (forward_b, decode_step_batched)",
+ "build": {
+  "source": "git archive of HEAD a5b1fb9 (uncommitted crates/gpu/src/hc.rs and docs/measurements/state_fp16.json excluded)",
+  "example": "crates/gpu/examples/e1_sweep.rs",
+  "profile_flags": "release, cubins embedded from HEAD kernels/cuda"
+ },
+ "protocol": {
+  "context_tokens": 64,
+  "warmup_steps": 16,
+  "timed_steps": 16,
+  "profile_steps_separate_pass": 8,
+  "B_list": [
+   1,
+   2,
+   4,
+   8,
+   16,
+   24,
+   32
+  ],
+  "lock": "flock gpu.lock; one lock hold per mapped configuration (process open + whole B sweep)",
+  "lock_wait": "excluded: timing starts after the model is open"
+ },
+ "configs": {
+  "mapped_3": {
+   "config": {
+    "mapped": 3,
+    "ctx": 64,
+    "steps": 16,
+    "warmup": 16,
+    "open_s": 23.66,
+    "prepare_s": 0.0,
+    "total_mib": 24147,
+    "free_after_prepare_mib": 399,
+    "used_after_prepare_mib": 23748,
+    "n_layer": 40,
+    "n_expert_used": 8,
+    "full_attn_layers": 11,
+    "cache_layers": 3,
+    "expert_pair_bytes_avg": 2301952,
+    "expert_pair_bytes_min": 2301952,
+    "expert_pair_bytes_max": 2301952,
+    "kv_bytes_per_token": 22528,
+    "dense_weight_bytes": 2923429888
+   },
+   "rows": [
+    {
+     "mapped": 3,
+     "B": 1,
+     "tok_s_total": 68.99,
+     "tok_s_per_seq": 68.99,
+     "step_ms_mean": 14.494,
+     "itl_p50_ms": 12.566,
+     "itl_p95_ms": 20.752,
+     "itl_min_ms": 12.026,
+     "itl_max_ms": 20.752,
+     "loop_s": 0.232,
+     "prefill_s": 0.271,
+     "free_before_mib": 339,
+     "free_after_mib": 339,
+     "used_after_mib": 23808,
+     "total_mib": 24147,
+     "cache_hits_per_step": 20.3,
+     "cache_misses_per_step": 3.7,
+     "cache_hit_rate": 0.8464,
+     "mapped_pairs_per_step": 24,
+     "pcie_bytes_per_step": 8488448,
+     "free_after_ge_512": false,
+     "launches_per_step": 1257.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 32192,
+     "kv_bytes_per_step": 1971200,
+     "model_bytes_per_step": 3662025728,
+     "eff_bw_gbs": 252.66,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.005
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.006
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.012
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 0.026
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.006
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 2.76
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 2.792
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.249
+      },
+      {
+       "stage": "moe",
+       "ms": 3.855
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.238
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.091
+      },
+      {
+       "stage": "full_attn",
+       "ms": 1.086
+      },
+      {
+       "stage": "router",
+       "ms": 0.026
+      },
+      {
+       "stage": "top8",
+       "ms": 0.046
+      },
+      {
+       "stage": "group",
+       "ms": 0.018
+      },
+      {
+       "stage": "issue",
+       "ms": 0.043
+      },
+      {
+       "stage": "shared",
+       "ms": 0.766
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.002
+      },
+      {
+       "stage": "gate_up",
+       "ms": 0.147
+      },
+      {
+       "stage": "down",
+       "ms": 0.127
+      },
+      {
+       "stage": "combine",
+       "ms": 0.035
+      },
+      {
+       "stage": "head",
+       "ms": 0.731
+      },
+      {
+       "stage": "sample",
+       "ms": 0.097
+      }
+     ]
+    },
+    {
+     "mapped": 3,
+     "B": 2,
+     "tok_s_total": 67.78,
+     "tok_s_per_seq": 33.89,
+     "step_ms_mean": 29.508,
+     "itl_p50_ms": 31.001,
+     "itl_p95_ms": 53.51,
+     "itl_min_ms": 17.057,
+     "itl_max_ms": 53.51,
+     "loop_s": 0.472,
+     "prefill_s": 0.439,
+     "free_before_mib": 279,
+     "free_after_mib": 279,
+     "used_after_mib": 23868,
+     "total_mib": 24147,
+     "cache_hits_per_step": 41.2,
+     "cache_misses_per_step": 6.8,
+     "cache_hit_rate": 0.8594,
+     "mapped_pairs_per_step": 48,
+     "pcie_bytes_per_step": 15538176,
+     "free_after_ge_512": false,
+     "launches_per_step": 1449.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 48896,
+     "kv_bytes_per_step": 3942400,
+     "model_bytes_per_step": 4400621568,
+     "eff_bw_gbs": 149.13,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.005
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.007
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.019
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 8.361
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.008
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 3.659
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 3.818
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.257
+      },
+      {
+       "stage": "moe",
+       "ms": 6.012
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.244
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.178
+      },
+      {
+       "stage": "full_attn",
+       "ms": 1.278
+      },
+      {
+       "stage": "router",
+       "ms": 0.027
+      },
+      {
+       "stage": "top8",
+       "ms": 0.046
+      },
+      {
+       "stage": "group",
+       "ms": 0.018
+      },
+      {
+       "stage": "issue",
+       "ms": 0.058
+      },
+      {
+       "stage": "shared",
+       "ms": 1.463
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.002
+      },
+      {
+       "stage": "gate_up",
+       "ms": 0.23
+      },
+      {
+       "stage": "down",
+       "ms": 0.202
+      },
+      {
+       "stage": "combine",
+       "ms": 0.041
+      },
+      {
+       "stage": "head",
+       "ms": 0.992
+      },
+      {
+       "stage": "sample",
+       "ms": 0.098
+      }
+     ]
+    },
+    {
+     "mapped": 3,
+     "B": 4,
+     "tok_s_total": 158.1,
+     "tok_s_per_seq": 39.52,
+     "step_ms_mean": 25.301,
+     "itl_p50_ms": 25.335,
+     "itl_p95_ms": 27.421,
+     "itl_min_ms": 23.824,
+     "itl_max_ms": 27.421,
+     "loop_s": 0.405,
+     "prefill_s": 0.824,
+     "free_before_mib": 159,
+     "free_after_mib": 159,
+     "used_after_mib": 23988,
+     "total_mib": 24147,
+     "cache_hits_per_step": 89.0,
+     "cache_misses_per_step": 7.0,
+     "cache_hit_rate": 0.9271,
+     "mapped_pairs_per_step": 96,
+     "pcie_bytes_per_step": 16113664,
+     "free_after_ge_512": false,
+     "launches_per_step": 1833.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 82304,
+     "kv_bytes_per_step": 7884800,
+     "model_bytes_per_step": 5877813248,
+     "eff_bw_gbs": 232.32,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.005
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.007
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.03
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 0.078
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.008
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 4.31
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 5.689
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.244
+      },
+      {
+       "stage": "moe",
+       "ms": 9.238
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.238
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.345
+      },
+      {
+       "stage": "full_attn",
+       "ms": 1.504
+      },
+      {
+       "stage": "router",
+       "ms": 0.028
+      },
+      {
+       "stage": "top8",
+       "ms": 0.043
+      },
+      {
+       "stage": "group",
+       "ms": 0.017
+      },
+      {
+       "stage": "issue",
+       "ms": 0.073
+      },
+      {
+       "stage": "shared",
+       "ms": 1.989
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.002
+      },
+      {
+       "stage": "gate_up",
+       "ms": 0.339
+      },
+      {
+       "stage": "down",
+       "ms": 0.292
+      },
+      {
+       "stage": "combine",
+       "ms": 0.04
+      },
+      {
+       "stage": "head",
+       "ms": 1.391
+      },
+      {
+       "stage": "sample",
+       "ms": 0.094
+      }
+     ]
+    }
+   ],
+   "stop": [
+    "OOM at B=8 (mapped 3): free before B=8 399 MiB, free at failure 3 MiB; cuMemAlloc: out of memory",
+    "SKIPPED B>=8 after OOM",
+    "EXIT 0"
+   ]
+  },
+  "mapped_10": {
+   "config": {
+    "mapped": 10,
+    "ctx": 64,
+    "steps": 16,
+    "warmup": 16,
+    "open_s": 22.91,
+    "prepare_s": 0.0,
+    "total_mib": 24147,
+    "free_after_prepare_mib": 2351,
+    "used_after_prepare_mib": 21796,
+    "n_layer": 40,
+    "n_expert_used": 8,
+    "full_attn_layers": 11,
+    "cache_layers": 10,
+    "expert_pair_bytes_avg": 2301952,
+    "expert_pair_bytes_min": 2301952,
+    "expert_pair_bytes_max": 2301952,
+    "kv_bytes_per_token": 22528,
+    "dense_weight_bytes": 2923429888
+   },
+   "rows": [
+    {
+     "mapped": 10,
+     "B": 1,
+     "tok_s_total": 72.25,
+     "tok_s_per_seq": 72.25,
+     "step_ms_mean": 13.841,
+     "itl_p50_ms": 13.309,
+     "itl_p95_ms": 17.401,
+     "itl_min_ms": 12.271,
+     "itl_max_ms": 17.401,
+     "loop_s": 0.221,
+     "prefill_s": 0.464,
+     "free_before_mib": 2291,
+     "free_after_mib": 2291,
+     "used_after_mib": 21856,
+     "total_mib": 24147,
+     "cache_hits_per_step": 68.5,
+     "cache_misses_per_step": 11.5,
+     "cache_hit_rate": 0.8562,
+     "mapped_pairs_per_step": 80,
+     "pcie_bytes_per_step": 26472448,
+     "free_after_ge_512": true,
+     "launches_per_step": 1285.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 32192,
+     "kv_bytes_per_step": 1971200,
+     "model_bytes_per_step": 3662025728,
+     "eff_bw_gbs": 264.57,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.005
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.008
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.015
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 0.028
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.006
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 2.603
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 2.66
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.246
+      },
+      {
+       "stage": "moe",
+       "ms": 2.867
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.232
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.089
+      },
+      {
+       "stage": "full_attn",
+       "ms": 1.019
+      },
+      {
+       "stage": "router",
+       "ms": 0.089
+      },
+      {
+       "stage": "top8",
+       "ms": 0.153
+      },
+      {
+       "stage": "group",
+       "ms": 0.058
+      },
+      {
+       "stage": "issue",
+       "ms": 0.143
+      },
+      {
+       "stage": "shared",
+       "ms": 2.126
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.006
+      },
+      {
+       "stage": "gate_up",
+       "ms": 0.454
+      },
+      {
+       "stage": "down",
+       "ms": 0.389
+      },
+      {
+       "stage": "combine",
+       "ms": 0.109
+      },
+      {
+       "stage": "head",
+       "ms": 0.705
+      },
+      {
+       "stage": "sample",
+       "ms": 0.098
+      }
+     ]
+    },
+    {
+     "mapped": 10,
+     "B": 2,
+     "tok_s_total": 101.57,
+     "tok_s_per_seq": 50.79,
+     "step_ms_mean": 19.69,
+     "itl_p50_ms": 19.597,
+     "itl_p95_ms": 22.06,
+     "itl_min_ms": 17.254,
+     "itl_max_ms": 22.06,
+     "loop_s": 0.315,
+     "prefill_s": 0.568,
+     "free_before_mib": 2231,
+     "free_after_mib": 2231,
+     "used_after_mib": 21916,
+     "total_mib": 24147,
+     "cache_hits_per_step": 140.8,
+     "cache_misses_per_step": 19.2,
+     "cache_hit_rate": 0.8797,
+     "mapped_pairs_per_step": 160,
+     "pcie_bytes_per_step": 44312576,
+     "free_after_ge_512": true,
+     "launches_per_step": 1442.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 48896,
+     "kv_bytes_per_step": 3942400,
+     "model_bytes_per_step": 4400621568,
+     "eff_bw_gbs": 223.49,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.005
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.007
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.019
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 0.047
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.006
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 3.393
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 3.575
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.238
+      },
+      {
+       "stage": "moe",
+       "ms": 4.387
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.227
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.172
+      },
+      {
+       "stage": "full_attn",
+       "ms": 1.19
+      },
+      {
+       "stage": "router",
+       "ms": 0.084
+      },
+      {
+       "stage": "top8",
+       "ms": 0.141
+      },
+      {
+       "stage": "group",
+       "ms": 0.056
+      },
+      {
+       "stage": "issue",
+       "ms": 0.174
+      },
+      {
+       "stage": "shared",
+       "ms": 3.393
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.006
+      },
+      {
+       "stage": "gate_up",
+       "ms": 0.698
+      },
+      {
+       "stage": "down",
+       "ms": 0.601
+      },
+      {
+       "stage": "combine",
+       "ms": 0.131
+      },
+      {
+       "stage": "head",
+       "ms": 0.936
+      },
+      {
+       "stage": "sample",
+       "ms": 0.095
+      }
+     ]
+    },
+    {
+     "mapped": 10,
+     "B": 4,
+     "tok_s_total": 142.16,
+     "tok_s_per_seq": 35.54,
+     "step_ms_mean": 28.137,
+     "itl_p50_ms": 28.315,
+     "itl_p95_ms": 31.083,
+     "itl_min_ms": 25.167,
+     "itl_max_ms": 31.083,
+     "loop_s": 0.45,
+     "prefill_s": 1.035,
+     "free_before_mib": 2111,
+     "free_after_mib": 2111,
+     "used_after_mib": 22036,
+     "total_mib": 24147,
+     "cache_hits_per_step": 299.0,
+     "cache_misses_per_step": 21.0,
+     "cache_hit_rate": 0.9344,
+     "mapped_pairs_per_step": 320,
+     "pcie_bytes_per_step": 48340992,
+     "free_after_ge_512": true,
+     "launches_per_step": 1756.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 82304,
+     "kv_bytes_per_step": 7884800,
+     "model_bytes_per_step": 5877813248,
+     "eff_bw_gbs": 208.9,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.005
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.007
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.03
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 0.075
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.008
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 4.297
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 5.731
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.242
+      },
+      {
+       "stage": "moe",
+       "ms": 7.429
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.238
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.341
+      },
+      {
+       "stage": "full_attn",
+       "ms": 1.502
+      },
+      {
+       "stage": "router",
+       "ms": 0.095
+      },
+      {
+       "stage": "top8",
+       "ms": 0.151
+      },
+      {
+       "stage": "group",
+       "ms": 0.057
+      },
+      {
+       "stage": "issue",
+       "ms": 0.239
+      },
+      {
+       "stage": "shared",
+       "ms": 5.912
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.006
+      },
+      {
+       "stage": "gate_up",
+       "ms": 1.144
+      },
+      {
+       "stage": "down",
+       "ms": 0.952
+      },
+      {
+       "stage": "combine",
+       "ms": 0.136
+      },
+      {
+       "stage": "head",
+       "ms": 1.39
+      },
+      {
+       "stage": "sample",
+       "ms": 0.094
+      }
+     ]
+    },
+    {
+     "mapped": 10,
+     "B": 8,
+     "tok_s_total": 124.15,
+     "tok_s_per_seq": 15.52,
+     "step_ms_mean": 64.436,
+     "itl_p50_ms": 54.376,
+     "itl_p95_ms": 136.602,
+     "itl_min_ms": 47.328,
+     "itl_max_ms": 136.602,
+     "loop_s": 1.031,
+     "prefill_s": 1.914,
+     "free_before_mib": 1871,
+     "free_after_mib": 1871,
+     "used_after_mib": 22276,
+     "total_mib": 24147,
+     "cache_hits_per_step": 612.2,
+     "cache_misses_per_step": 27.8,
+     "cache_hit_rate": 0.9565,
+     "mapped_pairs_per_step": 640,
+     "pcie_bytes_per_step": 64023040,
+     "free_after_ge_512": true,
+     "launches_per_step": 2384.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 149120,
+     "kv_bytes_per_step": 15769600,
+     "model_bytes_per_step": 8832196608,
+     "eff_bw_gbs": 137.07,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.007
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.01
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.073
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 42.31
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.021
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 6.58
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 10.047
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.365
+      },
+      {
+       "stage": "moe",
+       "ms": 14.866
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.358
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 0.713
+      },
+      {
+       "stage": "full_attn",
+       "ms": 3.293
+      },
+      {
+       "stage": "router",
+       "ms": 0.15
+      },
+      {
+       "stage": "top8",
+       "ms": 0.169
+      },
+      {
+       "stage": "group",
+       "ms": 0.071
+      },
+      {
+       "stage": "issue",
+       "ms": 0.391
+      },
+      {
+       "stage": "shared",
+       "ms": 7.984
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.01
+      },
+      {
+       "stage": "gate_up",
+       "ms": 3.731
+      },
+      {
+       "stage": "down",
+       "ms": 1.784
+      },
+      {
+       "stage": "combine",
+       "ms": 0.153
+      },
+      {
+       "stage": "head",
+       "ms": 2.52
+      },
+      {
+       "stage": "sample",
+       "ms": 0.102
+      }
+     ]
+    },
+    {
+     "mapped": 10,
+     "B": 16,
+     "tok_s_total": 120.75,
+     "tok_s_per_seq": 7.55,
+     "step_ms_mean": 132.506,
+     "itl_p50_ms": 108.82,
+     "itl_p95_ms": 241.991,
+     "itl_min_ms": 89.979,
+     "itl_max_ms": 241.991,
+     "loop_s": 2.12,
+     "prefill_s": 3.759,
+     "free_before_mib": 1391,
+     "free_after_mib": 1391,
+     "used_after_mib": 22756,
+     "total_mib": 24147,
+     "cache_hits_per_step": 1210.9,
+     "cache_misses_per_step": 69.1,
+     "cache_hit_rate": 0.946,
+     "mapped_pairs_per_step": 1280,
+     "pcie_bytes_per_step": 159122432,
+     "free_after_ge_512": true,
+     "launches_per_step": 1450.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 282752,
+     "kv_bytes_per_step": 31539200,
+     "model_bytes_per_step": 14740963328,
+     "eff_bw_gbs": 111.25,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.008
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.012
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.105
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 149.739
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.033
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 11.591
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 15.671
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.436
+      },
+      {
+       "stage": "router",
+       "ms": 1.061
+      },
+      {
+       "stage": "top8",
+       "ms": 0.74
+      },
+      {
+       "stage": "group",
+       "ms": 0.348
+      },
+      {
+       "stage": "ptab",
+       "ms": 0.25
+      },
+      {
+       "stage": "shared",
+       "ms": 19.002
+      },
+      {
+       "stage": "gate_up",
+       "ms": 19.325
+      },
+      {
+       "stage": "down",
+       "ms": 8.741
+      },
+      {
+       "stage": "combine",
+       "ms": 0.694
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.4
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 1.422
+      },
+      {
+       "stage": "full_attn",
+       "ms": 4.094
+      },
+      {
+       "stage": "issue",
+       "ms": 0.595
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 0.011
+      },
+      {
+       "stage": "head",
+       "ms": 2.85
+      },
+      {
+       "stage": "sample",
+       "ms": 0.104
+      }
+     ]
+    },
+    {
+     "mapped": 10,
+     "B": 24,
+     "tok_s_total": 163.48,
+     "tok_s_per_seq": 6.81,
+     "step_ms_mean": 146.804,
+     "itl_p50_ms": 120.519,
+     "itl_p95_ms": 214.869,
+     "itl_min_ms": 95.455,
+     "itl_max_ms": 214.869,
+     "loop_s": 2.349,
+     "prefill_s": 7.363,
+     "free_before_mib": 911,
+     "free_after_mib": 911,
+     "used_after_mib": 23236,
+     "total_mib": 24147,
+     "cache_hits_per_step": 3748.6,
+     "cache_misses_per_step": 91.4,
+     "cache_hit_rate": 0.9762,
+     "mapped_pairs_per_step": 1920,
+     "pcie_bytes_per_step": 210484736,
+     "free_after_ge_512": true,
+     "launches_per_step": 1576.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 416384,
+     "kv_bytes_per_step": 47308800,
+     "model_bytes_per_step": 20649730048,
+     "eff_bw_gbs": 140.66,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.01
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.014
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.161
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 96.479
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.03
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 13.028
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 20.371
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.447
+      },
+      {
+       "stage": "router",
+       "ms": 1.316
+      },
+      {
+       "stage": "top8",
+       "ms": 0.715
+      },
+      {
+       "stage": "group",
+       "ms": 0.311
+      },
+      {
+       "stage": "ptab",
+       "ms": 0.223
+      },
+      {
+       "stage": "shared",
+       "ms": 27.332
+      },
+      {
+       "stage": "gate_up",
+       "ms": 21.025
+      },
+      {
+       "stage": "down",
+       "ms": 9.932
+      },
+      {
+       "stage": "combine",
+       "ms": 0.663
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.41
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 2.12
+      },
+      {
+       "stage": "full_attn",
+       "ms": 4.804
+      },
+      {
+       "stage": "issue",
+       "ms": 1.437
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 1.172
+      },
+      {
+       "stage": "head",
+       "ms": 3.104
+      },
+      {
+       "stage": "sample",
+       "ms": 0.105
+      }
+     ]
+    },
+    {
+     "mapped": 10,
+     "B": 32,
+     "tok_s_total": 102.04,
+     "tok_s_per_seq": 3.19,
+     "step_ms_mean": 313.595,
+     "itl_p50_ms": 266.927,
+     "itl_p95_ms": 761.148,
+     "itl_min_ms": 181.59,
+     "itl_max_ms": 761.148,
+     "loop_s": 5.018,
+     "prefill_s": 14.456,
+     "free_before_mib": 425,
+     "free_after_mib": 425,
+     "used_after_mib": 23722,
+     "total_mib": 24147,
+     "cache_hits_per_step": 4930.3,
+     "cache_misses_per_step": 189.7,
+     "cache_hit_rate": 0.963,
+     "mapped_pairs_per_step": 2560,
+     "pcie_bytes_per_step": 436651520,
+     "free_after_ge_512": false,
+     "launches_per_step": 1632.0,
+     "syncs_per_step": 1.0,
+     "h2d_bytes_per_step": 550016,
+     "kv_bytes_per_step": 63078400,
+     "model_bytes_per_step": 26558496768,
+     "eff_bw_gbs": 84.69,
+     "stages": [
+      {
+       "stage": "reserve+tables",
+       "ms": 0.01
+      },
+      {
+       "stage": "ptr_tables",
+       "ms": 0.016
+      },
+      {
+       "stage": "embed_cpu",
+       "ms": 0.2
+      },
+      {
+       "stage": "ple_stage",
+       "ms": 166.698
+      },
+      {
+       "stage": "prologue",
+       "ms": 0.03
+      },
+      {
+       "stage": "hc_mix",
+       "ms": 13.02
+      },
+      {
+       "stage": "lin_attn",
+       "ms": 24.619
+      },
+      {
+       "stage": "attn_combine",
+       "ms": 0.42
+      },
+      {
+       "stage": "router",
+       "ms": 1.664
+      },
+      {
+       "stage": "top8",
+       "ms": 0.668
+      },
+      {
+       "stage": "group",
+       "ms": 0.27
+      },
+      {
+       "stage": "ptab",
+       "ms": 0.187
+      },
+      {
+       "stage": "shared",
+       "ms": 59.758
+      },
+      {
+       "stage": "gate_up",
+       "ms": 23.291
+      },
+      {
+       "stage": "down",
+       "ms": 12.141
+      },
+      {
+       "stage": "combine",
+       "ms": 0.632
+      },
+      {
+       "stage": "moe_combine",
+       "ms": 0.401
+      },
+      {
+       "stage": "ple_apply",
+       "ms": 2.827
+      },
+      {
+       "stage": "full_attn",
+       "ms": 5.03
+      },
+      {
+       "stage": "issue",
+       "ms": 1.877
+      },
+      {
+       "stage": "fill_wait",
+       "ms": 1.173
+      },
+      {
+       "stage": "head",
+       "ms": 3.124
+      },
+      {
+       "stage": "sample",
+       "ms": 0.107
+      }
+     ]
+    }
+   ],
+   "stop": [
+    "EXIT 0"
+   ]
+  }
+ },
+ "gpu_shared_note": "Another tenant process used 10.7 GB at start and 3.9 GB later (nvidia-smi); free memory differs between runs.",
+ "not_measured": [
+  "per-kernel occupancy (blocks/SM) from the driver API",
+  "DRAM bytes (Nsight Compute counters not collected)",
+  "compute-only bound for layers 37-39 (no resident-copy path at this routing)",
+  "expert duplication rate and unique experts per step at B=24/32 (no counter in the sweep)",
+  "CUDA-event stage timing (hooks are host-synced wall clock)",
+  "nsys kernel-time split"
+ ]
+}
