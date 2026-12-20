@@ -1,0 +1,206 @@
+{
+ "experiment": "E12b fill launch configuration (HEAD 27ca2f8 engine + instrumentation copy; mapped-10; fill bandwidth alone and with concurrent compute)",
+ "rows": [
+  {
+   "grid": 0,
+   "fill_bw_gbps_median": 5.74,
+   "fill_bw_gbps_min": 4.392,
+   "fill_bw_gbps_max": 7.973,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 50.429700000000004,
+     "shared_per_layer_ms_mean": 0.8709897916666667
+    },
+    "16": {
+     "plain_step_ms_mean": 86.63796666666667,
+     "shared_per_layer_ms_mean": 2.836052291666667
+    },
+    "24": {
+     "plain_step_ms_mean": 106.29073333333334,
+     "shared_per_layer_ms_mean": 3.4147160416666664
+    },
+    "32": {
+     "plain_step_ms_mean": 142.9162,
+     "shared_per_layer_ms_mean": 6.8603218749999995
+    }
+   }
+  },
+  {
+   "grid": 1,
+   "fill_bw_gbps_median": 7.628,
+   "fill_bw_gbps_min": 5.867,
+   "fill_bw_gbps_max": 8.962,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 49.34623333333333,
+     "shared_per_layer_ms_mean": 0.049401875
+    },
+    "16": {
+     "plain_step_ms_mean": 81.0506,
+     "shared_per_layer_ms_mean": 0.2977333333333333
+    },
+    "24": {
+     "plain_step_ms_mean": 100.03943333333333,
+     "shared_per_layer_ms_mean": 0.3364929166666667
+    },
+    "32": {
+     "plain_step_ms_mean": 123.71676666666667,
+     "shared_per_layer_ms_mean": 0.33980875
+    }
+   }
+  },
+  {
+   "grid": 2,
+   "fill_bw_gbps_median": 8.88,
+   "fill_bw_gbps_min": 6.691,
+   "fill_bw_gbps_max": 11.845,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 47.428,
+     "shared_per_layer_ms_mean": 0.06034958333333333
+    },
+    "16": {
+     "plain_step_ms_mean": 76.386,
+     "shared_per_layer_ms_mean": 0.31371645833333334
+    },
+    "24": {
+     "plain_step_ms_mean": 93.8287,
+     "shared_per_layer_ms_mean": 0.35003270833333333
+    },
+    "32": {
+     "plain_step_ms_mean": 116.94406666666667,
+     "shared_per_layer_ms_mean": 0.35550645833333333
+    }
+   }
+  },
+  {
+   "grid": 4,
+   "fill_bw_gbps_median": 11.068,
+   "fill_bw_gbps_min": 6.623,
+   "fill_bw_gbps_max": 12.089,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 47.5137,
+     "shared_per_layer_ms_mean": 0.08061270833333334
+    },
+    "16": {
+     "plain_step_ms_mean": 77.00576666666667,
+     "shared_per_layer_ms_mean": 0.337013125
+    },
+    "24": {
+     "plain_step_ms_mean": 93.94973333333333,
+     "shared_per_layer_ms_mean": 0.3785408333333333
+    },
+    "32": {
+     "plain_step_ms_mean": 120.39996666666667,
+     "shared_per_layer_ms_mean": 0.38062166666666664
+    }
+   }
+  },
+  {
+   "grid": 8,
+   "fill_bw_gbps_median": 9.767,
+   "fill_bw_gbps_min": 6.767,
+   "fill_bw_gbps_max": 11.642,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 47.10603333333333,
+     "shared_per_layer_ms_mean": 0.12064854166666666
+    },
+    "16": {
+     "plain_step_ms_mean": 74.84403333333333,
+     "shared_per_layer_ms_mean": 0.37904979166666664
+    },
+    "24": {
+     "plain_step_ms_mean": 91.75456666666666,
+     "shared_per_layer_ms_mean": 0.4192608333333333
+    },
+    "32": {
+     "plain_step_ms_mean": 114.89866666666667,
+     "shared_per_layer_ms_mean": 0.4202241666666667
+    }
+   }
+  },
+  {
+   "grid": 16,
+   "fill_bw_gbps_median": 9.39,
+   "fill_bw_gbps_min": 5.825,
+   "fill_bw_gbps_max": 11.419,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 47.0462,
+     "shared_per_layer_ms_mean": 0.19790249999999998
+    },
+    "16": {
+     "plain_step_ms_mean": 74.6208,
+     "shared_per_layer_ms_mean": 0.4638320833333333
+    },
+    "24": {
+     "plain_step_ms_mean": 91.2216,
+     "shared_per_layer_ms_mean": 0.5073445833333333
+    },
+    "32": {
+     "plain_step_ms_mean": 114.94243333333333,
+     "shared_per_layer_ms_mean": 0.5079539583333333
+    }
+   }
+  },
+  {
+   "grid": 32,
+   "fill_bw_gbps_median": 5.485,
+   "fill_bw_gbps_min": 4.073,
+   "fill_bw_gbps_max": 6.813,
+   "expert_cache2_test": "PASS",
+   "per_B": {
+    "8": {
+     "plain_step_ms_mean": 47.6088,
+     "shared_per_layer_ms_mean": 0.39808625000000003
+    },
+    "16": {
+     "plain_step_ms_mean": 79.27886666666667,
+     "shared_per_layer_ms_mean": 0.7729083333333333
+    },
+    "24": {
+     "plain_step_ms_mean": 98.34633333333333,
+     "shared_per_layer_ms_mean": 0.8377460416666666
+    },
+    "32": {
+     "plain_step_ms_mean": 129.75453333333334,
+     "shared_per_layer_ms_mean": 0.8446927083333333
+    }
+   }
+  }
+ ],
+ "nofill": {
+  "8": {
+   "plain_step_ms_mean": 41.1025,
+   "shared_per_layer_ms_mean": 0.04415125
+  },
+  "16": {
+   "plain_step_ms_mean": 55.2633,
+   "shared_per_layer_ms_mean": 0.29290083333333333
+  },
+  "24": {
+   "plain_step_ms_mean": 67.8305,
+   "shared_per_layer_ms_mean": 0.3322172916666667
+  },
+  "32": {
+   "plain_step_ms_mean": 76.79546666666667,
+   "shared_per_layer_ms_mean": 0.3365491666666667
+  }
+ },
+ "chosen_grid": 4,
+ "notes": [
+  "grid 0 = current cache_fill (per-slot grid); G = persistent cache_fill_p with G blocks",
+  "fill bandwidth: 80 calls of 64 random pairs on the last mapped layer, median of calls with >= 4 misses, no concurrent compute",
+  "step times: E11 stage chain blocks, mean over 3 reps; the shared GPU drifts between runs, so compare within this table only",
+  "expert_cache2_gpu passes at every grid (bitwise fill contents)",
+  "not done: token-id comparison over 8 decode steps; DMA step-boundary prefetch (see report: predictor selects resident experts, DMA set empty by construction)"
+ ]
+}

@@ -239,3 +239,36 @@ extern "C" __global__ void cache_fill(const int* __restrict__ miss, const int* _
     uint8_t* dst = (uint8_t*)(prm[3 + p] + (unsigned long long)v * bytes) + off;
     *(uint4*)dst = __ldg((const uint4*)src);
 }
+
+// Persistent fill (E12): `gridDim.x` blocks loop over the misses. Each thread issues 8 independent 16-byte loads from the
+// host-mapped source before its stores, so PCIe reads stay in flight with few blocks. Copies the same bytes as cache_fill.
+extern "C" __global__ void cache_fill_p(const int* __restrict__ miss, const int* __restrict__ miss_count,
+                                        const unsigned long long* __restrict__ prm)
+{
+    const int n = *miss_count;
+    const unsigned long long stride = (unsigned long long)gridDim.x * blockDim.x;
+    const unsigned long long gt = (unsigned long long)blockIdx.x * blockDim.x + threadIdx.x;
+    for (int m = 0; m < n; ++m) {
+        const int e = miss[2 * m];
+        const int v = miss[2 * m + 1];
+        for (int p = 0; p < 3; ++p) {
+            const unsigned long long bytes = prm[6 + p];
+            const unsigned long long units = bytes >> 4;
+            const uint4* src = (const uint4*)(prm[0 + p] + (unsigned long long)e * bytes);
+            uint4* dst = (uint4*)(prm[3 + p] + (unsigned long long)v * bytes);
+            for (unsigned long long u0 = gt; u0 < units; u0 += 8ull * stride) {
+                uint4 r[8];
+#pragma unroll
+                for (int k = 0; k < 8; ++k) {
+                    const unsigned long long u = u0 + (unsigned long long)k * stride;
+                    r[k] = (u < units) ? __ldg(src + u) : make_uint4(0, 0, 0, 0);
+                }
+#pragma unroll
+                for (int k = 0; k < 8; ++k) {
+                    const unsigned long long u = u0 + (unsigned long long)k * stride;
+                    if (u < units) dst[u] = r[k];
+                }
+            }
+        }
+    }
+}

@@ -39,6 +39,23 @@ pub const PLAN_MAX_EXPERT: usize = 1024;
 pub const PLAN_MAX_SLOT: usize = 512;
 const FILL_THREADS: u32 = 256;
 const FILL_CHUNK: usize = 16;
+/// Fill launch configuration. Default: the persistent `cache_fill_p` with 4 blocks (measured best in E12b: fill
+/// 11 GB/s alone and no SM starvation of the GEMM; B=24 step 106 -> 94 ms). `ENGRAMMER_FILL_GRID=0` selects the
+/// per-slot grid of `cache_fill` (previous behaviour, for comparison); `G > 0` selects `cache_fill_p` with G blocks.
+fn fill_grid() -> u32 {
+    static G: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *G.get_or_init(|| std::env::var("ENGRAMMER_FILL_GRID").ok().and_then(|v| v.parse().ok()).unwrap_or(4))
+}
+
+fn launch_fill(gpu: &Gpu, copy: &Stream, grid: [u32; 3], miss: CUdeviceptr, miss_count: CUdeviceptr, prm: CUdeviceptr)
+    -> Result<(), String> {
+    let args = [Arg::Ptr(miss), Arg::Ptr(miss_count), Arg::Ptr(prm)];
+    match fill_grid() {
+        0 => gpu.launch("cache", "cache_fill", grid, [FILL_THREADS, 1, 1], 0, copy, &args),
+        g => gpu.launch("cache", "cache_fill_p", [g, 1, 1], [FILL_THREADS, 1, 1], 0, copy, &args),
+    }
+}
+
 
 /// Where one cached layer's experts live: host-mapped device addresses and bytes per expert (gate, up, down).
 #[derive(Clone, Copy, Debug)]
@@ -281,9 +298,8 @@ impl ExpertCache {
         wait(&self.copy, &self.lookup_done)?;
         self.fill_start.record(&self.copy)?;
         match individual {
-            None => gpu.launch("cache", "cache_fill", [chunks, self.max_pairs.min(self.n_expert) as u32, 3],
-                               [FILL_THREADS, 1, 1], 0, &self.copy,
-                               &[Arg::Ptr(l.miss.ptr), Arg::Ptr(l.miss_count.ptr), Arg::Ptr(l.prm.ptr)])?,
+            None => launch_fill(gpu, &self.copy, [chunks, self.max_pairs.min(self.n_expert) as u32, 3],
+                                l.miss.ptr, l.miss_count.ptr, l.prm.ptr)?,
             Some(n) => {
                 for i in 0..n {
                     gpu.launch("cache", "cache_fill_one", [chunks, 1, 3], [FILL_THREADS, 1, 1], 0, &self.copy,
@@ -333,8 +349,8 @@ impl ExpertCache {
         wait(&self.copy, &self.lookup_done)?;
         let max_bytes = l.spec.bytes.iter().copied().max().unwrap_or(0);
         self.fill_start.record(&self.copy)?;
-        gpu.launch("cache", "cache_fill", [max_bytes.div_ceil(4096) as u32, self.max_pairs as u32, 3], [256, 1, 1], 0,
-                   &self.copy, &[Arg::Ptr(l.miss.ptr), Arg::Ptr(l.miss_count.ptr), Arg::Ptr(l.prm.ptr)])?;
+        launch_fill(gpu, &self.copy, [max_bytes.div_ceil(4096) as u32, self.max_pairs as u32, 3],
+                l.miss.ptr, l.miss_count.ptr, l.prm.ptr)?;
         self.fill_end.record(&self.copy)?;
         l.fill_done.record(&self.copy)
     }
