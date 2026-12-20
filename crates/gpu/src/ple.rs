@@ -175,6 +175,32 @@ impl PleGpu {
         Ok(())
     }
 
+    /// Stages one token for each of `seqs` (batched decode): every sequence's rows are gathered on the CPU into one
+    /// pinned buffer and copied with one H2D transfer on the copy stream. Its rows are then applied with `apply_rows`.
+    /// Call once per step, before the layer loop; the host never waits for the GPU here.
+    pub fn stage_many(&mut self, gpu: &Gpu, seqs: &mut [&mut PleSeq], tokens: &[u32]) -> Result<(), String> {
+        let slot = 0usize;
+        assert_eq!(seqs.len(), tokens.len());
+        assert!(!tokens.is_empty() && tokens.len() <= self.max_tokens, "batch out of range");
+        let row_bytes = self.n_embd * 4;
+        for (i, seq) in seqs.iter_mut().enumerate() {
+            let rows = segment_rows(&self.cfg, &seq.prev, &tokens[i..i + 1]);
+            let emb = self.table.gather(&rows)?;
+            let dst = self.pinned[slot].ptr as *mut u8;
+            unsafe { std::ptr::copy_nonoverlapping(emb.as_ptr() as *const u8, dst.add(i * row_bytes), row_bytes) };
+            let mut all = seq.prev.clone();
+            all.push(tokens[i]);
+            let keep = all.len().saturating_sub(self.cfg.n_prev());
+            seq.prev = all[keep..].to_vec();
+        }
+        let bytes = tokens.len() * row_bytes;
+        wait_event(&self.copy[slot], &self.compute_done[slot])?;
+        gpu.h2d_async(self.emb[slot].ptr, self.pinned[slot].ptr as *const u8, bytes, &self.copy[slot])?;
+        self.copy_done[slot].record(&self.copy[slot])?;
+        self.staged[slot] = tokens.len();
+        Ok(())
+    }
+
     /// Waits for the copy of `slot` to finish (host side). Used by tests and for timing.
     pub fn wait_staged(&self, slot: usize) -> Result<(), String> {
         self.copy_done[slot].synchronize()
@@ -188,13 +214,20 @@ impl PleGpu {
     /// Runs the layer block for the T tokens staged in `slot`, in place on `hidden` (T x hc*n_embd f32, device), on the
     /// caller's stream `cs`. The caller's stream must be the one that runs the following layers, so that ordering holds.
     pub fn apply(&self, gpu: &Gpu, seq: &mut PleSeq, slot: usize, hidden: CUdeviceptr, cs: &Stream) -> Result<(), String> {
-        let t_n = self.staged[slot];
+        self.apply_rows(gpu, seq, slot, 0, self.staged[slot], hidden, cs)
+    }
+
+    /// Applies the block to `t_n` rows of the slot starting at staged row `row0` (batched decode: one row per sequence,
+    /// all rows staged by one `stage_many`). `hidden` is the first hidden row of these tokens.
+    pub fn apply_rows(&self, gpu: &Gpu, seq: &mut PleSeq, slot: usize, row0: usize, t_n: usize, hidden: CUdeviceptr,
+                      cs: &Stream) -> Result<(), String> {
         assert!(t_n > 0, "apply without stage");
+        assert!(row0 + t_n <= self.staged[slot], "rows {row0}+{t_n} not staged ({})", self.staged[slot]);
         let (ne, hc, hd) = (self.n_embd, self.hc, self.hd);
         let (k, dil) = (self.kernel, self.dilation);
         let hist_rows = (k - 1) * dil;
         wait_event(cs, &self.copy_done[slot])?;
-        let emb = self.emb[slot].ptr;
+        let emb = self.emb[slot].ptr + (row0 * self.n_embd * 4) as CUdeviceptr;
         let f = 4u64;
         let kind_k = self.key.wkind().unwrap();
         let kind_v = self.value.wkind().unwrap();

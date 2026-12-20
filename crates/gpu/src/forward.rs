@@ -82,6 +82,9 @@ pub struct GpuModel {
     cpu: Weights,
 }
 
+/// Largest number of sequences decoded in one call.
+pub const MAX_BATCH: usize = 32;
+
 fn f32_buf(gpu: &Gpu, n: usize) -> Result<DeviceBuf, String> {
     gpu.alloc(n.max(1) * 4)
 }
@@ -142,7 +145,7 @@ impl GpuModel {
 
         let cpu = Weights::new(GgufFile::open(shards).map_err(|e| e.to_string())?);
         let vocab = hp.vocab;
-        let logits_host = gpu.pinned(vocab * 4)?;
+        let logits_host = gpu.pinned(MAX_BATCH * vocab * 4)?;
         let emb_host = gpu.pinned(max_t * ne * 4)?;
         Ok(Self {
             res_a: f32_buf(&gpu, max_t * hcd)?,
@@ -151,9 +154,9 @@ impl GpuModel {
             inject: f32_buf(&gpu, max_t * hc_cfg.hc)?,
             attn_out: f32_buf(&gpu, max_t * ne)?,
             moe_out: f32_buf(&gpu, max_t * ne)?,
-            head_out: f32_buf(&gpu, ne)?,
+            head_out: f32_buf(&gpu, max_t * ne)?,
             emb: f32_buf(&gpu, max_t * ne)?,
-            logits: f32_buf(&gpu, vocab)?,
+            logits: f32_buf(&gpu, MAX_BATCH * vocab)?,
             logits_host,
             emb_host,
             gpu,
@@ -272,6 +275,89 @@ impl GpuModel {
         let _ = hc_n;
         seq.pos += t;
         Ok(self.logits_host.as_slice().chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+    }
+
+    /// Batched decode: one new token for each of `seqs` (B = tokens.len() <= MAX_BATCH), in one pass over the layers.
+    /// Stateless work (hyper-connection mixes, MoE with routing on the device, combines, head) runs once over the B rows,
+    /// so the weights are read once per step; per-sequence state (KV pages, linear recurrent/conv state, PLE history)
+    /// is used through each sequence's own tables. Returns the logits of every sequence.
+    pub fn decode_batch(&mut self, seqs: &mut [&mut Sequence], tokens: &[u32]) -> Result<Vec<Vec<f32>>, String> {
+        let b = tokens.len();
+        assert!(b >= 1 && b <= MAX_BATCH && b == seqs.len() && b <= self.limits.max_tokens, "batch {b} out of range");
+        let ne = self.hp.n_embd;
+        let hcd = self.hc_cfg.dim();
+        let vocab = self.hp.vocab;
+        {
+            let host = self.emb_host.as_mut_slice();
+            for (i, &tok) in tokens.iter().enumerate() {
+                let row = self.cpu.row("token_embd.weight", tok as usize)?;
+                for (c, v) in row.iter().enumerate() {
+                    host[(i * ne + c) * 4..(i * ne + c) * 4 + 4].copy_from_slice(&v.to_le_bytes());
+                }
+            }
+            self.gpu.h2d_async(self.emb.ptr, self.emb_host.as_slice().as_ptr(), b * ne * 4, &self.s)?;
+        }
+        hc::hc_init(&self.gpu, &self.hc_cfg, b, self.emb.ptr, self.res_a.ptr, &self.s)?;
+        let mut cur = self.res_a.ptr;
+        let mut nxt = self.res_b.ptr;
+        let row_hc = (hcd * 4) as u64;
+        let row_e = (ne * 4) as u64;
+        // PLE rows for every sequence: one gather and one H2D copy before the layers; applied at layer 1
+        {
+            let mut ples: Vec<&mut crate::ple::PleSeq> = seqs.iter_mut().map(|s| &mut s.ple).collect();
+            self.ple.stage_many(&self.gpu, &mut ples, tokens)?;
+        }
+        for il in 0..self.hp.n_layer {
+            if il == 1 {
+                for i in 0..b {
+                    self.ple.apply_rows(&self.gpu, &mut seqs[i].ple, 0, i, 1, cur + i as u64 * row_hc, &self.s)?;
+                }
+            }
+            let layer = &self.layers[il];
+            hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, b, cur,
+                       self.mixed.ptr, self.inject.ptr, &self.s)?;
+            for i in 0..b {
+                let x = self.mixed.ptr + i as u64 * row_e;
+                let y = self.attn_out.ptr + i as u64 * row_e;
+                match &layer.attn {
+                    Attn::Linear(w) => {
+                        let st = seqs[i].lin[il].as_mut().ok_or("missing linear state")?;
+                        linattn::decode(&self.gpu, &self.s, &self.lin_dims, w, st, &mut self.lin_scratch, x, y)?;
+                    }
+                    Attn::Full(fa) => {
+                        let pos = seqs[i].pos;
+                        fa.forward(&self.gpu, &self.s, &mut self.pool, &mut seqs[i].table, &mut self.fa_scratch,
+                                   pos, 1, x, y)?;
+                    }
+                }
+            }
+            hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            std::mem::swap(&mut cur, &mut nxt);
+
+            hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, b, cur,
+                       self.mixed.ptr, self.inject.ptr, &self.s)?;
+            moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, b, &self.s)?;
+            hc::hc_combine(&self.gpu, &self.hc_cfg, b, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            std::mem::swap(&mut cur, &mut nxt);
+        }
+        // head for every row, then one logits GEMV per row (the LM head reads its weights once per row here;
+        // a batched head GEMM is a later step)
+        hc::hc_head(&self.gpu, &self.hc_cfg, &self.head, &self.hc_scratch, b, cur, self.head_out.ptr, &self.s)?;
+        let kind = self.output.wkind().ok_or("output.weight has no GEMV kernel")?;
+        for i in 0..b {
+            gemv(&self.gpu, kind, self.output.ptr(), self.head_out.ptr + i as u64 * row_e,
+                 self.logits.ptr + (i * vocab * 4) as u64, vocab, ne, &self.s)?;
+        }
+        self.gpu.d2h_async(self.logits_host.as_mut_slice().as_mut_ptr(), self.logits.ptr, b * vocab * 4, &self.s)?;
+        self.s.sync()?;
+        for sq in seqs.iter_mut() {
+            sq.pos += 1;
+        }
+        let all = self.logits_host.as_slice();
+        Ok((0..b)
+            .map(|i| all[i * vocab * 4..(i + 1) * vocab * 4]
+                .chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+            .collect())
     }
 
     pub fn vram_free_total(&self) -> (usize, usize) {
