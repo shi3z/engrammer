@@ -1,0 +1,8053 @@
+{
+ "note": "All numbers are simulations on recorded routing traces (sim.py). Choices use TRAIN only; the rows in summary are TEST.",
+ "objective": "TRAIN bytes per decoded token summed over B in {1,8,16,32}",
+ "budget_slots": 384,
+ "uniform_pinned_F_at_128": 64,
+ "best_F_train": {
+  "37_S16": 0,
+  "37_S32": 0,
+  "37_S64": 0,
+  "37_S96": 64,
+  "37_S128": 64,
+  "37_S192": 64,
+  "37_S256": 64,
+  "38_S16": 0,
+  "38_S32": 0,
+  "38_S64": 0,
+  "38_S96": 0,
+  "38_S128": 64,
+  "38_S192": 64,
+  "38_S256": 64,
+  "39_S16": 0,
+  "39_S32": 0,
+  "39_S64": 0,
+  "39_S96": 64,
+  "39_S128": 64,
+  "39_S192": 64,
+  "39_S256": 64
+ },
+ "greedy_lru": {
+  "alloc": {
+   "37": 128,
+   "38": 128,
+   "39": 128
+  },
+  "steps": [
+   [
+    37,
+    32,
+    457132.7
+   ],
+   [
+    39,
+    32,
+    441497.8
+   ],
+   [
+    38,
+    32,
+    433864.6
+   ],
+   [
+    37,
+    64,
+    313584.5
+   ],
+   [
+    39,
+    64,
+    306916.4
+   ],
+   [
+    38,
+    64,
+    299686.8
+   ],
+   [
+    39,
+    96,
+    216721.7
+   ],
+   [
+    38,
+    96,
+    204780.6
+   ],
+   [
+    37,
+    96,
+    201069.3
+   ],
+   [
+    39,
+    128,
+    164122.8
+   ],
+   [
+    38,
+    128,
+    147856.1
+   ],
+   [
+    37,
+    128,
+    130624.4
+   ]
+  ]
+ },
+ "greedy_pinned": {
+  "alloc": {
+   "37": 128,
+   "38": 128,
+   "39": 128
+  },
+  "F": {
+   "37": 64,
+   "38": 64,
+   "39": 64
+  },
+  "steps": [
+   [
+    37,
+    32,
+    457132.7
+   ],
+   [
+    39,
+    32,
+    441497.8
+   ],
+   [
+    38,
+    32,
+    433864.6
+   ],
+   [
+    37,
+    64,
+    313584.5
+   ],
+   [
+    39,
+    64,
+    306916.4
+   ],
+   [
+    38,
+    64,
+    299686.8
+   ],
+   [
+    39,
+    96,
+    231953.0
+   ],
+   [
+    37,
+    96,
+    207491.7
+   ],
+   [
+    38,
+    96,
+    204780.6
+   ],
+   [
+    39,
+    128,
+    176765.8
+   ],
+   [
+    38,
+    128,
+    153532.8
+   ],
+   [
+    37,
+    128,
+    142793.7
+   ]
+  ]
+ },
+ "summary_test_bytes_per_token_sum_over_mapped": [
+  {
+   "B": 1,
+   "uniform_lru_128": 6479419.0,
+   "uniform_pinned_128": 5059045.4,
+   "per_layer_lru": 6479419.0,
+   "per_layer_pinned_lru": 5059045.4,
+   "per_layer_pinned_lru_alloc": {
+    "37": 128,
+    "38": 128,
+    "39": 128
+   },
+   "per_layer_pinned_lru_F": {
+    "37": 64,
+    "38": 64,
+    "39": 64
+   }
+  },
+  {
+   "B": 8,
+   "uniform_lru_128": 5170507.7,
+   "uniform_pinned_128": 5804187.0,
+   "per_layer_lru": 5170507.7,
+   "per_layer_pinned_lru": 5804187.0,
+   "per_layer_pinned_lru_alloc": {
+    "37": 128,
+    "38": 128,
+    "39": 128
+   },
+   "per_layer_pinned_lru_F": {
+    "37": 64,
+    "38": 64,
+    "39": 64
+   }
+  },
+  {
+   "B": 16,
+   "uniform_lru_128": 7588708.4,
+   "uniform_pinned_128": 7533117.699999999,
+   "per_layer_lru": 7588708.4,
+   "per_layer_pinned_lru": 7533117.699999999,
+   "per_layer_pinned_lru_alloc": {
+    "37": 128,
+    "38": 128,
+    "39": 128
+   },
+   "per_layer_pinned_lru_F": {
+    "37": 64,
+    "38": 64,
+    "39": 64
+   }
+  },
+  {
+   "B": 32,
+   "uniform_lru_128": 7524133.199999999,
+   "uniform_pinned_128": 7274816.9,
+   "per_layer_lru": 7524133.199999999,
+   "per_layer_pinned_lru": 7274816.9,
+   "per_layer_pinned_lru_alloc": {
+    "37": 128,
+    "38": 128,
+    "39": 128
+   },
+   "per_layer_pinned_lru_F": {
+    "37": 64,
+    "38": 64,
+    "39": 64
+   }
+  }
+ ],
+ "exhaustive_pinned_allocation": {
+  "train_objective": 28419543.4,
+  "alloc": {
+   "37": 128,
+   "38": 128,
+   "39": 128
+  },
+  "F": {
+   "37": 64,
+   "38": 64,
+   "39": 64
+  },
+  "test_bytes_per_token": {
+   "1": 5059045.4,
+   "8": 5804187.0,
+   "16": 7533117.699999999,
+   "32": 7274816.9
+  }
+ },
+ "device_plan_vs_per_pair_test": [
+  {
+   "B": 1,
+   "layer": 37,
+   "set_bytes_per_token": 1799963.4,
+   "pair_bytes_per_token": 1800244.1,
+   "pair_refetches": 1,
+   "set_unique_miss_rate": 0.0978,
+   "pair_pair_miss_rate": 0.0978
+  },
+  {
+   "B": 1,
+   "layer": 38,
+   "set_bytes_per_token": 2134350.6,
+   "pair_bytes_per_token": 2136877.4,
+   "pair_refetches": 9,
+   "set_unique_miss_rate": 0.116,
+   "pair_pair_miss_rate": 0.1161
+  },
+  {
+   "B": 1,
+   "layer": 39,
+   "set_bytes_per_token": 2545105.0,
+   "pair_bytes_per_token": 2554370.1,
+   "pair_refetches": 33,
+   "set_unique_miss_rate": 0.1383,
+   "pair_pair_miss_rate": 0.1388
+  },
+  {
+   "B": 8,
+   "layer": 37,
+   "set_bytes_per_token": 1242932.1,
+   "pair_bytes_per_token": 1299926.8,
+   "pair_refetches": 198,
+   "set_unique_miss_rate": 0.0955,
+   "pair_pair_miss_rate": 0.0706
+  },
+  {
+   "B": 8,
+   "layer": 38,
+   "set_bytes_per_token": 1729772.9,
+   "pair_bytes_per_token": 1833093.3,
+   "pair_refetches": 367,
+   "set_unique_miss_rate": 0.1282,
+   "pair_pair_miss_rate": 0.0996
+  },
+  {
+   "B": 8,
+   "layer": 39,
+   "set_bytes_per_token": 2197802.7,
+   "pair_bytes_per_token": 2364856.0,
+   "pair_refetches": 614,
+   "set_unique_miss_rate": 0.1629,
+   "pair_pair_miss_rate": 0.1285
+  },
+  {
+   "B": 16,
+   "layer": 37,
+   "set_bytes_per_token": 1856677.2,
+   "pair_bytes_per_token": 2126208.5,
+   "pair_refetches": 959,
+   "set_unique_miss_rate": 0.1589,
+   "pair_pair_miss_rate": 0.1156
+  },
+  {
+   "B": 16,
+   "layer": 38,
+   "set_bytes_per_token": 2692224.1,
+   "pair_bytes_per_token": 3218371.6,
+   "pair_refetches": 1814,
+   "set_unique_miss_rate": 0.2203,
+   "pair_pair_miss_rate": 0.1749
+  },
+  {
+   "B": 16,
+   "layer": 39,
+   "set_bytes_per_token": 3039807.1,
+   "pair_bytes_per_token": 3754626.5,
+   "pair_refetches": 2549,
+   "set_unique_miss_rate": 0.2524,
+   "pair_pair_miss_rate": 0.2041
+  },
+  {
+   "B": 32,
+   "layer": 37,
+   "set_bytes_per_token": 1951293.9,
+   "pair_bytes_per_token": 2959790.0,
+   "pair_refetches": 3457,
+   "set_unique_miss_rate": 0.224,
+   "pair_pair_miss_rate": 0.1609
+  },
+  {
+   "B": 32,
+   "layer": 38,
+   "set_bytes_per_token": 2675378.4,
+   "pair_bytes_per_token": 4156958.0,
+   "pair_refetches": 4652,
+   "set_unique_miss_rate": 0.2883,
+   "pair_pair_miss_rate": 0.2259
+  },
+  {
+   "B": 32,
+   "layer": 39,
+   "set_bytes_per_token": 2897460.9,
+   "pair_bytes_per_token": 4304077.1,
+   "pair_refetches": 4478,
+   "set_unique_miss_rate": 0.3156,
+   "pair_pair_miss_rate": 0.2339
+  }
+ ],
+ "table_test": [
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.381,
+   "bytes_per_token": 7009777.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.4848,
+   "bytes_per_token": 8919799.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.7829,
+   "bytes_per_token": 14405603.0,
+   "host_per_token": 6.263,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.241,
+   "bytes_per_token": 4434912.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.2713,
+   "bytes_per_token": 4991662.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.315,
+   "bytes_per_token": 5795202.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.6389,
+   "bytes_per_token": 11756054.7,
+   "host_per_token": 5.111,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.1441,
+   "bytes_per_token": 2651794.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.1498,
+   "bytes_per_token": 2756518.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.154,
+   "bytes_per_token": 2832885.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.1634,
+   "bytes_per_token": 3006677.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.4113,
+   "bytes_per_token": 7568774.4,
+   "host_per_token": 3.291,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1078,
+   "bytes_per_token": 1982739.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1064,
+   "bytes_per_token": 1958032.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.1053,
+   "bytes_per_token": 1937255.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.1033,
+   "bytes_per_token": 1900476.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.1007,
+   "bytes_per_token": 1853027.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.0978,
+   "bytes_per_token": 1799963.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.094,
+   "bytes_per_token": 1729492.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.0906,
+   "bytes_per_token": 1667724.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.0824,
+   "bytes_per_token": 1515271.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.068,
+   "bytes_per_token": 1251355.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0974,
+   "bytes_per_token": 1791540.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0933,
+   "bytes_per_token": 1716577.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0897,
+   "bytes_per_token": 1649755.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0805,
+   "bytes_per_token": 1481298.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0627,
+   "bytes_per_token": 1152807.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0974,
+   "bytes_per_token": 1791540.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0933,
+   "bytes_per_token": 1716577.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0897,
+   "bytes_per_token": 1649755.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0805,
+   "bytes_per_token": 1481298.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 1,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0627,
+   "bytes_per_token": 1152807.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.7716,
+   "bytes_per_token": 10040039.1,
+   "host_per_token": 3.657,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8116,
+   "bytes_per_token": 10560852.1,
+   "host_per_token": 4.248,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8581,
+   "bytes_per_token": 11165612.8,
+   "host_per_token": 4.855,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.5565,
+   "bytes_per_token": 7241125.5,
+   "host_per_token": 1.661,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.6078,
+   "bytes_per_token": 7909057.6,
+   "host_per_token": 2.249,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.6439,
+   "bytes_per_token": 8378210.4,
+   "host_per_token": 2.855,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7206,
+   "bytes_per_token": 9376318.4,
+   "host_per_token": 4.077,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.2875,
+   "bytes_per_token": 3741430.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.3057,
+   "bytes_per_token": 3978112.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.3174,
+   "bytes_per_token": 4130004.9,
+   "host_per_token": 0.019,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.3462,
+   "bytes_per_token": 4504541.0,
+   "host_per_token": 0.362,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.489,
+   "bytes_per_token": 6362902.8,
+   "host_per_token": 2.766,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1647,
+   "bytes_per_token": 2142773.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1719,
+   "bytes_per_token": 2236267.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.1772,
+   "bytes_per_token": 2305615.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.1827,
+   "bytes_per_token": 2377490.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.2016,
+   "bytes_per_token": 2623718.3,
+   "host_per_token": 0.006,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.0955,
+   "bytes_per_token": 1242932.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.0995,
+   "bytes_per_token": 1294592.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1014,
+   "bytes_per_token": 1319860.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1035,
+   "bytes_per_token": 1346814.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1067,
+   "bytes_per_token": 1388647.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0388,
+   "bytes_per_token": 505371.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0382,
+   "bytes_per_token": 496948.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0373,
+   "bytes_per_token": 485717.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0354,
+   "bytes_per_token": 460449.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.032,
+   "bytes_per_token": 416088.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0357,
+   "bytes_per_token": 464660.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0345,
+   "bytes_per_token": 448657.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0333,
+   "bytes_per_token": 432934.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0308,
+   "bytes_per_token": 400366.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 8,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0258,
+   "bytes_per_token": 336071.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8613,
+   "bytes_per_token": 10065588.4,
+   "host_per_token": 4.081,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8528,
+   "bytes_per_token": 9966760.3,
+   "host_per_token": 4.212,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8617,
+   "bytes_per_token": 10070361.3,
+   "host_per_token": 4.378,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7251,
+   "bytes_per_token": 8473669.4,
+   "host_per_token": 3.081,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7293,
+   "bytes_per_token": 8522802.7,
+   "host_per_token": 3.212,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7271,
+   "bytes_per_token": 8498095.7,
+   "host_per_token": 3.378,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7346,
+   "bytes_per_token": 8585412.6,
+   "host_per_token": 3.733,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.4632,
+   "bytes_per_token": 5413647.5,
+   "host_per_token": 1.084,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.4736,
+   "bytes_per_token": 5534375.0,
+   "host_per_token": 1.214,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.478,
+   "bytes_per_token": 5586035.2,
+   "host_per_token": 1.38,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.4849,
+   "bytes_per_token": 5667175.3,
+   "host_per_token": 1.733,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5075,
+   "bytes_per_token": 5931372.1,
+   "host_per_token": 2.579,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.2717,
+   "bytes_per_token": 3174853.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.2755,
+   "bytes_per_token": 3219213.9,
+   "host_per_token": 0.002,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.2768,
+   "bytes_per_token": 3234375.0,
+   "host_per_token": 0.007,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.2782,
+   "bytes_per_token": 3251782.2,
+   "host_per_token": 0.06,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.286,
+   "bytes_per_token": 3343029.8,
+   "host_per_token": 0.591,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1589,
+   "bytes_per_token": 1856677.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1615,
+   "bytes_per_token": 1887561.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1619,
+   "bytes_per_token": 1892614.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1619,
+   "bytes_per_token": 1892053.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1559,
+   "bytes_per_token": 1822424.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0459,
+   "bytes_per_token": 535974.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.046,
+   "bytes_per_token": 537377.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0456,
+   "bytes_per_token": 532885.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0438,
+   "bytes_per_token": 511828.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0414,
+   "bytes_per_token": 483752.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0228,
+   "bytes_per_token": 266723.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0221,
+   "bytes_per_token": 258020.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0213,
+   "bytes_per_token": 249035.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0198,
+   "bytes_per_token": 231347.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 16,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0168,
+   "bytes_per_token": 195971.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8911,
+   "bytes_per_token": 7763623.0,
+   "host_per_token": 3.288,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8792,
+   "bytes_per_token": 7659741.2,
+   "host_per_token": 3.296,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8793,
+   "bytes_per_token": 7660583.5,
+   "host_per_token": 3.331,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7928,
+   "bytes_per_token": 6907019.0,
+   "host_per_token": 2.788,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7814,
+   "bytes_per_token": 6808190.9,
+   "host_per_token": 2.796,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7741,
+   "bytes_per_token": 6744177.2,
+   "host_per_token": 2.831,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.766,
+   "bytes_per_token": 6673425.3,
+   "host_per_token": 2.901,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.5876,
+   "bytes_per_token": 5119689.9,
+   "host_per_token": 1.788,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.5859,
+   "bytes_per_token": 5104809.6,
+   "host_per_token": 1.796,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.5807,
+   "bytes_per_token": 5059326.2,
+   "host_per_token": 1.831,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.5709,
+   "bytes_per_token": 4974255.4,
+   "host_per_token": 1.901,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5549,
+   "bytes_per_token": 4834716.8,
+   "host_per_token": 2.102,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.3862,
+   "bytes_per_token": 3364929.2,
+   "host_per_token": 0.789,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.3857,
+   "bytes_per_token": 3360437.0,
+   "host_per_token": 0.797,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.385,
+   "bytes_per_token": 3354260.3,
+   "host_per_token": 0.831,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.3791,
+   "bytes_per_token": 3302880.9,
+   "host_per_token": 0.901,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3744,
+   "bytes_per_token": 3261889.6,
+   "host_per_token": 1.102,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.224,
+   "bytes_per_token": 1951293.9,
+   "host_per_token": 0.028,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2232,
+   "bytes_per_token": 1944555.7,
+   "host_per_token": 0.029,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2237,
+   "bytes_per_token": 1948767.1,
+   "host_per_token": 0.039,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.221,
+   "bytes_per_token": 1925744.6,
+   "host_per_token": 0.059,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2149,
+   "bytes_per_token": 1872680.7,
+   "host_per_token": 0.161,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0577,
+   "bytes_per_token": 502282.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0571,
+   "bytes_per_token": 497229.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0564,
+   "bytes_per_token": 491613.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0553,
+   "bytes_per_token": 481787.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0525,
+   "bytes_per_token": 457080.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0156,
+   "bytes_per_token": 135888.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0151,
+   "bytes_per_token": 131396.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0146,
+   "bytes_per_token": 126904.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0135,
+   "bytes_per_token": 117919.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 37,
+   "B": 32,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0115,
+   "bytes_per_token": 99951.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.4666,
+   "bytes_per_token": 8586254.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.5602,
+   "bytes_per_token": 10307043.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8054,
+   "bytes_per_token": 14819445.8,
+   "host_per_token": 6.443,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.3115,
+   "bytes_per_token": 5730908.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.3521,
+   "bytes_per_token": 6479138.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.4084,
+   "bytes_per_token": 7514306.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.6705,
+   "bytes_per_token": 12336669.9,
+   "host_per_token": 5.364,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.1907,
+   "bytes_per_token": 3508679.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.2041,
+   "bytes_per_token": 3756030.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.2146,
+   "bytes_per_token": 3948913.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.2369,
+   "bytes_per_token": 4358264.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.4567,
+   "bytes_per_token": 8404040.5,
+   "host_per_token": 3.654,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1377,
+   "bytes_per_token": 2533874.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1421,
+   "bytes_per_token": 2614453.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.1449,
+   "bytes_per_token": 2665271.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.148,
+   "bytes_per_token": 2723669.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.1536,
+   "bytes_per_token": 2826989.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.116,
+   "bytes_per_token": 2134350.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.115,
+   "bytes_per_token": 2116662.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1129,
+   "bytes_per_token": 2077356.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1086,
+   "bytes_per_token": 1997619.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.0977,
+   "bytes_per_token": 1797998.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.1124,
+   "bytes_per_token": 2067810.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.1094,
+   "bytes_per_token": 2012500.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.1056,
+   "bytes_per_token": 1942590.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0972,
+   "bytes_per_token": 1788171.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.078,
+   "bytes_per_token": 1435534.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.1124,
+   "bytes_per_token": 2067810.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.1094,
+   "bytes_per_token": 2012500.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.1056,
+   "bytes_per_token": 1942590.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0972,
+   "bytes_per_token": 1788171.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 1,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.078,
+   "bytes_per_token": 1435534.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.7931,
+   "bytes_per_token": 10701232.9,
+   "host_per_token": 3.866,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8237,
+   "bytes_per_token": 11114233.4,
+   "host_per_token": 4.453,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8757,
+   "bytes_per_token": 11815576.2,
+   "host_per_token": 5.137,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.615,
+   "bytes_per_token": 8297631.8,
+   "host_per_token": 1.867,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.6553,
+   "bytes_per_token": 8842309.6,
+   "host_per_token": 2.453,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.6944,
+   "bytes_per_token": 9369580.1,
+   "host_per_token": 3.137,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7479,
+   "bytes_per_token": 10091137.7,
+   "host_per_token": 4.387,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.3637,
+   "bytes_per_token": 4907995.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.3826,
+   "bytes_per_token": 5162927.2,
+   "host_per_token": 0.002,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.401,
+   "bytes_per_token": 5411120.6,
+   "host_per_token": 0.065,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.4359,
+   "bytes_per_token": 5881958.0,
+   "host_per_token": 0.582,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5315,
+   "bytes_per_token": 7171777.3,
+   "host_per_token": 3.118,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.2181,
+   "bytes_per_token": 2942663.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.233,
+   "bytes_per_token": 3143969.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.2436,
+   "bytes_per_token": 3286877.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.2589,
+   "bytes_per_token": 3493798.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.2848,
+   "bytes_per_token": 3843347.2,
+   "host_per_token": 0.045,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1282,
+   "bytes_per_token": 1729772.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.136,
+   "bytes_per_token": 1835339.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1414,
+   "bytes_per_token": 1908056.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1479,
+   "bytes_per_token": 1995373.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1559,
+   "bytes_per_token": 2103186.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0427,
+   "bytes_per_token": 575842.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0444,
+   "bytes_per_token": 598864.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.045,
+   "bytes_per_token": 606726.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.044,
+   "bytes_per_token": 594091.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.042,
+   "bytes_per_token": 566577.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.036,
+   "bytes_per_token": 485437.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.035,
+   "bytes_per_token": 471679.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0337,
+   "bytes_per_token": 455114.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0313,
+   "bytes_per_token": 422265.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 8,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0264,
+   "bytes_per_token": 355725.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8688,
+   "bytes_per_token": 10615881.3,
+   "host_per_token": 4.313,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8651,
+   "bytes_per_token": 10570678.7,
+   "host_per_token": 4.439,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8772,
+   "bytes_per_token": 10718640.1,
+   "host_per_token": 4.66,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.75,
+   "bytes_per_token": 9164904.8,
+   "host_per_token": 3.313,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7502,
+   "bytes_per_token": 9166870.1,
+   "host_per_token": 3.439,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7583,
+   "bytes_per_token": 9265417.5,
+   "host_per_token": 3.66,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7549,
+   "bytes_per_token": 9224707.0,
+   "host_per_token": 4.011,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.5259,
+   "bytes_per_token": 6426355.0,
+   "host_per_token": 1.315,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.536,
+   "bytes_per_token": 6549890.1,
+   "host_per_token": 1.441,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.5473,
+   "bytes_per_token": 6688024.9,
+   "host_per_token": 1.661,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.5506,
+   "bytes_per_token": 6727893.1,
+   "host_per_token": 2.011,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5461,
+   "bytes_per_token": 6673144.5,
+   "host_per_token": 2.901,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.3433,
+   "bytes_per_token": 4195141.6,
+   "host_per_token": 0.002,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.3481,
+   "bytes_per_token": 4253259.3,
+   "host_per_token": 0.011,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.3516,
+   "bytes_per_token": 4296777.3,
+   "host_per_token": 0.04,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.3551,
+   "bytes_per_token": 4339172.4,
+   "host_per_token": 0.172,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3634,
+   "bytes_per_token": 4439965.8,
+   "host_per_token": 0.905,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2203,
+   "bytes_per_token": 2692224.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2238,
+   "bytes_per_token": 2734338.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2279,
+   "bytes_per_token": 2785156.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.23,
+   "bytes_per_token": 2810144.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2269,
+   "bytes_per_token": 2772522.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0655,
+   "bytes_per_token": 799890.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0661,
+   "bytes_per_token": 807189.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0665,
+   "bytes_per_token": 813085.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.066,
+   "bytes_per_token": 806628.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0648,
+   "bytes_per_token": 792028.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0223,
+   "bytes_per_token": 272900.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0217,
+   "bytes_per_token": 264758.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.021,
+   "bytes_per_token": 256054.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0195,
+   "bytes_per_token": 238366.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 16,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0166,
+   "bytes_per_token": 202990.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8974,
+   "bytes_per_token": 8327392.6,
+   "host_per_token": 3.534,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8878,
+   "bytes_per_token": 8238110.4,
+   "host_per_token": 3.541,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8924,
+   "bytes_per_token": 8280505.4,
+   "host_per_token": 3.6,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.8036,
+   "bytes_per_token": 7457031.2,
+   "host_per_token": 3.034,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.795,
+   "bytes_per_token": 7377294.9,
+   "host_per_token": 3.041,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.8006,
+   "bytes_per_token": 7428674.3,
+   "host_per_token": 3.1,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7874,
+   "bytes_per_token": 7305981.4,
+   "host_per_token": 3.177,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.6276,
+   "bytes_per_token": 5823840.3,
+   "host_per_token": 2.034,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.6243,
+   "bytes_per_token": 5793237.3,
+   "host_per_token": 2.041,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.6251,
+   "bytes_per_token": 5800817.9,
+   "host_per_token": 2.1,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.6143,
+   "bytes_per_token": 5700305.2,
+   "host_per_token": 2.177,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5931,
+   "bytes_per_token": 5503210.4,
+   "host_per_token": 2.393,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.4444,
+   "bytes_per_token": 4123828.1,
+   "host_per_token": 1.035,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.4435,
+   "bytes_per_token": 4115124.5,
+   "host_per_token": 1.041,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.4477,
+   "bytes_per_token": 4154150.4,
+   "host_per_token": 1.1,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.4466,
+   "bytes_per_token": 4144323.7,
+   "host_per_token": 1.177,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.4405,
+   "bytes_per_token": 4087048.3,
+   "host_per_token": 1.393,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2883,
+   "bytes_per_token": 2675378.4,
+   "host_per_token": 0.121,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2875,
+   "bytes_per_token": 2667517.1,
+   "host_per_token": 0.125,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2891,
+   "bytes_per_token": 2682959.0,
+   "host_per_token": 0.159,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.2897,
+   "bytes_per_token": 2687731.9,
+   "host_per_token": 0.216,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2858,
+   "bytes_per_token": 2652075.2,
+   "host_per_token": 0.401,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0898,
+   "bytes_per_token": 833300.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0893,
+   "bytes_per_token": 828808.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0896,
+   "bytes_per_token": 831054.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0881,
+   "bytes_per_token": 817858.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.087,
+   "bytes_per_token": 807470.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0151,
+   "bytes_per_token": 140380.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0146,
+   "bytes_per_token": 135888.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0142,
+   "bytes_per_token": 131396.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0132,
+   "bytes_per_token": 122412.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 38,
+   "B": 32,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0113,
+   "bytes_per_token": 104443.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.5954,
+   "bytes_per_token": 10955603.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.673,
+   "bytes_per_token": 12383837.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8027,
+   "bytes_per_token": 14769470.2,
+   "host_per_token": 6.422,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.4025,
+   "bytes_per_token": 7405932.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.4559,
+   "bytes_per_token": 8388037.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.5188,
+   "bytes_per_token": 9545898.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.6518,
+   "bytes_per_token": 11993579.1,
+   "host_per_token": 5.215,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.247,
+   "bytes_per_token": 4544128.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.2601,
+   "bytes_per_token": 4785864.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.267,
+   "bytes_per_token": 4913610.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.2674,
+   "bytes_per_token": 4920910.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.4303,
+   "bytes_per_token": 7917761.2,
+   "host_per_token": 3.443,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1737,
+   "bytes_per_token": 3196752.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1774,
+   "bytes_per_token": 3264416.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.1771,
+   "bytes_per_token": 3257959.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.1673,
+   "bytes_per_token": 3079113.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.1673,
+   "bytes_per_token": 3077710.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1383,
+   "bytes_per_token": 2545105.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1366,
+   "bytes_per_token": 2513659.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1331,
+   "bytes_per_token": 2448522.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1224,
+   "bytes_per_token": 2252832.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1092,
+   "bytes_per_token": 2009692.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.1271,
+   "bytes_per_token": 2338183.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.1225,
+   "bytes_per_token": 2254797.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.1172,
+   "bytes_per_token": 2156811.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.1054,
+   "bytes_per_token": 1939782.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0844,
+   "bytes_per_token": 1553173.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.1271,
+   "bytes_per_token": 2338183.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.1225,
+   "bytes_per_token": 2254797.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.1172,
+   "bytes_per_token": 2156811.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.1054,
+   "bytes_per_token": 1939782.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 1,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0844,
+   "bytes_per_token": 1552331.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8288,
+   "bytes_per_token": 11184985.4,
+   "host_per_token": 3.868,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8579,
+   "bytes_per_token": 11578332.5,
+   "host_per_token": 4.477,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8774,
+   "bytes_per_token": 11841125.5,
+   "host_per_token": 5.148,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.6733,
+   "bytes_per_token": 9086572.3,
+   "host_per_token": 1.87,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7027,
+   "bytes_per_token": 9483569.3,
+   "host_per_token": 2.478,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7264,
+   "bytes_per_token": 9803356.9,
+   "host_per_token": 3.148,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7294,
+   "bytes_per_token": 9843225.1,
+   "host_per_token": 4.28,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.4349,
+   "bytes_per_token": 5869043.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.4551,
+   "bytes_per_token": 6142224.1,
+   "host_per_token": 0.003,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.466,
+   "bytes_per_token": 6288781.7,
+   "host_per_token": 0.072,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.4639,
+   "bytes_per_token": 6261267.1,
+   "host_per_token": 0.507,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5052,
+   "bytes_per_token": 6818298.3,
+   "host_per_token": 2.964,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.27,
+   "bytes_per_token": 3643725.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.2814,
+   "bytes_per_token": 3798144.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.2858,
+   "bytes_per_token": 3856823.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.2847,
+   "bytes_per_token": 3842224.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3031,
+   "bytes_per_token": 4090417.5,
+   "host_per_token": 0.042,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1629,
+   "bytes_per_token": 2197802.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1677,
+   "bytes_per_token": 2263220.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1691,
+   "bytes_per_token": 2281750.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1677,
+   "bytes_per_token": 2263781.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1713,
+   "bytes_per_token": 2312353.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0578,
+   "bytes_per_token": 780517.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0568,
+   "bytes_per_token": 766479.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.056,
+   "bytes_per_token": 755529.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0536,
+   "bytes_per_token": 723803.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0513,
+   "bytes_per_token": 692639.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0378,
+   "bytes_per_token": 510705.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0365,
+   "bytes_per_token": 492736.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0352,
+   "bytes_per_token": 474768.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0325,
+   "bytes_per_token": 439111.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 8,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0274,
+   "bytes_per_token": 370324.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8819,
+   "bytes_per_token": 10622338.9,
+   "host_per_token": 4.237,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8829,
+   "bytes_per_token": 10633850.1,
+   "host_per_token": 4.385,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8805,
+   "bytes_per_token": 10604931.6,
+   "host_per_token": 4.611,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7739,
+   "bytes_per_token": 9321569.8,
+   "host_per_token": 3.237,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7773,
+   "bytes_per_token": 9362561.0,
+   "host_per_token": 3.385,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7782,
+   "bytes_per_token": 9372387.7,
+   "host_per_token": 3.611,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7448,
+   "bytes_per_token": 8970898.4,
+   "host_per_token": 3.9,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.5669,
+   "bytes_per_token": 6828405.8,
+   "host_per_token": 1.24,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.5741,
+   "bytes_per_token": 6915161.1,
+   "host_per_token": 1.388,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.58,
+   "bytes_per_token": 6986193.8,
+   "host_per_token": 1.612,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.5587,
+   "bytes_per_token": 6728735.4,
+   "host_per_token": 1.901,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5271,
+   "bytes_per_token": 6349145.5,
+   "host_per_token": 2.76,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.3912,
+   "bytes_per_token": 4711181.6,
+   "host_per_token": 0.001,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.3962,
+   "bytes_per_token": 4771545.4,
+   "host_per_token": 0.009,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.3977,
+   "bytes_per_token": 4790356.4,
+   "host_per_token": 0.03,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.3855,
+   "bytes_per_token": 4643518.1,
+   "host_per_token": 0.116,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3749,
+   "bytes_per_token": 4515210.0,
+   "host_per_token": 0.768,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2524,
+   "bytes_per_token": 3039807.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2556,
+   "bytes_per_token": 3079113.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2568,
+   "bytes_per_token": 3092871.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.2516,
+   "bytes_per_token": 3030261.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2439,
+   "bytes_per_token": 2938171.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0786,
+   "bytes_per_token": 947009.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0782,
+   "bytes_per_token": 942236.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0778,
+   "bytes_per_token": 936901.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0765,
+   "bytes_per_token": 921460.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0738,
+   "bytes_per_token": 889453.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.023,
+   "bytes_per_token": 276550.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0222,
+   "bytes_per_token": 267565.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0215,
+   "bytes_per_token": 258581.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.02,
+   "bytes_per_token": 240612.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 16,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.017,
+   "bytes_per_token": 204956.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.9122,
+   "bytes_per_token": 8374841.3,
+   "host_per_token": 3.492,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.9,
+   "bytes_per_token": 8263378.9,
+   "host_per_token": 3.511,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8945,
+   "bytes_per_token": 8212280.3,
+   "host_per_token": 3.571,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.816,
+   "bytes_per_token": 7491845.7,
+   "host_per_token": 2.992,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.8113,
+   "bytes_per_token": 7448327.6,
+   "host_per_token": 3.011,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.8099,
+   "bytes_per_token": 7435412.6,
+   "host_per_token": 3.071,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7795,
+   "bytes_per_token": 7157177.7,
+   "host_per_token": 3.112,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.6391,
+   "bytes_per_token": 5867919.9,
+   "host_per_token": 1.992,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.6367,
+   "bytes_per_token": 5845739.7,
+   "host_per_token": 2.011,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.6362,
+   "bytes_per_token": 5840966.8,
+   "host_per_token": 2.071,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.6171,
+   "bytes_per_token": 5666052.2,
+   "host_per_token": 2.112,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5785,
+   "bytes_per_token": 5311731.0,
+   "host_per_token": 2.309,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.4701,
+   "bytes_per_token": 4315869.1,
+   "host_per_token": 0.992,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.4701,
+   "bytes_per_token": 4315869.1,
+   "host_per_token": 1.011,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.4731,
+   "bytes_per_token": 4343664.6,
+   "host_per_token": 1.071,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.4613,
+   "bytes_per_token": 4235009.8,
+   "host_per_token": 1.112,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.4385,
+   "bytes_per_token": 4025842.3,
+   "host_per_token": 1.309,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.3156,
+   "bytes_per_token": 2897460.9,
+   "host_per_token": 0.096,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.3153,
+   "bytes_per_token": 2894653.3,
+   "host_per_token": 0.105,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.3154,
+   "bytes_per_token": 2895495.6,
+   "host_per_token": 0.138,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.3112,
+   "bytes_per_token": 2856750.5,
+   "host_per_token": 0.165,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2995,
+   "bytes_per_token": 2750061.0,
+   "host_per_token": 0.323,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.1005,
+   "bytes_per_token": 922302.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0998,
+   "bytes_per_token": 916687.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0997,
+   "bytes_per_token": 915564.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0984,
+   "bytes_per_token": 903491.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0958,
+   "bytes_per_token": 879626.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0153,
+   "bytes_per_token": 140380.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0148,
+   "bytes_per_token": 135888.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0143,
+   "bytes_per_token": 131396.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0133,
+   "bytes_per_token": 122412.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 39,
+   "B": 32,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0114,
+   "bytes_per_token": 104443.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.427,
+   "bytes_per_token": 7857678.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.493,
+   "bytes_per_token": 9071411.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.7909,
+   "bytes_per_token": 14552722.2,
+   "host_per_token": 6.327,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.2947,
+   "bytes_per_token": 5422351.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.3157,
+   "bytes_per_token": 5808117.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.3573,
+   "bytes_per_token": 6574316.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.6307,
+   "bytes_per_token": 11605566.4,
+   "host_per_token": 5.046,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.1802,
+   "bytes_per_token": 3314953.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.1858,
+   "bytes_per_token": 3418554.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.1963,
+   "bytes_per_token": 3611157.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.2024,
+   "bytes_per_token": 3723461.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.4483,
+   "bytes_per_token": 8249060.1,
+   "host_per_token": 3.587,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1302,
+   "bytes_per_token": 2396020.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.129,
+   "bytes_per_token": 2372998.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.1301,
+   "bytes_per_token": 2393212.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.1244,
+   "bytes_per_token": 2288208.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.1366,
+   "bytes_per_token": 2514221.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1178,
+   "bytes_per_token": 2166918.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1136,
+   "bytes_per_token": 2090271.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1101,
+   "bytes_per_token": 2025134.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.0994,
+   "bytes_per_token": 1829724.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.0874,
+   "bytes_per_token": 1607641.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.1171,
+   "bytes_per_token": 2155407.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.1126,
+   "bytes_per_token": 2072302.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.1087,
+   "bytes_per_token": 1999304.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0972,
+   "bytes_per_token": 1787609.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0788,
+   "bytes_per_token": 1450695.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.1171,
+   "bytes_per_token": 2155407.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.1126,
+   "bytes_per_token": 2072302.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.1087,
+   "bytes_per_token": 1999304.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0972,
+   "bytes_per_token": 1787609.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 1,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0788,
+   "bytes_per_token": 1450695.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8018,
+   "bytes_per_token": 11003894.0,
+   "host_per_token": 3.967,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.82,
+   "bytes_per_token": 11253772.0,
+   "host_per_token": 4.428,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8618,
+   "bytes_per_token": 11827929.7,
+   "host_per_token": 5.143,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.6162,
+   "bytes_per_token": 8456823.7,
+   "host_per_token": 1.973,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.6448,
+   "bytes_per_token": 8849047.9,
+   "host_per_token": 2.429,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.6849,
+   "bytes_per_token": 9400183.1,
+   "host_per_token": 3.143,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7152,
+   "bytes_per_token": 9816272.0,
+   "host_per_token": 4.268,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.3514,
+   "bytes_per_token": 4823205.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.3605,
+   "bytes_per_token": 4947583.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.3742,
+   "bytes_per_token": 5135974.1,
+   "host_per_token": 0.012,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.3913,
+   "bytes_per_token": 5370690.9,
+   "host_per_token": 0.412,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5215,
+   "bytes_per_token": 7157458.5,
+   "host_per_token": 3.112,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.2172,
+   "bytes_per_token": 2981408.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.2213,
+   "bytes_per_token": 3037280.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.2293,
+   "bytes_per_token": 3146777.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.2318,
+   "bytes_per_token": 3181872.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.2582,
+   "bytes_per_token": 3544055.2,
+   "host_per_token": 0.013,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1319,
+   "bytes_per_token": 1809790.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1335,
+   "bytes_per_token": 1831689.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1367,
+   "bytes_per_token": 1876049.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1368,
+   "bytes_per_token": 1878015.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1483,
+   "bytes_per_token": 2034960.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0498,
+   "bytes_per_token": 683935.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.049,
+   "bytes_per_token": 672705.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0483,
+   "bytes_per_token": 662316.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0464,
+   "bytes_per_token": 636486.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0445,
+   "bytes_per_token": 610376.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0372,
+   "bytes_per_token": 510424.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.036,
+   "bytes_per_token": 493859.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0348,
+   "bytes_per_token": 477014.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0322,
+   "bytes_per_token": 442199.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 8,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0274,
+   "bytes_per_token": 376501.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8724,
+   "bytes_per_token": 10609143.1,
+   "host_per_token": 4.287,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8592,
+   "bytes_per_token": 10447985.8,
+   "host_per_token": 4.365,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8711,
+   "bytes_per_token": 10593420.4,
+   "host_per_token": 4.606,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7534,
+   "bytes_per_token": 9161254.9,
+   "host_per_token": 3.287,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7487,
+   "bytes_per_token": 9104821.8,
+   "host_per_token": 3.365,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7543,
+   "bytes_per_token": 9173327.6,
+   "host_per_token": 3.606,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7358,
+   "bytes_per_token": 8947595.2,
+   "host_per_token": 3.89,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.5185,
+   "bytes_per_token": 6305065.9,
+   "host_per_token": 1.297,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.52,
+   "bytes_per_token": 6323315.4,
+   "host_per_token": 1.374,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.5328,
+   "bytes_per_token": 6479138.2,
+   "host_per_token": 1.61,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.5231,
+   "bytes_per_token": 6361779.8,
+   "host_per_token": 1.892,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.543,
+   "bytes_per_token": 6603796.4,
+   "host_per_token": 2.871,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.3232,
+   "bytes_per_token": 3930383.3,
+   "host_per_token": 0.001,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.3226,
+   "bytes_per_token": 3923364.3,
+   "host_per_token": 0.005,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.326,
+   "bytes_per_token": 3964074.7,
+   "host_per_token": 0.021,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.3218,
+   "bytes_per_token": 3912695.3,
+   "host_per_token": 0.102,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3488,
+   "bytes_per_token": 4242028.8,
+   "host_per_token": 0.877,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2089,
+   "bytes_per_token": 2540332.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2086,
+   "bytes_per_token": 2536401.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2092,
+   "bytes_per_token": 2543420.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.2063,
+   "bytes_per_token": 2508886.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2056,
+   "bytes_per_token": 2499902.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0691,
+   "bytes_per_token": 840039.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0684,
+   "bytes_per_token": 831335.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0685,
+   "bytes_per_token": 832458.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0663,
+   "bytes_per_token": 806628.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0644,
+   "bytes_per_token": 783606.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.023,
+   "bytes_per_token": 279919.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0223,
+   "bytes_per_token": 270935.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0215,
+   "bytes_per_token": 261950.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0201,
+   "bytes_per_token": 243981.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 16,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0171,
+   "bytes_per_token": 208044.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.903,
+   "bytes_per_token": 8270678.7,
+   "host_per_token": 3.482,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8898,
+   "bytes_per_token": 8149951.2,
+   "host_per_token": 3.489,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8939,
+   "bytes_per_token": 8188134.8,
+   "host_per_token": 3.56,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.8094,
+   "bytes_per_token": 7413793.9,
+   "host_per_token": 2.982,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.8005,
+   "bytes_per_token": 7332653.8,
+   "host_per_token": 2.989,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.801,
+   "bytes_per_token": 7337146.0,
+   "host_per_token": 3.06,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7787,
+   "bytes_per_token": 7132751.5,
+   "host_per_token": 3.101,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.6263,
+   "bytes_per_token": 5736242.7,
+   "host_per_token": 1.982,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.6245,
+   "bytes_per_token": 5720520.0,
+   "host_per_token": 1.989,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.6246,
+   "bytes_per_token": 5721081.5,
+   "host_per_token": 2.06,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.6036,
+   "bytes_per_token": 5529040.5,
+   "host_per_token": 2.101,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5932,
+   "bytes_per_token": 5433020.0,
+   "host_per_token": 2.362,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.4457,
+   "bytes_per_token": 4082836.9,
+   "host_per_token": 0.983,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.4443,
+   "bytes_per_token": 4069921.9,
+   "host_per_token": 0.99,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.4477,
+   "bytes_per_token": 4101086.4,
+   "host_per_token": 1.06,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.4375,
+   "bytes_per_token": 4007031.2,
+   "host_per_token": 1.101,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.4305,
+   "bytes_per_token": 3943579.1,
+   "host_per_token": 1.362,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2744,
+   "bytes_per_token": 2513659.7,
+   "host_per_token": 0.09,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2736,
+   "bytes_per_token": 2506079.1,
+   "host_per_token": 0.093,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2755,
+   "bytes_per_token": 2523486.3,
+   "host_per_token": 0.131,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.2727,
+   "bytes_per_token": 2498217.8,
+   "host_per_token": 0.159,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2787,
+   "bytes_per_token": 2552966.3,
+   "host_per_token": 0.373,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0884,
+   "bytes_per_token": 809997.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0879,
+   "bytes_per_token": 804943.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0871,
+   "bytes_per_token": 797363.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0861,
+   "bytes_per_token": 788940.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0841,
+   "bytes_per_token": 770690.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0154,
+   "bytes_per_token": 140942.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0149,
+   "bytes_per_token": 136450.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0144,
+   "bytes_per_token": 131958.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0134,
+   "bytes_per_token": 122973.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 5,
+   "B": 32,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0115,
+   "bytes_per_token": 105004.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.2427,
+   "bytes_per_token": 4465515.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.3718,
+   "bytes_per_token": 6841882.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8386,
+   "bytes_per_token": 15430102.5,
+   "host_per_token": 6.709,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.1356,
+   "bytes_per_token": 2495690.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.1569,
+   "bytes_per_token": 2886792.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.1985,
+   "bytes_per_token": 3651867.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7135,
+   "bytes_per_token": 13127856.4,
+   "host_per_token": 5.708,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.08,
+   "bytes_per_token": 1472876.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.0821,
+   "bytes_per_token": 1509936.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.0856,
+   "bytes_per_token": 1574231.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.0965,
+   "bytes_per_token": 1775537.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5231,
+   "bytes_per_token": 9624511.7,
+   "host_per_token": 4.185,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.0746,
+   "bytes_per_token": 1371801.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.0714,
+   "bytes_per_token": 1313403.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.0684,
+   "bytes_per_token": 1258935.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.064,
+   "bytes_per_token": 1176953.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.0696,
+   "bytes_per_token": 1280835.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.0746,
+   "bytes_per_token": 1371801.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.0714,
+   "bytes_per_token": 1312841.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.0682,
+   "bytes_per_token": 1255285.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.0624,
+   "bytes_per_token": 1147753.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.0519,
+   "bytes_per_token": 955151.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0746,
+   "bytes_per_token": 1371801.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0714,
+   "bytes_per_token": 1312841.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0682,
+   "bytes_per_token": 1255285.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0624,
+   "bytes_per_token": 1147753.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0518,
+   "bytes_per_token": 952624.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0746,
+   "bytes_per_token": 1371801.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0714,
+   "bytes_per_token": 1312841.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0682,
+   "bytes_per_token": 1255285.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0624,
+   "bytes_per_token": 1147753.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 1,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0518,
+   "bytes_per_token": 952624.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.7558,
+   "bytes_per_token": 10670910.6,
+   "host_per_token": 4.139,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8212,
+   "bytes_per_token": 11594616.7,
+   "host_per_token": 4.757,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8765,
+   "bytes_per_token": 12375415.0,
+   "host_per_token": 5.381,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.5475,
+   "bytes_per_token": 7729650.9,
+   "host_per_token": 2.139,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.6014,
+   "bytes_per_token": 8490515.1,
+   "host_per_token": 2.757,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.6448,
+   "bytes_per_token": 9103979.5,
+   "host_per_token": 3.381,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.768,
+   "bytes_per_token": 10842736.8,
+   "host_per_token": 4.714,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.2381,
+   "bytes_per_token": 3362121.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.2572,
+   "bytes_per_token": 3631091.3,
+   "host_per_token": 0.001,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.2773,
+   "bytes_per_token": 3915502.9,
+   "host_per_token": 0.057,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.3481,
+   "bytes_per_token": 4914172.4,
+   "host_per_token": 0.741,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5838,
+   "bytes_per_token": 8242602.5,
+   "host_per_token": 3.584,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1232,
+   "bytes_per_token": 1739599.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1291,
+   "bytes_per_token": 1822143.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.135,
+   "bytes_per_token": 1905810.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.1508,
+   "bytes_per_token": 2128735.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.2169,
+   "bytes_per_token": 3062268.1,
+   "host_per_token": 0.054,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.0724,
+   "bytes_per_token": 1021691.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.0736,
+   "bytes_per_token": 1039099.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.0755,
+   "bytes_per_token": 1066333.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.0792,
+   "bytes_per_token": 1118273.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.0947,
+   "bytes_per_token": 1337268.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0343,
+   "bytes_per_token": 484033.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0334,
+   "bytes_per_token": 471679.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0328,
+   "bytes_per_token": 463256.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0311,
+   "bytes_per_token": 438830.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0283,
+   "bytes_per_token": 400085.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0324,
+   "bytes_per_token": 457080.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0313,
+   "bytes_per_token": 441357.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0303,
+   "bytes_per_token": 427319.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0281,
+   "bytes_per_token": 397277.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 8,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.024,
+   "bytes_per_token": 338879.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.865,
+   "bytes_per_token": 11217834.5,
+   "host_per_token": 4.638,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8722,
+   "bytes_per_token": 11310205.1,
+   "host_per_token": 4.798,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8792,
+   "bytes_per_token": 11401733.4,
+   "host_per_token": 4.957,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7231,
+   "bytes_per_token": 9377722.2,
+   "host_per_token": 3.638,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7357,
+   "bytes_per_token": 9540844.7,
+   "host_per_token": 3.798,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7484,
+   "bytes_per_token": 9705932.6,
+   "host_per_token": 3.957,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7704,
+   "bytes_per_token": 9990625.0,
+   "host_per_token": 4.344,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.4762,
+   "bytes_per_token": 6175354.0,
+   "host_per_token": 1.639,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.4906,
+   "bytes_per_token": 6362622.1,
+   "host_per_token": 1.798,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.4978,
+   "bytes_per_token": 6456115.7,
+   "host_per_token": 1.957,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.522,
+   "bytes_per_token": 6769165.0,
+   "host_per_token": 2.344,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5874,
+   "bytes_per_token": 7617627.0,
+   "host_per_token": 3.312,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.2614,
+   "bytes_per_token": 3390478.5,
+   "host_per_token": 0.02,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.2668,
+   "bytes_per_token": 3459265.1,
+   "host_per_token": 0.052,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.2687,
+   "bytes_per_token": 3483972.2,
+   "host_per_token": 0.115,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.2836,
+   "bytes_per_token": 3677136.2,
+   "host_per_token": 0.379,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3539,
+   "bytes_per_token": 4588769.5,
+   "host_per_token": 1.312,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.148,
+   "bytes_per_token": 1919567.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1504,
+   "bytes_per_token": 1950451.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1511,
+   "bytes_per_token": 1958874.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1525,
+   "bytes_per_token": 1978247.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1705,
+   "bytes_per_token": 2210437.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0437,
+   "bytes_per_token": 566577.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0433,
+   "bytes_per_token": 561242.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0427,
+   "bytes_per_token": 553381.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0419,
+   "bytes_per_token": 543835.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0414,
+   "bytes_per_token": 536816.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0208,
+   "bytes_per_token": 270373.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0202,
+   "bytes_per_token": 261389.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0195,
+   "bytes_per_token": 252685.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0181,
+   "bytes_per_token": 234997.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 16,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0154,
+   "bytes_per_token": 199621.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.9005,
+   "bytes_per_token": 8579797.4,
+   "host_per_token": 3.642,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8988,
+   "bytes_per_token": 8563232.4,
+   "host_per_token": 3.678,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8938,
+   "bytes_per_token": 8516064.5,
+   "host_per_token": 3.703,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7997,
+   "bytes_per_token": 7619592.3,
+   "host_per_token": 3.142,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7999,
+   "bytes_per_token": 7621557.6,
+   "host_per_token": 3.178,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7961,
+   "bytes_per_token": 7584497.1,
+   "host_per_token": 3.203,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7954,
+   "bytes_per_token": 7578601.1,
+   "host_per_token": 3.295,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.6099,
+   "bytes_per_token": 5811206.1,
+   "host_per_token": 2.142,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.606,
+   "bytes_per_token": 5773864.7,
+   "host_per_token": 2.178,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.6003,
+   "bytes_per_token": 5719397.0,
+   "host_per_token": 2.203,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.6011,
+   "bytes_per_token": 5727539.1,
+   "host_per_token": 2.295,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.6236,
+   "bytes_per_token": 5941760.3,
+   "host_per_token": 2.583,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.4163,
+   "bytes_per_token": 3966601.6,
+   "host_per_token": 1.142,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.4195,
+   "bytes_per_token": 3996643.1,
+   "host_per_token": 1.178,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.418,
+   "bytes_per_token": 3982885.7,
+   "host_per_token": 1.203,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.4239,
+   "bytes_per_token": 4038476.6,
+   "host_per_token": 1.295,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.443,
+   "bytes_per_token": 4220971.7,
+   "host_per_token": 1.583,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2357,
+   "bytes_per_token": 2245813.0,
+   "host_per_token": 0.172,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2365,
+   "bytes_per_token": 2253112.8,
+   "host_per_token": 0.199,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2361,
+   "bytes_per_token": 2249182.1,
+   "host_per_token": 0.219,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.2403,
+   "bytes_per_token": 2289050.3,
+   "host_per_token": 0.301,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2684,
+   "bytes_per_token": 2557458.5,
+   "host_per_token": 0.583,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0613,
+   "bytes_per_token": 584265.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0605,
+   "bytes_per_token": 576403.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0601,
+   "bytes_per_token": 573034.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0591,
+   "bytes_per_token": 563488.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0593,
+   "bytes_per_token": 565454.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0145,
+   "bytes_per_token": 138134.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.014,
+   "bytes_per_token": 133642.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0136,
+   "bytes_per_token": 129150.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0126,
+   "bytes_per_token": 120166.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 20,
+   "B": 32,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0107,
+   "bytes_per_token": 102197.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.4056,
+   "bytes_per_token": 7462927.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.4917,
+   "bytes_per_token": 9047546.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8034,
+   "bytes_per_token": 14782946.8,
+   "host_per_token": 6.427,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.2612,
+   "bytes_per_token": 4805236.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.2946,
+   "bytes_per_token": 5420105.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.3473,
+   "bytes_per_token": 6389575.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7027,
+   "bytes_per_token": 12930200.2,
+   "host_per_token": 5.622,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.1468,
+   "bytes_per_token": 2700927.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.1544,
+   "bytes_per_token": 2841870.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.1619,
+   "bytes_per_token": 2978601.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.1881,
+   "bytes_per_token": 3461792.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.4669,
+   "bytes_per_token": 8591027.8,
+   "host_per_token": 3.735,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1126,
+   "bytes_per_token": 2072583.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1114,
+   "bytes_per_token": 2048999.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.1092,
+   "bytes_per_token": 2008569.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.1089,
+   "bytes_per_token": 2002954.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.1147,
+   "bytes_per_token": 2110205.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1021,
+   "bytes_per_token": 1878015.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.0988,
+   "bytes_per_token": 1818493.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.0951,
+   "bytes_per_token": 1749707.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.0888,
+   "bytes_per_token": 1634594.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.0752,
+   "bytes_per_token": 1383313.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.1016,
+   "bytes_per_token": 1869311.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0975,
+   "bytes_per_token": 1794067.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0936,
+   "bytes_per_token": 1721630.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0855,
+   "bytes_per_token": 1573950.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0675,
+   "bytes_per_token": 1242370.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.1016,
+   "bytes_per_token": 1869311.5,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0975,
+   "bytes_per_token": 1794067.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0936,
+   "bytes_per_token": 1721630.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0855,
+   "bytes_per_token": 1573950.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 1,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0675,
+   "bytes_per_token": 1242370.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8007,
+   "bytes_per_token": 10992663.6,
+   "host_per_token": 3.969,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8222,
+   "bytes_per_token": 11287182.6,
+   "host_per_token": 4.484,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8701,
+   "bytes_per_token": 11945568.8,
+   "host_per_token": 5.194,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.5943,
+   "bytes_per_token": 8158654.8,
+   "host_per_token": 1.97,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.6287,
+   "bytes_per_token": 8631738.3,
+   "host_per_token": 2.484,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.6798,
+   "bytes_per_token": 9333081.1,
+   "host_per_token": 3.194,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7689,
+   "bytes_per_token": 10555798.3,
+   "host_per_token": 4.589,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.3279,
+   "bytes_per_token": 4501733.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.3421,
+   "bytes_per_token": 4696301.3,
+   "host_per_token": 0.004,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.3614,
+   "bytes_per_token": 4961340.3,
+   "host_per_token": 0.032,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.4111,
+   "bytes_per_token": 5643872.1,
+   "host_per_token": 0.673,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5422,
+   "bytes_per_token": 7443273.9,
+   "host_per_token": 3.236,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.1866,
+   "bytes_per_token": 2561108.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.1948,
+   "bytes_per_token": 2674536.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.201,
+   "bytes_per_token": 2759887.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.2177,
+   "bytes_per_token": 2989270.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.2516,
+   "bytes_per_token": 3454492.2,
+   "host_per_token": 0.032,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1084,
+   "bytes_per_token": 1488317.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1127,
+   "bytes_per_token": 1547277.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1135,
+   "bytes_per_token": 1557946.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1181,
+   "bytes_per_token": 1621118.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1268,
+   "bytes_per_token": 1740441.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0417,
+   "bytes_per_token": 572473.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0409,
+   "bytes_per_token": 561804.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0398,
+   "bytes_per_token": 546923.8,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0387,
+   "bytes_per_token": 530639.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0358,
+   "bytes_per_token": 491333.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0359,
+   "bytes_per_token": 492175.3,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0346,
+   "bytes_per_token": 474768.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0334,
+   "bytes_per_token": 457922.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0309,
+   "bytes_per_token": 424511.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 8,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0261,
+   "bytes_per_token": 357971.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.8727,
+   "bytes_per_token": 10852002.0,
+   "host_per_token": 4.406,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8666,
+   "bytes_per_token": 10775915.5,
+   "host_per_token": 4.497,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8745,
+   "bytes_per_token": 10874182.1,
+   "host_per_token": 4.728,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.7515,
+   "bytes_per_token": 9344873.0,
+   "host_per_token": 3.406,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7436,
+   "bytes_per_token": 9246606.4,
+   "host_per_token": 3.497,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.7526,
+   "bytes_per_token": 9358630.4,
+   "host_per_token": 3.728,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.7755,
+   "bytes_per_token": 9642480.5,
+   "host_per_token": 4.192,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.5083,
+   "bytes_per_token": 6319946.3,
+   "host_per_token": 1.408,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.511,
+   "bytes_per_token": 6353637.7,
+   "host_per_token": 1.499,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.5247,
+   "bytes_per_token": 6524060.1,
+   "host_per_token": 1.728,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.5457,
+   "bytes_per_token": 6785730.0,
+   "host_per_token": 2.192,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.5561,
+   "bytes_per_token": 6914599.6,
+   "host_per_token": 3.006,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.3157,
+   "bytes_per_token": 3925329.6,
+   "host_per_token": 0.003,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.3171,
+   "bytes_per_token": 3943017.6,
+   "host_per_token": 0.008,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.321,
+   "bytes_per_token": 3991027.8,
+   "host_per_token": 0.041,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.3315,
+   "bytes_per_token": 4121582.0,
+   "host_per_token": 0.258,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.3487,
+   "bytes_per_token": 4335803.2,
+   "host_per_token": 1.007,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.1949,
+   "bytes_per_token": 2422973.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.1953,
+   "bytes_per_token": 2428588.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.1959,
+   "bytes_per_token": 2436169.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.1989,
+   "bytes_per_token": 2472949.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.1958,
+   "bytes_per_token": 2434484.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0571,
+   "bytes_per_token": 709484.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0563,
+   "bytes_per_token": 700219.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0554,
+   "bytes_per_token": 688427.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0548,
+   "bytes_per_token": 681408.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0527,
+   "bytes_per_token": 655859.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0224,
+   "bytes_per_token": 278515.6,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0217,
+   "bytes_per_token": 269531.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.021,
+   "bytes_per_token": 260546.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0195,
+   "bytes_per_token": 242858.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 16,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0166,
+   "bytes_per_token": 206921.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 16,
+   "F": 0,
+   "unique_miss_rate": 0.9056,
+   "bytes_per_token": 8451770.0,
+   "host_per_token": 3.558,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 16,
+   "F": 8,
+   "unique_miss_rate": 0.8957,
+   "bytes_per_token": 8359399.4,
+   "host_per_token": 3.56,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 16,
+   "F": 16,
+   "unique_miss_rate": 0.8947,
+   "bytes_per_token": 8350134.3,
+   "host_per_token": 3.63,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 32,
+   "F": 0,
+   "unique_miss_rate": 0.8088,
+   "bytes_per_token": 7548559.6,
+   "host_per_token": 3.058,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 32,
+   "F": 8,
+   "unique_miss_rate": 0.7975,
+   "bytes_per_token": 7442993.2,
+   "host_per_token": 3.06,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 32,
+   "F": 16,
+   "unique_miss_rate": 0.8015,
+   "bytes_per_token": 7480053.7,
+   "host_per_token": 3.13,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 32,
+   "F": 32,
+   "unique_miss_rate": 0.8011,
+   "bytes_per_token": 7476684.6,
+   "host_per_token": 3.251,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 64,
+   "F": 0,
+   "unique_miss_rate": 0.6171,
+   "bytes_per_token": 5759265.1,
+   "host_per_token": 2.058,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 64,
+   "F": 8,
+   "unique_miss_rate": 0.6121,
+   "bytes_per_token": 5712658.7,
+   "host_per_token": 2.06,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 64,
+   "F": 16,
+   "unique_miss_rate": 0.6167,
+   "bytes_per_token": 5755615.2,
+   "host_per_token": 2.13,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 64,
+   "F": 32,
+   "unique_miss_rate": 0.6142,
+   "bytes_per_token": 5732312.0,
+   "host_per_token": 2.251,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 64,
+   "F": 64,
+   "unique_miss_rate": 0.6001,
+   "bytes_per_token": 5600073.2,
+   "host_per_token": 2.435,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 96,
+   "F": 0,
+   "unique_miss_rate": 0.4343,
+   "bytes_per_token": 4052795.4,
+   "host_per_token": 1.058,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 96,
+   "F": 8,
+   "unique_miss_rate": 0.4324,
+   "bytes_per_token": 4035388.2,
+   "host_per_token": 1.06,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 96,
+   "F": 16,
+   "unique_miss_rate": 0.438,
+   "bytes_per_token": 4087890.6,
+   "host_per_token": 1.13,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 96,
+   "F": 32,
+   "unique_miss_rate": 0.4403,
+   "bytes_per_token": 4109509.3,
+   "host_per_token": 1.251,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 96,
+   "F": 64,
+   "unique_miss_rate": 0.4277,
+   "bytes_per_token": 3991870.1,
+   "host_per_token": 1.435,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 128,
+   "F": 0,
+   "unique_miss_rate": 0.2667,
+   "bytes_per_token": 2489233.4,
+   "host_per_token": 0.121,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 128,
+   "F": 8,
+   "unique_miss_rate": 0.2659,
+   "bytes_per_token": 2481652.8,
+   "host_per_token": 0.123,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 128,
+   "F": 16,
+   "unique_miss_rate": 0.2674,
+   "bytes_per_token": 2495971.7,
+   "host_per_token": 0.168,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 128,
+   "F": 32,
+   "unique_miss_rate": 0.269,
+   "bytes_per_token": 2510009.8,
+   "host_per_token": 0.265,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 128,
+   "F": 64,
+   "unique_miss_rate": 0.2693,
+   "bytes_per_token": 2512817.4,
+   "host_per_token": 0.437,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 192,
+   "F": 0,
+   "unique_miss_rate": 0.0808,
+   "bytes_per_token": 753845.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 192,
+   "F": 8,
+   "unique_miss_rate": 0.0803,
+   "bytes_per_token": 749353.0,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 192,
+   "F": 16,
+   "unique_miss_rate": 0.0794,
+   "bytes_per_token": 740649.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 192,
+   "F": 32,
+   "unique_miss_rate": 0.0776,
+   "bytes_per_token": 724365.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 192,
+   "F": 64,
+   "unique_miss_rate": 0.0761,
+   "bytes_per_token": 710607.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 256,
+   "F": 0,
+   "unique_miss_rate": 0.0152,
+   "bytes_per_token": 142065.4,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 0.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 256,
+   "F": 8,
+   "unique_miss_rate": 0.0147,
+   "bytes_per_token": 137573.2,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 18400000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 256,
+   "F": 16,
+   "unique_miss_rate": 0.0143,
+   "bytes_per_token": 133081.1,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 36800000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 256,
+   "F": 32,
+   "unique_miss_rate": 0.0133,
+   "bytes_per_token": 124096.7,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 73600000.0
+  },
+  {
+   "layer": 30,
+   "B": 32,
+   "S": 256,
+   "F": 64,
+   "unique_miss_rate": 0.0114,
+   "bytes_per_token": 106127.9,
+   "host_per_token": 0.0,
+   "warmup_bytes_per_run": 147200000.0
+  }
+ ]
+}

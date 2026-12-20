@@ -1,0 +1,455 @@
+{
+ "note": "Simulation numbers (analysis/expert_cache/sim.py, report.py) are on recorded routing traces (TEST split for all reported values; F and the allocation are chosen on TRAIN). Device numbers are measured on the RTX 3090 (synthetic host-mapped experts, 2.3 MB per expert). bytes = misses x 2.30 MB; per decoded token = bytes / (B x 128).",
+ "simulation": {
+  "streams": "64 streams = 20 prompts x decode offsets (0, 43, 86) + 4 prompts at offset 107; batches of B consecutive streams; 128 decode steps per batch from a cold cache; set-level plan unless marked per_pair",
+  "pinned_F_choice": {
+   "rule": "F in {0,8,16,32,64} minimising the TRAIN sum over B of MB per token, per (layer, slots)",
+   "uniform_F_at_128": 64,
+   "TRAIN_objective_note": "F=64 is chosen for every mapped layer at 128 slots"
+  },
+  "allocation": {
+   "budget_slots": 384,
+   "greedy_lru": {
+    "37": 128,
+    "38": 128,
+    "39": 128
+   },
+   "greedy_pinned": {
+    "37": 128,
+    "38": 128,
+    "39": 128
+   },
+   "greedy_pinned_F": {
+    "37": 64,
+    "38": 64,
+    "39": 64
+   },
+   "exhaustive_pinned": {
+    "train_objective": 28419543.4,
+    "alloc": {
+     "37": 128,
+     "38": 128,
+     "39": 128
+    },
+    "F": {
+     "37": 64,
+     "38": 64,
+     "39": 64
+    },
+    "test_bytes_per_token": {
+     "1": 5059045.4,
+     "8": 5804187.0,
+     "16": 7533117.699999999,
+     "32": 7274816.9
+    }
+   }
+  },
+  "summary_TEST_sum_over_mapped_layers": [
+   {
+    "B": 1,
+    "uniform_lru_128_MB_per_token": 6.479,
+    "uniform_pinned64_lru64_MB_per_token": 5.059,
+    "per_layer_lru_MB_per_token": 6.479,
+    "per_layer_pinned_lru_MB_per_token": 5.059
+   },
+   {
+    "B": 8,
+    "uniform_lru_128_MB_per_token": 5.171,
+    "uniform_pinned64_lru64_MB_per_token": 5.804,
+    "per_layer_lru_MB_per_token": 5.171,
+    "per_layer_pinned_lru_MB_per_token": 5.804
+   },
+   {
+    "B": 16,
+    "uniform_lru_128_MB_per_token": 7.589,
+    "uniform_pinned64_lru64_MB_per_token": 7.533,
+    "per_layer_lru_MB_per_token": 7.589,
+    "per_layer_pinned_lru_MB_per_token": 7.533
+   },
+   {
+    "B": 32,
+    "uniform_lru_128_MB_per_token": 7.524,
+    "uniform_pinned64_lru64_MB_per_token": 7.275,
+    "per_layer_lru_MB_per_token": 7.524,
+    "per_layer_pinned_lru_MB_per_token": 7.275
+   }
+  ],
+  "mapped_layers_TEST_per_B": [
+   {
+    "B": 1,
+    "layers": {
+     "37": {
+      "lru128": {
+       "unique_miss_rate": 0.0978,
+       "bytes_per_token": 1799963.4
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.068,
+       "bytes_per_token": 1251355.0
+      }
+     },
+     "38": {
+      "lru128": {
+       "unique_miss_rate": 0.116,
+       "bytes_per_token": 2134350.6
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.0977,
+       "bytes_per_token": 1797998.0
+      }
+     },
+     "39": {
+      "lru128": {
+       "unique_miss_rate": 0.1383,
+       "bytes_per_token": 2545105.0
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1092,
+       "bytes_per_token": 2009692.4
+      }
+     }
+    }
+   },
+   {
+    "B": 8,
+    "layers": {
+     "37": {
+      "lru128": {
+       "unique_miss_rate": 0.0955,
+       "bytes_per_token": 1242932.1
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1067,
+       "bytes_per_token": 1388647.5
+      }
+     },
+     "38": {
+      "lru128": {
+       "unique_miss_rate": 0.1282,
+       "bytes_per_token": 1729772.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1559,
+       "bytes_per_token": 2103186.0
+      }
+     },
+     "39": {
+      "lru128": {
+       "unique_miss_rate": 0.1629,
+       "bytes_per_token": 2197802.7
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1713,
+       "bytes_per_token": 2312353.5
+      }
+     }
+    }
+   },
+   {
+    "B": 16,
+    "layers": {
+     "37": {
+      "lru128": {
+       "unique_miss_rate": 0.1589,
+       "bytes_per_token": 1856677.2
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1559,
+       "bytes_per_token": 1822424.3
+      }
+     },
+     "38": {
+      "lru128": {
+       "unique_miss_rate": 0.2203,
+       "bytes_per_token": 2692224.1
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2269,
+       "bytes_per_token": 2772522.0
+      }
+     },
+     "39": {
+      "lru128": {
+       "unique_miss_rate": 0.2524,
+       "bytes_per_token": 3039807.1
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2439,
+       "bytes_per_token": 2938171.4
+      }
+     }
+    }
+   },
+   {
+    "B": 32,
+    "layers": {
+     "37": {
+      "lru128": {
+       "unique_miss_rate": 0.224,
+       "bytes_per_token": 1951293.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2149,
+       "bytes_per_token": 1872680.7
+      }
+     },
+     "38": {
+      "lru128": {
+       "unique_miss_rate": 0.2883,
+       "bytes_per_token": 2675378.4
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2858,
+       "bytes_per_token": 2652075.2
+      }
+     },
+     "39": {
+      "lru128": {
+       "unique_miss_rate": 0.3156,
+       "bytes_per_token": 2897460.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2995,
+       "bytes_per_token": 2750061.0
+      }
+     }
+    }
+   }
+  ],
+  "comparison_resident_layers_TEST_per_B": [
+   {
+    "B": 1,
+    "layers": {
+     "5": {
+      "lru128": {
+       "unique_miss_rate": 0.1178,
+       "bytes_per_token": 2166918.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.0874,
+       "bytes_per_token": 1607641.6
+      }
+     },
+     "20": {
+      "lru128": {
+       "unique_miss_rate": 0.0746,
+       "bytes_per_token": 1371801.8
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.0519,
+       "bytes_per_token": 955151.4
+      }
+     },
+     "30": {
+      "lru128": {
+       "unique_miss_rate": 0.1021,
+       "bytes_per_token": 1878015.1
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.0752,
+       "bytes_per_token": 1383313.0
+      }
+     }
+    }
+   },
+   {
+    "B": 8,
+    "layers": {
+     "5": {
+      "lru128": {
+       "unique_miss_rate": 0.1319,
+       "bytes_per_token": 1809790.0
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1483,
+       "bytes_per_token": 2034960.9
+      }
+     },
+     "20": {
+      "lru128": {
+       "unique_miss_rate": 0.0724,
+       "bytes_per_token": 1021691.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.0947,
+       "bytes_per_token": 1337268.1
+      }
+     },
+     "30": {
+      "lru128": {
+       "unique_miss_rate": 0.1084,
+       "bytes_per_token": 1488317.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1268,
+       "bytes_per_token": 1740441.9
+      }
+     }
+    }
+   },
+   {
+    "B": 16,
+    "layers": {
+     "5": {
+      "lru128": {
+       "unique_miss_rate": 0.2089,
+       "bytes_per_token": 2540332.0
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2056,
+       "bytes_per_token": 2499902.3
+      }
+     },
+     "20": {
+      "lru128": {
+       "unique_miss_rate": 0.148,
+       "bytes_per_token": 1919567.9
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1705,
+       "bytes_per_token": 2210437.0
+      }
+     },
+     "30": {
+      "lru128": {
+       "unique_miss_rate": 0.1949,
+       "bytes_per_token": 2422973.6
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.1958,
+       "bytes_per_token": 2434484.9
+      }
+     }
+    }
+   },
+   {
+    "B": 32,
+    "layers": {
+     "5": {
+      "lru128": {
+       "unique_miss_rate": 0.2744,
+       "bytes_per_token": 2513659.7
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2787,
+       "bytes_per_token": 2552966.3
+      }
+     },
+     "20": {
+      "lru128": {
+       "unique_miss_rate": 0.2357,
+       "bytes_per_token": 2245813.0
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2684,
+       "bytes_per_token": 2557458.5
+      }
+     },
+     "30": {
+      "lru128": {
+       "unique_miss_rate": 0.2667,
+       "bytes_per_token": 2489233.4
+      },
+      "pinned64_lru64": {
+       "unique_miss_rate": 0.2693,
+       "bytes_per_token": 2512817.4
+      }
+     }
+    }
+   }
+  ],
+  "device_plan_vs_per_pair_TEST_layer37_S128": [
+   {
+    "B": 1,
+    "layer": 37,
+    "slots": 128,
+    "set_plan_MB_per_token": 1.8,
+    "per_pair_MB_per_token": 1.8,
+    "per_pair_refetches": 1,
+    "set_plan_refetches": 0
+   },
+   {
+    "B": 8,
+    "layer": 37,
+    "slots": 128,
+    "set_plan_MB_per_token": 1.243,
+    "per_pair_MB_per_token": 1.3,
+    "per_pair_refetches": 198,
+    "set_plan_refetches": 0
+   },
+   {
+    "B": 16,
+    "layer": 37,
+    "slots": 128,
+    "set_plan_MB_per_token": 1.857,
+    "per_pair_MB_per_token": 2.126,
+    "per_pair_refetches": 959,
+    "set_plan_refetches": 0
+   },
+   {
+    "B": 32,
+    "layer": 37,
+    "slots": 128,
+    "set_plan_MB_per_token": 1.951,
+    "per_pair_MB_per_token": 2.96,
+    "per_pair_refetches": 3457,
+    "set_plan_refetches": 0
+   }
+  ],
+  "cross_check": "LRU 128, B=1, TEST, layers 37/38/39: pair-hit rate [0.9022, 0.884, 0.8617]; earlier expert_policy.json reported 0.948 with per-prompt prompt-token warm-up; this run is decode-only from a cold cache"
+ },
+ "design": {
+  "plan": "set-level batch plan on the device (cache_plan): needed set, missing set in id order, victims = LRU slots not needed this step, one fill launch",
+  "per_layer_slots": "LayerCfg { slots, pinned } per layer (ExpertCache::with_layers); uniform new() kept",
+  "pinned": "slots [0,F) hold the F TRAIN-frequency experts (pinned_top), never victims; LRU over [F, slots)",
+  "chosen_for_mapped_layers": {
+   "slots": 128,
+   "pinned": 64,
+   "reason": "F=64 has the best mean over B and the best worst case of the single-F choices on TEST; costs 12% at B=8 (see table)"
+  },
+  "per_layer_allocation": "under the 3x128 budget the greedy and the exhaustive search both return 128 per layer: no gain from per-layer sizes on these traces"
+ },
+ "device": {
+  "gpu": "RTX 3090 (sm_86)",
+  "plan_50_misses_ms_median": 0.0195,
+  "plan_source": "plan_and_fill_cost_50_misses (ignored test), 5 cold trials, CUDA events on the compute stream",
+  "batched_fill_one_launch_50_misses_ms_median": 15.331,
+  "individual_fill_50_launches_50_misses_ms_median": 11.885,
+  "bytes_per_fill_step_MB": 115.0,
+  "implied_GB_per_s": {
+   "batched": 7.5,
+   "individual": 9.68
+  },
+  "note": "One launch for all misses is not faster than 50 single-miss launches on this machine: both are bound by PCIe reads of host-mapped memory (about 8 to 10 GB/s). A fixed grid-stride fill was also tried and was slower (17.7 ms); reverted. Host-decided per-expert fills (sync per decision) were not measured."
+ },
+ "tests": {
+  "file": "crates/gpu/tests/expert_cache2_gpu.rs",
+  "batch_plan_matches_cpu_model_and_fills_are_exact": "120 steps of mixed B (1,2,4,8), 2 layers (12 slots with 3 pinned; 8 LRU): addresses, table, owner, counters, miss list equal the CPU model; 33 steps fit and every needed expert is resident; 282 fills; every occupied slot equals the source bytes",
+  "batch_plan_rejects_bad_configs": "pinned > slots, repeated pinned, pinned id out of range",
+  "plan_and_fill_cost_50_misses": "ignored; timing, see device",
+  "existing_expert_cache_gpu": "still passes (per-pair path, uniform slots)"
+ },
+ "caller_change": {
+  "patch": "docs/patches/expert_cache_batch_plan.diff",
+  "file": "crates/gpu/src/moe_b.rs (owned by K1; not applied)",
+  "content": "slots = c.slots(layer) (was n_slots()); plan_batch + fill_batch replace issue; wait_fill unchanged; applies cleanly to the current working tree"
+ },
+ "files": {
+  "code": [
+   "crates/gpu/src/expert_cache.rs",
+   "kernels/cuda/cache.cu",
+   "kernels/cuda/cache.cubin",
+   "crates/gpu/tests/expert_cache2_gpu.rs"
+  ],
+  "analysis": [
+   "analysis/expert_cache/sim.py",
+   "analysis/expert_cache/report.py",
+   "analysis/expert_cache/sim_results.json",
+   "analysis/expert_cache/report.json"
+  ],
+  "figures": [
+   "docs/measurements/figures/expert_cache_bytes_vs_slots_L37_B32.png",
+   "docs/measurements/figures/expert_cache_bytes_vs_slots_L37_B1.png"
+  ]
+ }
+}

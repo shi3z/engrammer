@@ -1,0 +1,23 @@
+--- a/crates/gpu/src/moe_b.rs
++++ b/crates/gpu/src/moe_b.rs
+@@ -197,7 +197,7 @@
+             if have.host != want.host || have.bytes != want.bytes {
+                 return Err(format!("moe_b: cache layer {layer} was built from other expert tensors"));
+             }
+-            let slots = c.n_slots();
++            let slots = c.slots(layer);
+             let waves = waves_for(b, slots);
+             for w in 0..waves {
+                 let u_base = w * slots;
+@@ -206,7 +206,10 @@
+                 gpu.launch(moe, "mb_wave_ids", [1, 1, 1], [256, 1, 1], 0, s, &[
+                     Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.rank.ptr), Arg::Ptr(sc.uniq.ptr),
+                     Arg::Ptr(sc.nuniq.ptr), Arg::I32(slots as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
+-                c.issue(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
++                // batch-level plan (device decides the whole wave, no per-pair eviction of experts needed later in it),
++                // then one fill launch for all of the wave's misses; the shared expert below overlaps the fill
++                c.plan_batch(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
++                c.fill_batch(gpu, layer, None)?;
+                 mark("issue");
+                 if w == 0 {
+                     // the shared expert does not depend on the routing: queued while the first fill runs
