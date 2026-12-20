@@ -25,38 +25,33 @@
 
 #define MB_MAXB 64
 #define MB_NP 512          // pairs per call (MB_MAXB * 8)
-#define MB_NT 4            // tokens per shared-memory chunk in the f32 path
 #define MB_ROWS 8          // rows per block of the f32 path and of mb_*_rows (one warp per row)
 #define MB_MT 64           // rows per block of the mma path (4 warps x m16)
 #define MB_KC 64           // K values per mma chunk
 #define MB_NPM 64          // pairs per mma block (one pass: an expert has at most MAXB tokens)
 #define MB_LD 72           // smem row stride (halves) of the mma tiles
 
-__device__ __forceinline__ float mb_dot(int kind, const uint8_t* wr, const float* x, int nb, int lane) {
-    return kind == 0 ? dot_q4k(wr, x, nb, lane) : (kind == 1 ? dot_q5k(wr, x, nb, lane) : dot_q6k(wr, x, nb, lane));
-}
-
 __device__ __forceinline__ int mb_bb(int kind) { return kind == 0 ? 144 : (kind == 1 ? 176 : 210); }
 
-// Dense f32 rows: Y[b, r] = dot(W[r], X[b]) for r < rows, b < B. One warp per row; the row is read once and reused
-// from registers/L1 for all B tokens. K multiple of 128.
+// Dense f32 rows: Y[b, r] = dot(W[r], X[b]) for r < rows, b < B. Grid (rows / 8, B): block y = token b, one warp per row,
+// so every row is read once per token from L2/L1 by a separate block (no serial loop over tokens). K multiple of 128.
 extern "C" __global__ void mb_f32_rows(const float* __restrict__ W, const float* __restrict__ X, float* __restrict__ Y,
                                        int rows, int K, int B) {
     const int lane = threadIdx.x & 31;
     const int r = blockIdx.x * MB_ROWS + (threadIdx.x >> 5);
-    if (r >= rows) return;
+    const int b = blockIdx.y;
+    if (r >= rows || b >= B) return;
     const float* w = W + (size_t)r * K;
-    for (int b = 0; b < B; ++b) {
-        const float* x = X + (size_t)b * K;
-        float acc = 0.f;
-        for (int k = lane * 4; k < K; k += 128) {
-            const float4 wv = *reinterpret_cast<const float4*>(w + k);
-            const float4 xv = *reinterpret_cast<const float4*>(x + k);
-            acc += wv.x * xv.x + wv.y * xv.y + wv.z * xv.z + wv.w * xv.w;
-        }
-        acc = warp_sum(acc);
-        if (lane == 0) Y[(size_t)b * rows + r] = acc;
+    const float* x = X + (size_t)b * K;
+    float acc = 0.f;
+    #pragma unroll 4
+    for (int k = lane * 4; k < K; k += 128) {
+        const float4 wv = *reinterpret_cast<const float4*>(w + k);
+        const float4 xv = *reinterpret_cast<const float4*>(x + k);
+        acc += wv.x * xv.x + wv.y * xv.y + wv.z * xv.z + wv.w * xv.w;
     }
+    acc = warp_sum(acc);
+    if (lane == 0) Y[(size_t)b * rows + r] = acc;
 }
 
 // Dense Q8_0 rows, same contract as mb_f32_rows (K multiple of 32; dot as dot_q8_0 in gemv_quant.cu).
@@ -78,18 +73,18 @@ __device__ __forceinline__ float mb_dot_q8(const uint8_t* __restrict__ wr, const
     return acc;
 }
 
+// Dense Q8_0 rows, same contract as mb_f32_rows (grid (rows / 8, B), K multiple of 32; dot as dot_q8_0 in gemv_quant.cu).
 extern "C" __global__ void mb_q8_rows(const uint8_t* __restrict__ W, const float* __restrict__ X, float* __restrict__ Y,
                                       int rows, int K, int B) {
     const int lane = threadIdx.x & 31;
     const int r = blockIdx.x * MB_ROWS + (threadIdx.x >> 5);
-    if (r >= rows) return;
+    const int b = blockIdx.y;
+    if (r >= rows || b >= B) return;
     const int nb = K / 32;
     const uint8_t* wr = W + (size_t)r * nb * 34;
-    for (int b = 0; b < B; ++b) {
-        float acc = mb_dot_q8(wr, X + (size_t)b * K, nb, lane);
-        acc = warp_sum(acc);
-        if (lane == 0) Y[(size_t)b * rows + r] = acc;
-    }
+    float acc = mb_dot_q8(wr, X + (size_t)b * K, nb, lane);
+    acc = warp_sum(acc);
+    if (lane == 0) Y[(size_t)b * rows + r] = acc;
 }
 
 // Expert groups from the top-8 ids of np pairs (one block, 256 threads, np <= MB_NP).
@@ -165,17 +160,116 @@ extern "C" __global__ void mb_ptab(const int* __restrict__ ids, int np, unsigned
     }
 }
 
-// f32 path. Block = (row tile of 8 rows, uniq slot). Expert e = uniq[blockIdx.y]; blocks of experts with count > th
-// return. The input rows of the expert's pairs (IN_DIV: pair p reads in row p / IN_DIV) are staged MB_NT at a time in
-// dynamic shared memory; each warp takes one row and dots it with each staged input. NMAT = 2: gate (proj 0, kind k0)
-// and up (proj 1, kind k1) with the SwiGLU epilogue; NMAT = 1: the down projection (proj 2, kind k0), raw output.
-template <int IN_DIV, int NMAT>
+// Small-token (f32) path. Block = 8 warps and MB_ROWS (8) rows of one expert. The block's weight bytes of each matrix
+// (8 rows = one contiguous span of 8 * nb * bb bytes; 8 * bb is a multiple of 16, so the span is 16-byte aligned) are
+// copied to shared memory with coalesced 16-byte loads, all loads issued before any use. Warp w dots row w, read from
+// shared memory, with every token of the expert at once (the per-token sums are in registers, so each block of the row
+// is decoded once for all tokens). The tokens' input vectors are staged in shared memory in chunks of NTC tokens and
+// shared by the 8 warps. The per-lane arithmetic and the warp reduction are those of moe.cu's dot_q*k, so each token's
+// sum is accumulated in the same order as in the per-pair path. Rows must be a multiple of MB_ROWS (2048, 512 here).
+#define MB_XS_BYTES 8192   // shared bytes of the input chunk: ntc = min(4, MB_XS_BYTES / (4 K)) tokens per chunk
+#define MB_GU_TILES 1      // 8-row tiles per block of the gate/up f32 kernel (grid x = ff / (8 * tiles))
+#define MB_DN_TILES 4      // same for the down kernel (grid x = d / (8 * tiles))
+
+__device__ __forceinline__ void mbs_dot(int kind, const uint8_t* wr, const float* const* xt, int nt, int nb, int lane,
+                                         float* acc) {
+    if (kind == 0) {
+        const int c = lane >> 3, l0 = 4 * (lane & 7);
+        #pragma unroll 4
+        for (int b = 0; b < nb; ++b) {
+            const uint8_t* blk = wr + b * 144;
+            const float d = f16(blk), dmin = f16(blk + 2);
+            uint8_t sc0, m0, sc1, m1;
+            scale_min_k4(2 * c, blk + 4, &sc0, &m0);
+            scale_min_k4(2 * c + 1, blk + 4, &sc1, &m1);
+            const float d0 = d * sc0, mn0 = dmin * m0, d1 = d * sc1, mn1 = dmin * m1;
+            const uint32_t w = ld32(blk + 16 + 4 * lane);
+            #pragma unroll
+            for (int tk = 0; tk < 4; ++tk) {
+                if (tk < nt) {
+                    const float* xb = xt[tk] + b * 256 + 64 * c + l0;
+                    #pragma unroll
+                    for (int j = 0; j < 4; ++j) {
+                        const int byte = (w >> (8 * j)) & 0xff;
+                        acc[tk] += (d0 * (byte & 0xf) - mn0) * xb[j];
+                        acc[tk] += (d1 * (byte >> 4) - mn1) * xb[32 + j];
+                    }
+                }
+            }
+        }
+    } else if (kind == 1) {
+        const int c = lane >> 3, l0 = 4 * (lane & 7);
+        #pragma unroll 4
+        for (int b = 0; b < nb; ++b) {
+            const uint8_t* blk = wr + b * 176;
+            const float d = f16(blk), dmin = f16(blk + 2);
+            uint8_t sc0, m0, sc1, m1;
+            scale_min_k4(2 * c, blk + 4, &sc0, &m0);
+            scale_min_k4(2 * c + 1, blk + 4, &sc1, &m1);
+            const float d0 = d * sc0, mn0 = dmin * m0, d1 = d * sc1, mn1 = dmin * m1;
+            const uint32_t w = ld32(blk + 48 + 4 * lane);
+            const uint32_t hw = ld32(blk + 16 + 4 * (lane & 7));
+            #pragma unroll
+            for (int tk = 0; tk < 4; ++tk) {
+                if (tk < nt) {
+                    const float* xb = xt[tk] + b * 256 + 64 * c + l0;
+                    #pragma unroll
+                    for (int j = 0; j < 4; ++j) {
+                        const int byte = (w >> (8 * j)) & 0xff;
+                        const int hb = (hw >> (8 * j)) & 0xff;
+                        const int lo = (byte & 0xf) + (((hb >> (2 * c)) & 1) ? 16 : 0);
+                        const int hi = (byte >> 4) + (((hb >> (2 * c + 1)) & 1) ? 16 : 0);
+                        acc[tk] += (d0 * lo - mn0) * xb[j];
+                        acc[tk] += (d1 * hi - mn1) * xb[32 + j];
+                    }
+                }
+            }
+        }
+    } else {
+        const int hsc = lane >> 4;
+        #pragma unroll 4
+        for (int b = 0; b < nb; ++b) {
+            const uint8_t* blk = wr + b * 210;
+            const float d = f16(blk + 208);
+            const int8_t* sc = reinterpret_cast<const int8_t*>(blk + 192);
+            #pragma unroll
+            for (int h = 0; h < 2; ++h) {
+                const uint8_t P = blk[h * 64 + lane], Q = blk[h * 64 + 32 + lane], H = blk[128 + h * 32 + lane];
+                #pragma unroll
+                for (int qq = 0; qq < 4; ++qq) {
+                    const uint8_t src = (qq & 1) ? Q : P;
+                    const int nib = (qq >> 1) ? (src >> 4) : (src & 0xf);
+                    const int q = (nib | (((H >> (2 * qq)) & 3) << 4)) - 32;
+                    const float dsc = d * sc[h * 8 + 2 * qq + hsc];
+                    #pragma unroll
+                    for (int tk = 0; tk < 4; ++tk)
+                        if (tk < nt) acc[tk] += dsc * q * xt[tk][b * 256 + h * 128 + qq * 32 + lane];
+                }
+            }
+        }
+    }
+}
+
+__device__ __forceinline__ int mbs_span(int kind, int K) { return MB_ROWS * (K / 256) * mb_bb(kind); }
+
+__device__ __forceinline__ void mbs_cp16(void* dst, const void* src) {
+    const uint32_t d = (uint32_t)__cvta_generic_to_shared(dst);
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16;\n" :: "r"(d), "l"(src));
+}
+
+// Block = 8 warps and TILES tiles of 8 rows of one expert (rows [blockIdx.x * 8 * TILES, +8 * TILES)). All the block's
+// weight bytes go to shared memory with cp.async at once (16 bytes per copy), and so does the first chunk of the
+// expert's tokens (ntc tokens per chunk; a later chunk is copied when reached). Each warp dots its row with every token of the chunk, the sums in
+// registers. NMAT = 2: gate (proj 0,
+// kind k0) and up (proj 1, kind k1) with the SwiGLU epilogue; NMAT = 1: down (proj 2, kind k0), raw output.
+// IN_DIV: pair p reads input row p / IN_DIV. Rows must be a multiple of 8 * TILES. Shared bytes: 2 * (span0 + span1).
+template <int IN_DIV, int NMAT, int TILES>
 __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict__ tab, int proj, const float* __restrict__ in,
                                             float* __restrict__ out, const int* __restrict__ counts,
                                             const int* __restrict__ offs, const int* __restrict__ list,
                                             const int* __restrict__ uniq, const int* __restrict__ nuniq, int rows, int K,
                                             int th, int k0, int k1, int u_base) {
-    extern __shared__ float mxs[];
+    extern __shared__ __align__(16) uint8_t mbs_raw[];
     const int u = u_base + blockIdx.y;
     if (u >= *nuniq) return;
     const int e = uniq[u];
@@ -183,38 +277,78 @@ __device__ __forceinline__ void mb_gemv_f32(const unsigned long long* __restrict
     if (ne > th) return;
     const int off = offs[e];
     const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
-    const int row = blockIdx.x * MB_ROWS + warp;
-    const int p0 = list[off];
-    const uint8_t* W0 = (const uint8_t*)tab[p0 * 3 + proj];
-    const uint8_t* W1 = NMAT == 2 ? (const uint8_t*)tab[p0 * 3 + proj + 1] : W0;
     const int nb = K / 256;
-    const uint8_t* wr0 = W0 + (size_t)row * nb * mb_bb(k0);
-    const uint8_t* wr1 = W1 + (size_t)row * nb * mb_bb(k1);
-    for (int c0 = 0; c0 < ne; c0 += MB_NT) {
-        const int nt = min(MB_NT, ne - c0);
-        __syncthreads();
-        for (int i = tid; i < nt * K; i += 256) {
-            const int j = i / K, k = i - j * K;
-            const int p = list[off + c0 + j];
-            mxs[i] = in[(size_t)(p / IN_DIV) * K + k];
+    const int p0 = list[off];
+    const uint8_t* Wm0 = (const uint8_t*)tab[p0 * 3 + proj];
+    const uint8_t* Wm1 = NMAT == 2 ? (const uint8_t*)tab[p0 * 3 + proj + 1] : Wm0;
+    const int span0 = mbs_span(k0, K);
+    const int span1 = NMAT == 2 ? mbs_span(k1, K) : 0;
+    const int buf = span0 + span1;   // bytes of one weight tile (both matrices)
+    const int row_base = blockIdx.x * MB_ROWS * TILES;
+
+    // shared layout: TILES weight tiles (each: matrix 0 span, matrix 1 span), then the input chunk of ntc tokens
+    float* xs = reinterpret_cast<float*>(mbs_raw + TILES * buf);
+    int ntc = MB_XS_BYTES / (4 * K);
+    if (ntc > 4) ntc = 4;
+    if (ntc < 1) ntc = 1;
+    const int q4 = K / 4;   // 16-byte units per input row
+
+    // 1. every weight tile of the block and the first input chunk in flight at once (cp.async), one wait
+    for (int t = 0; t < TILES; ++t) {
+        const uint8_t* s0 = Wm0 + (size_t)(row_base + t * MB_ROWS) * nb * mb_bb(k0);
+        uint8_t* d0 = mbs_raw + t * buf;
+        for (int i = tid; i < span0 / 16; i += 256) mbs_cp16(d0 + 16 * i, s0 + 16 * i);
+        if (NMAT == 2) {
+            const uint8_t* s1 = Wm1 + (size_t)(row_base + t * MB_ROWS) * nb * mb_bb(k1);
+            for (int i = tid; i < span1 / 16; i += 256) mbs_cp16(d0 + span0 + 16 * i, s1 + 16 * i);
         }
+    }
+    for (int c0 = 0; c0 < ne; c0 += ntc) {
+        const int nt = min(ntc, ne - c0);
+        if (c0 > 0) {
+            // 2. the next input chunk (the previous chunk's readers are done: sync at the end of the loop)
+            for (int i = tid; i < nt * q4; i += 256) {
+                const int j = i / q4, k4 = i - j * q4;
+                const int p = list[off + c0 + j];
+                mbs_cp16(xs + j * K + 4 * k4, in + (size_t)(p / IN_DIV) * K + 4 * k4);
+            }
+        }
+        if (c0 == 0) {
+            for (int i = tid; i < nt * q4; i += 256) {
+                const int j = i / q4, k4 = i - j * q4;
+                const int p = list[off + c0 + j];
+                mbs_cp16(xs + j * K + 4 * k4, in + (size_t)(p / IN_DIV) * K + 4 * k4);
+            }
+        }
+        asm volatile("cp.async.commit_group;\n" ::);
+        asm volatile("cp.async.wait_all;\n" ::);
         __syncthreads();
-        for (int j = 0; j < nt; ++j) {
-            const float* x = mxs + j * K;
-            float a0 = warp_sum(mb_dot(k0, wr0, x, nb, lane));
-            if (NMAT == 2) {
-                const float a1 = warp_sum(mb_dot(k1, wr1, x, nb, lane));
-                if (lane == 0) {
-                    const int p = list[off + c0 + j];
-                    out[(size_t)p * rows + row] = a0 / (1.0f + expf(-a0)) * a1;
-                }
-            } else {
-                if (lane == 0) {
-                    const int p = list[off + c0 + j];
-                    out[(size_t)p * rows + row] = a0;
+        const float* xt[4];
+        #pragma unroll
+        for (int tk = 0; tk < 4; ++tk) xt[tk] = xs + (tk < nt ? tk : 0) * K;
+        // 3. each tile: one row of each matrix per warp, all tokens of the chunk, sums in registers
+        #pragma unroll 1
+        for (int t = 0; t < TILES; ++t) {
+            const uint8_t* w0 = mbs_raw + t * buf + warp * nb * mb_bb(k0);
+            const uint8_t* w1 = mbs_raw + t * buf + span0 + warp * nb * mb_bb(k1);
+            const int row = row_base + t * MB_ROWS + warp;
+            float a0[4] = {0.f, 0.f, 0.f, 0.f}, a1[4] = {0.f, 0.f, 0.f, 0.f};
+            mbs_dot(k0, w0, xt, nt, nb, lane, a0);
+            if (NMAT == 2) mbs_dot(k1, w1, xt, nt, nb, lane, a1);
+            #pragma unroll
+            for (int tk = 0; tk < 4; ++tk) {
+                if (tk < nt) {
+                    const float v0 = warp_sum(a0[tk]);
+                    if (NMAT == 2) {
+                        const float v1 = warp_sum(a1[tk]);
+                        if (lane == 0) out[(size_t)list[off + c0 + tk] * rows + row] = v0 / (1.0f + expf(-v0)) * v1;
+                    } else {
+                        if (lane == 0) out[(size_t)list[off + c0 + tk] * rows + row] = v0;
+                    }
                 }
             }
         }
+        __syncthreads();   // xs is overwritten by the next chunk
     }
 }
 
@@ -222,15 +356,16 @@ extern "C" __global__ void mb_gu_f32(const unsigned long long* __restrict__ tab,
                                      float* __restrict__ hid, const int* __restrict__ counts, const int* __restrict__ offs,
                                      const int* __restrict__ list, const int* __restrict__ uniq,
                                      const int* __restrict__ nuniq, int rows, int K, int th, int kg, int ku, int u_base) {
-    mb_gemv_f32<8, 2>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base);
+    mb_gemv_f32<8, 2, MB_GU_TILES>(tab, 0, X, hid, counts, offs, list, uniq, nuniq, rows, K, th, kg, ku, u_base);
 }
 
 extern "C" __global__ void mb_down_f32(const unsigned long long* __restrict__ tab, const float* __restrict__ hid,
                                        float* __restrict__ dn, const int* __restrict__ counts, const int* __restrict__ offs,
                                        const int* __restrict__ list, const int* __restrict__ uniq,
                                        const int* __restrict__ nuniq, int rows, int K, int th, int kd, int u_base) {
-    mb_gemv_f32<1, 1>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base);
+    mb_gemv_f32<1, 1, MB_DN_TILES>(tab, 2, hid, dn, counts, offs, list, uniq, nuniq, rows, K, th, kd, 0, u_base);
 }
+
 
 // f16 tensor-core path for experts with count > th. Block = 128 threads (4 warps x 16 rows), 64 rows of one expert.
 // Per K chunk of 64: the pairs' inputs are converted to f16 into Xs[pair][k]; the weight rows are dequantised once

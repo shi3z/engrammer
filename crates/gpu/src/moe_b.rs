@@ -41,6 +41,23 @@ pub fn waves_for(b: usize, slots: usize) -> usize {
     (b * NU).min(NE).div_ceil(slots)
 }
 
+/// 8-row tiles per block of the f32 gate/up and down kernels (kernels/cuda/moe_b.cu: MB_GU_TILES, MB_DN_TILES).
+const GU_TILES: usize = 1;
+const DN_TILES: usize = 4;
+
+/// Shared bytes of the f32 expert kernels: `tiles` weight tiles (the 8-row span of each of `nmat` matrices with kinds k0, k1,
+/// input width K), then the input chunk of `ntc = min(4, 16384 / (4 K))` tokens (`mb_gemv_f32` in moe_b.cu).
+fn f32_smem(nmat: usize, k0: i32, k1: i32, k: usize, tiles: usize) -> Result<u32, String> {
+    let bb = |k: i32| match k { 0 => 144usize, 1 => 176, _ => 210 };
+    let tile = 8 * (k / 256) * (bb(k0) + if nmat == 2 { bb(k1) } else { 0 });
+    let ntc = (8192 / (4 * k)).clamp(1, 4);
+    let bytes = tiles * tile + ntc * k * 4;
+    if bytes > 48 * 1024 {
+        return Err(format!("moe_b: f32 expert tiles need {bytes} bytes of shared memory (> 48 KiB)"));
+    }
+    Ok(bytes as u32)
+}
+
 /// Caller-owned scratch for up to `max_b` tokens. Allocated once; nothing is allocated per call.
 pub struct MoeBScratch {
     pub max_b: usize,
@@ -144,7 +161,7 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
     let n_active = np.min(NE) as u32; // unique experts per call are at most min(256, pairs)
 
     // 1. router logits for all tokens (each router row read once)
-    gpu.launch(moe, "mb_f32_rows", [(NE as u32).div_ceil(8), 1, 1], [256, 1, 1], 0, s,
+    gpu.launch(moe, "mb_f32_rows", [(NE as u32).div_ceil(8), b as u32, 1], [256, 1, 1], 0, s,
                &[Arg::Ptr(l.router.ptr()), Arg::Ptr(x), Arg::Ptr(sc.logits.ptr), Arg::I32(NE as i32), Arg::I32(d as i32),
                  Arg::I32(b as i32)])?;
     mark("router");
@@ -169,8 +186,7 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
             mark("ptab");
             shared_stage(gpu, l, sc, x, b, s)?;
             mark("shared");
-            expert_stage(gpu, l, sc, x, th, s, 0, n_active)?;
-            mark("experts");
+            expert_stage(gpu, l, sc, x, th, s, 0, n_active, mark)?;
         }
         Some((c, layer)) => {
             if layer >= c.n_layers() {
@@ -199,8 +215,7 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
                 }
                 c.wait_fill(s, layer)?;
                 mark("fill_wait");
-                expert_stage(gpu, l, sc, x, th, s, u_base, wave_len)?;
-                mark("experts");
+                expert_stage(gpu, l, sc, x, th, s, u_base, wave_len, mark)?;
             }
         }
     }
@@ -216,13 +231,13 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
 /// f16 path is chosen per expert by `th` on the device; experts outside the range are not touched.
 #[allow(clippy::too_many_arguments)]
 fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u32, s: &Stream, u_base: usize,
-                grid_y: u32) -> Result<(), String> {
+                grid_y: u32, mark: &mut dyn FnMut(&'static str)) -> Result<(), String> {
     let (d, ff) = (l.n_embd, l.n_ff);
     let moe = "moe_b";
     let (kg, ku, kd) = (kind_code(l.gate_kind)?, kind_code(l.up_kind)?, kind_code(l.down_kind)?);
     let ub = u_base as i32;
     // gate/up: f32 GEMV (8 rows per block) and f16 tensor cores (64 rows per block)
-    gpu.launch(moe, "mb_gu_f32", [(ff / 8) as u32, grid_y, 1], [256, 1, 1], (4 * d * 4) as u32, s, &[
+    gpu.launch(moe, "mb_gu_f32", [(ff / (8 * GU_TILES)) as u32, grid_y, 1], [256, 1, 1], f32_smem(2, kg, ku, d, GU_TILES)?, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
         Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub)])?;
@@ -230,15 +245,18 @@ fn expert_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, th: u
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(x), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(ff as i32), Arg::I32(d as i32),
         Arg::I32(th as i32), Arg::I32(kg), Arg::I32(ku), Arg::I32(ub)])?;
+    mark("gate_up");
     // down projection over the hidden rows of each expert -> dn [np, d]
-    gpu.launch(moe, "mb_down_f32", [(d / 8) as u32, grid_y, 1], [256, 1, 1], (4 * ff * 4) as u32, s, &[
+    gpu.launch(moe, "mb_down_f32", [(d / (8 * DN_TILES)) as u32, grid_y, 1], [256, 1, 1], f32_smem(1, kd, 0, ff, DN_TILES)?, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
         Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])?;
     gpu.launch(moe, "mb_down_mma", [(d / 64) as u32, grid_y, 1], [128, 1, 1], 0, s, &[
         Arg::Ptr(sc.ptab.ptr), Arg::Ptr(sc.hid.ptr), Arg::Ptr(sc.dn.ptr), Arg::Ptr(sc.counts.ptr), Arg::Ptr(sc.offs.ptr),
         Arg::Ptr(sc.list.ptr), Arg::Ptr(sc.uniq.ptr), Arg::Ptr(sc.nuniq.ptr), Arg::I32(d as i32), Arg::I32(ff as i32),
-        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])
+        Arg::I32(th as i32), Arg::I32(kd), Arg::I32(ub)])?;
+    mark("down");
+    Ok(())
 }
 
 /// Shared expert (Q8_0 rows over all b tokens, one pass per matrix) and its sigmoid gate -> sc.sh_out, sc.sh_logit.
@@ -246,7 +264,7 @@ fn shared_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: us
     let (d, ffs) = (l.n_embd, l.n_ff_shexp);
     let moe = "moe_b";
     let q8_rows = |w: CUdeviceptr, xi: CUdeviceptr, y: CUdeviceptr, rows: usize, k: usize| -> Result<(), String> {
-        gpu.launch(moe, "mb_q8_rows", [(rows as u32).div_ceil(8), 1, 1], [256, 1, 1], 0, s,
+        gpu.launch(moe, "mb_q8_rows", [(rows as u32).div_ceil(8), b as u32, 1], [256, 1, 1], 0, s,
                    &[Arg::Ptr(w), Arg::Ptr(xi), Arg::Ptr(y), Arg::I32(rows as i32), Arg::I32(k as i32), Arg::I32(b as i32)])
     };
     q8_rows(l.gate_shexp.ptr(), x, sc.sh_g.ptr, ffs, d)?;
@@ -254,7 +272,7 @@ fn shared_stage(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, x: CUdeviceptr, b: us
     let n = b * ffs;
     gpu.launch("moe", "moe_swiglu", [(n as u32).div_ceil(256), 1, 1], [256, 1, 1], 0, s,
                &[Arg::Ptr(sc.sh_g.ptr), Arg::Ptr(sc.sh_u.ptr), Arg::Ptr(sc.sh_h.ptr), Arg::I32(n as i32)])?;
-    gpu.launch(moe, "mb_f32_rows", [1, 1, 1], [256, 1, 1], 0, s,
+    gpu.launch(moe, "mb_f32_rows", [1, b as u32, 1], [256, 1, 1], 0, s,
                &[Arg::Ptr(l.gate_inp_shexp.ptr()), Arg::Ptr(x), Arg::Ptr(sc.sh_logit.ptr), Arg::I32(1), Arg::I32(d as i32),
                  Arg::I32(b as i32)])?;
     q8_rows(l.down_shexp.ptr(), sc.sh_h.ptr, sc.sh_out.ptr, d, ffs)
