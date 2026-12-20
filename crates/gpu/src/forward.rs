@@ -53,6 +53,9 @@ pub struct Sequence {
 }
 
 pub struct GpuModel {
+    /// Routing trace (debug): when Some, every single-sequence forward appends, per layer, the top-8 expert ids of each
+    /// token ([T * n_used] i32). The copy synchronises, so this is for measurement only; keep it None in serving.
+    pub routing_trace: Option<Vec<Vec<Vec<i32>>>>,
     pub gpu: Gpu,
     pub hp: Hparams,
     pub limits: Limits,
@@ -148,6 +151,7 @@ impl GpuModel {
         let logits_host = gpu.pinned(MAX_BATCH * vocab * 4)?;
         let emb_host = gpu.pinned(max_t * ne * 4)?;
         Ok(Self {
+            routing_trace: None,
             res_a: f32_buf(&gpu, max_t * hcd)?,
             res_b: f32_buf(&gpu, max_t * hcd)?,
             mixed: f32_buf(&gpu, max_t * ne)?,
@@ -254,6 +258,19 @@ impl GpuModel {
             hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
                        self.mixed.ptr, self.inject.ptr, &self.s)?;
             moe_forward(&self.gpu, &layer.moe, &self.moe_scratch, self.mixed.ptr, self.moe_out.ptr, t, &self.s)?;
+            if self.routing_trace.is_some() {
+                let nu = self.hp.n_expert_used;
+                let mut host = vec![0u8; t * nu * 4];
+                self.gpu.d2h_async(host.as_mut_ptr(), self.moe_scratch.ids.ptr, host.len(), &self.s)?;
+                self.s.sync()?;
+                let ids: Vec<i32> = host.chunks_exact(4).map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+                if let Some(tr) = self.routing_trace.as_mut() {
+                    if tr.len() <= il {
+                        tr.resize(il + 1, Vec::new());
+                    }
+                    tr[il].push(ids);
+                }
+            }
             hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
             std::mem::swap(&mut cur, &mut nxt);
             if let Some(tr) = trace.as_deref_mut() {
