@@ -1,0 +1,2 @@
+{"check":"share","prefix":4096,"requests":3,"identical":[true, true, true],"hits":2,"misses":1,"stored":4,"dedup_hits":0,"entries":4,"bytes_gpu":0,"bytes_host":1162477568,"bytes_ssd":0,"bytes":1162477568,"restores_gpu":0,"restores_host":2,"restores_ssd":0,"restore_ms_total":46.67,"store_ms_total":372.74}
+{"mode":"share","ok":true}
