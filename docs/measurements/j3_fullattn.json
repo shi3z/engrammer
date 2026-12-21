@@ -1,0 +1,117 @@
+{
+ "description": "J3: full-attention prefill cost. fa_attn iterates only the selected blocks plus the tail (ballot-compacted per 256 blocks, ascending order); fa_select is O(nd) radix top-k instead of O(nd^2) rank counting. Same kernel signatures, so prefill.rs and fullattn.rs are unchanged.",
+ "config": {
+  "mapped": 18,
+  "slots": 180,
+  "kv_pages": 288,
+  "prefill_chunk": 512,
+  "start_pos_measured": "every 512-token chunk from 0 to 32768 (j1_scaling, same config as J1)",
+  "gpu": "RTX 3090 shared with other jobs (100% util from other processes during the runs)"
+ },
+ "per_chunk_table_ms": {
+  "2048": {
+   "chunk_wall_ms_before": 1374.8,
+   "chunk_wall_ms_after": 1271.2,
+   "full_attn_ms_before": 536.2,
+   "full_attn_ms_after": 427.5,
+   "non_full_attn_ms_before": 838.6,
+   "non_full_attn_ms_after": 843.7
+  },
+  "8192": {
+   "chunk_wall_ms_before": 1768.4,
+   "chunk_wall_ms_after": 1334.7,
+   "full_attn_ms_before": 941.6,
+   "full_attn_ms_after": 484.2,
+   "non_full_attn_ms_before": 826.8,
+   "non_full_attn_ms_after": 850.5
+  },
+  "16384": {
+   "chunk_wall_ms_before": 2325.9,
+   "chunk_wall_ms_after": 1394.8,
+   "full_attn_ms_before": 1498.8,
+   "full_attn_ms_after": 539.1,
+   "non_full_attn_ms_before": 827.1,
+   "non_full_attn_ms_after": 855.7
+  },
+  "32768": {
+   "chunk_wall_ms_before": 3531.6,
+   "chunk_wall_ms_after": 1486.1,
+   "full_attn_ms_before": 2713.5,
+   "full_attn_ms_after": 627.8,
+   "non_full_attn_ms_before": 818.1,
+   "non_full_attn_ms_after": 858.3
+  }
+ },
+ "fa_full_attn_fit_after_ms_per_chunk": {
+  "intercept": 385.28431188811174,
+  "slope_per_start_pos": 0.008307956850278644,
+  "fit": "linear, all chunks 0..32256"
+ },
+ "fa_full_attn_fit_after_16K_to_32K_only": {
+  "intercept": 454.583133689839,
+  "slope_per_start_pos": 0.005286345619568866
+ },
+ "flat_non_full_attn_ms_per_chunk_median_after": 856.252,
+ "probe_total_0_to_33280_s": {
+  "before": 152.3,
+  "after": 89.7
+ },
+ "estimate_128K_first_prefill_s": {
+  "after_linear_fit": 456.7,
+  "after_slope_16K_32K": 423.9,
+  "note": "extrapolated from chunks up to 32256, not measured at 128K; flat part = median chunk time outside full attention"
+ },
+ "selection_identity": {
+  "test": "scratch test tmp/j3/j3_kernel_test.cu: old rank kernel (renamed copy of HEAD fullattn.cu) vs new fa_select on the same scores",
+  "cases": 222,
+  "positions": "0..32768 incl. 3, 511, 2051, 8193, 32769; budgets 512, 7, 1, 0; score patterns: random, heavy ties, signed zeros, NaN, all-zero rows",
+  "mismatched_mask_entries": 0
+ },
+ "fa_attn_identity_random_data": {
+  "test": "tmp/j3/j3_attn_test.cu",
+  "P0": [
+   2048,
+   8192,
+   32768
+  ],
+  "bitwise_diff": 0,
+  "max_rel_err": 0.0
+ },
+ "per_layer_model_check": {
+  "method": "same binary inputs, old cubin vs new cubin (crates/gpu/examples/j3_fa_check.rs), chunk at start 8192 and 32768, residual after each of 40 layers (first 64 tokens) and last-token logits",
+  "results": {
+   "8192": {
+    "layers_bitwise_equal": 40,
+    "max_rel_l2_over_layers": 0.0,
+    "logits_rel_l2": 0.0,
+    "logits_max_abs_diff": 0.0,
+    "top1_old": 806,
+    "top1_new": 806
+   },
+   "32768": {
+    "layers_bitwise_equal": 40,
+    "max_rel_l2_over_layers": 0.0,
+    "logits_rel_l2": 0.0,
+    "logits_max_abs_diff": 0.0,
+    "top1_old": 62,
+    "top1_new": 62
+   }
+  }
+ },
+ "gates": {
+  "fullattn_gpu": "pass",
+  "fullattn_b_gpu": "pass",
+  "vce_gpu": "pass (bit-identical to FullAttnLayer::forward)",
+  "prefill_gpu": "pass (Q8_0 rel <= 1.5e-6 in the printed cases)",
+  "prefill_path_gpu": "pass, rel 8.5e-7..1.7e-6 (threshold 1e-4, not loosened)",
+  "forward_b_gpu (decode batch, --include-ignored)": "pass",
+  "quality_gate single path (98 ids, gen128 prompt)": "PASS 98/98 token-identical",
+  "quality_gate QG_BATCH=1": "not run: crates/gpu/examples/quality_gate.rs (uncommitted, not mine) panics 'prepare_batched not called' before generating; forward_b_gpu covers the batched decode"
+ },
+ "not_done": [
+  "fa_scores is still linear and per-query (about 0.0047 ms per position per chunk); the rest of the linear term is fa_select (4 radix passes over nd) and the per-256-block mask scan",
+  "fa_attn cost is now about 2048 keys x block_sum per query-head (2 syncs per key); a warp-batched score step would change summation order and needs its own error measurement",
+  "prefill.rs / fullattn.rs were not changed; the PF2 and H1 work in those files is untouched",
+  "128K was not measured end to end; the estimate is an extrapolation"
+ ]
+}

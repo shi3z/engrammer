@@ -138,27 +138,103 @@ extern "C" __global__ void fa_scores(const float* __restrict__ iq, const float* 
     scores[(long long)t * max_blocks + b] = score;
 }
 
+// Order-preserving 32-bit key: fa_key(a) > fa_key(b) iff a > b (IEEE, -0 == +0). Only used for non-NaN scores.
+__device__ __forceinline__ unsigned fa_key(float f) {
+    if (f == 0.f) f = 0.f;
+    unsigned u = __float_as_uint(f);
+    return (u & 0x80000000u) ? ~u : (u | 0x80000000u);
+}
+
 // Top-`budget` selection per query t among its nd = (pos+1)/kp completed blocks, by score descending, ties to the lower
 // block index (the CPU order). If nd <= budget every block is kept. mask[t * max_blocks + b] = 1 for kept blocks.
-// Rank counting: O(nd^2) per query. Grid: T blocks, 256 threads.
+// The rank rule of the previous kernel (rank(b) = #{c: s_c > s_b or (s_c == s_b and c < b)}, kept iff rank < budget)
+// is kept exactly, including NaN (a NaN score is always kept and is not counted by the others), in O(nd) per query:
+//   1. radix select (4 passes of 8 bits over fa_key) finds the budget-th largest key T among the non-NaN scores and the
+//      number E of keys equal to T that are still needed;
+//   2. every block with key > T is kept; the first E blocks with key == T (ascending index) are kept, via a block scan.
+// Grid: T blocks, 256 threads (blockDim.x must be 256).
 extern "C" __global__ void fa_select(const float* __restrict__ scores, u8* mask, int max_blocks, int pos0, int kp,
                                      int budget) {
-    int t = blockIdx.x;
+    __shared__ unsigned hist[256];
+    __shared__ unsigned s_digit, s_rem, s_cnt;
+    __shared__ unsigned wsum[8];
+    int t = blockIdx.x, tid = threadIdx.x;
     int nd = (pos0 + t + 1) / kp;
     const float* s = scores + (long long)t * max_blocks;
     u8* mk = mask + (long long)t * max_blocks;
     if (nd <= budget) {
-        for (int b = threadIdx.x; b < nd; b += blockDim.x) mk[b] = 1;
+        for (int b = tid; b < nd; b += blockDim.x) mk[b] = 1;
         return;
     }
-    for (int b = threadIdx.x; b < nd; b += blockDim.x) {
-        float sb = s[b];
-        int rank = 0;
-        for (int c = 0; c < nd; c++) {
-            float sc = s[c];
-            if (sc > sb || (sc == sb && c < b)) rank++;
+    if (budget <= 0) {
+        for (int b = tid; b < nd; b += blockDim.x) mk[b] = 0;
+        return;
+    }
+    // number of non-NaN scores
+    if (tid == 0) s_cnt = 0;
+    __syncthreads();
+    unsigned lc = 0;
+    for (int b = tid; b < nd; b += blockDim.x) lc += (s[b] == s[b]) ? 1u : 0u;
+    atomicAdd(&s_cnt, lc);
+    __syncthreads();
+    unsigned n_valid = s_cnt;
+    if ((unsigned)budget >= n_valid) {   // every non-NaN block has rank < n_valid <= budget; NaN blocks are kept
+        for (int b = tid; b < nd; b += blockDim.x) mk[b] = 1;
+        return;
+    }
+    // 1. radix select of the budget-th largest key among the non-NaN scores
+    unsigned prefix = 0, pmask = 0, rem = (unsigned)budget;
+    for (int shift = 24; shift >= 0; shift -= 8) {
+        for (int i = tid; i < 256; i += blockDim.x) hist[i] = 0;
+        __syncthreads();
+        for (int b = tid; b < nd; b += blockDim.x) {
+            float v = s[b];
+            if (v != v) continue;
+            unsigned k = fa_key(v);
+            if ((k & pmask) == prefix) atomicAdd(&hist[(k >> shift) & 255u], 1u);
         }
-        mk[b] = rank < budget ? 1 : 0;
+        __syncthreads();
+        if (tid == 0) {
+            int d = 255;
+            unsigned r = rem;
+            while (d > 0 && hist[d] < r) { r -= hist[d]; d--; }
+            s_digit = (unsigned)d;
+            s_rem = r;
+        }
+        __syncthreads();
+        prefix |= s_digit << shift;
+        pmask |= 0xFFu << shift;
+        rem = s_rem;
+        __syncthreads();
+    }
+    // now: T = prefix; rem = number of keys equal to T that are kept (ascending index)
+    const unsigned T = prefix, E = rem;
+    // 2. keep key > T; keep the first E blocks with key == T in index order; NaN blocks are kept
+    const int lane = tid & 31, w = tid >> 5, nw = blockDim.x >> 5;
+    unsigned run = 0;
+    for (int base = 0; base < nd; base += blockDim.x) {
+        int b = base + tid;
+        float v = (b < nd) ? s[b] : 0.f;
+        bool isnan_b = (b < nd) && (v != v);
+        bool valid = (b < nd) && !isnan_b;
+        unsigned eq = (valid && fa_key(v) == T) ? 1u : 0u;
+        bool gt = valid && fa_key(v) > T;
+        unsigned x = eq;
+        for (int o = 1; o < 32; o <<= 1) {
+            unsigned y = __shfl_up_sync(0xffffffffu, x, o);
+            if (lane >= o) x += y;
+        }
+        if (lane == 31) wsum[w] = x;
+        __syncthreads();
+        unsigned woff = 0, ctot = 0;
+        for (int i = 0; i < nw; i++) {
+            if (i < w) woff += wsum[i];
+            ctot += wsum[i];
+        }
+        unsigned excl = x - eq + woff;          // number of key == T blocks before b (global, within this call)
+        if (b < nd) mk[b] = (gt || isnan_b || (eq && run + excl < E)) ? 1 : 0;
+        run += ctot;
+        __syncthreads();
     }
 }
 
@@ -166,12 +242,31 @@ extern "C" __global__ void fa_select(const float* __restrict__ scores, u8* mask,
 // Keys: every position m <= pos; for kp > 0 only those in a kept block (mask) or in the tail [tail_lo, pos].
 // Online softmax over the selected keys; then attn[t][h][d] = out * sigmoid(gate), gate = qf[t][h*2hd + hd + d].
 // q: normalized, rotated queries [T][n_head][hd]. qf: raw attn_q output [T][n_head][2*hd].
+// One key of the online softmax (thread d owns dim d). Same arithmetic as the per-key step of the previous kernel.
+__device__ __forceinline__ void fa_online(float qd, const float* kk, const float* vv, float scale, int tid, float* red,
+                                          float& run_max, float& l, float& acc) {
+    float s = block_sum(qd * kk[tid], red) * scale;
+    float newmax = fmaxf(run_max, s);
+    float corr = expf(run_max - newmax);
+    float p = expf(s - newmax);
+    l = l * corr + p;
+    acc = acc * corr + p * vv[tid];
+    run_max = newmax;
+}
+
+// Keys of the query: with kp > 0, the positions of the blocks b < nd with mask[t][b] = 1 (block b = [b*kp, b*kp+kp)),
+// then the tail [tail_lo, pos]. The keys are visited in ascending position order, as before, so the sum order is the
+// same. The selected blocks are found 256 blocks at a time: a ballot compacts the chunk's selected ids into shared
+// memory, so the cost is O(selected keys) plus one coalesced mask read per 256 blocks instead of a serial mask load per
+// position. kp == 0: every position 0..pos. blockDim.x must be a multiple of 32 and <= 1024.
 extern "C" __global__ void fa_attn(const float* __restrict__ q, const float* __restrict__ qf,
                                    const float* __restrict__ pool, const u32* __restrict__ pages,
                                    const u8* __restrict__ mask, float* attn, int page_size, long long page_floats,
                                    int slot_floats, int layer, int n_head, int n_head_kv, int hd, int kv_dim, int kp,
                                    int pos0, int max_blocks, float scale) {
     __shared__ float red[32];
+    __shared__ int sel[1024];
+    __shared__ int wcnt[32];
     int t = blockIdx.x, h = blockIdx.y, tid = threadIdx.x;
     int pos = pos0 + t;
     int g = h / (n_head / n_head_kv);
@@ -180,20 +275,44 @@ extern "C" __global__ void fa_attn(const float* __restrict__ q, const float* __r
     int tail_lo = (kp > 0 && (pos + 1) % kp != 0) ? (pos / kp) * kp : pos + 1;
     float run_max = -INFINITY, l = 0.f, acc = 0.f;
     long long lbase = (long long)layer * page_size;
-    for (int m = 0; m <= pos; m++) {
-        if (kp > 0) {
-            int b = m / kp;
-            bool inc = (b < nd && mask[(long long)t * max_blocks + b]) || m >= tail_lo;
-            if (!inc) continue;
+    if (kp > 0) {
+        const u8* mk = mask + (long long)t * max_blocks;
+        int lane = tid & 31, w = tid >> 5, nw = blockDim.x >> 5;
+        for (int base = 0; base < nd; base += blockDim.x) {
+            int b = base + tid;
+            int f = (b < nd && mk[b]) ? 1 : 0;
+            unsigned bal = __ballot_sync(0xffffffffu, f);
+            if (lane == 0) wcnt[w] = __popc(bal);
+            __syncthreads();
+            int off = 0, total = 0;
+            for (int i = 0; i < nw; i++) {
+                if (i < w) off += wcnt[i];
+                total += wcnt[i];
+            }
+            if (f) sel[off + __popc(bal & ((1u << lane) - 1u))] = b;
+            __syncthreads();
+            for (int k = 0; k < total; k++) {
+                int bb = sel[k];
+                for (int j = 0; j < kp; j++) {
+                    int m = bb * kp + j;
+                    const float* slot = pool + (long long)pages[m / page_size] * page_floats +
+                                        (lbase + m % page_size) * slot_floats;
+                    fa_online(qd, slot + g * hd, slot + kv_dim + g * hd, scale, tid, red, run_max, l, acc);
+                }
+            }
+            __syncthreads();
         }
-        const float* slot = pool + (long long)pages[m / page_size] * page_floats + (lbase + m % page_size) * slot_floats;
-        float s = block_sum(qd * slot[g * hd + tid], red) * scale;
-        float newmax = fmaxf(run_max, s);
-        float corr = expf(run_max - newmax);
-        float p = expf(s - newmax);
-        l = l * corr + p;
-        acc = acc * corr + p * slot[kv_dim + g * hd + tid];
-        run_max = newmax;
+        for (int m = tail_lo; m <= pos; m++) {
+            const float* slot = pool + (long long)pages[m / page_size] * page_floats +
+                                (lbase + m % page_size) * slot_floats;
+            fa_online(qd, slot + g * hd, slot + kv_dim + g * hd, scale, tid, red, run_max, l, acc);
+        }
+    } else {
+        for (int m = 0; m <= pos; m++) {
+            const float* slot = pool + (long long)pages[m / page_size] * page_floats +
+                                (lbase + m % page_size) * slot_floats;
+            fa_online(qd, slot + g * hd, slot + kv_dim + g * hd, scale, tid, red, run_max, l, acc);
+        }
     }
     float o = acc / l;
     float gate = qf[(long long)t * n_head * 2 * hd + h * 2 * hd + hd + tid];
