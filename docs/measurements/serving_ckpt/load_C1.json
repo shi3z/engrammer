@@ -1,0 +1,120 @@
+{
+  "config": {
+    "url": "http://127.0.0.1:8094",
+    "endpoint": "chat",
+    "concurrency": 1,
+    "requests": 3,
+    "input_lens": [
+      8192
+    ],
+    "max_tokens": 128,
+    "turns": 3,
+    "stream": true,
+    "seed": 11,
+    "client_timeout_s": 1800.0
+  },
+  "wall_s": 41.2,
+  "requests_done": 3,
+  "ok": 3,
+  "errors": {},
+  "error_count": 0,
+  "timeouts": 0,
+  "timeout_rate": 0.0,
+  "output_tokens": 344,
+  "agg_output_tok_s": 8.35,
+  "ttft_ms": {
+    "n": 3,
+    "p50": 1762.65,
+    "p95": 30686.09,
+    "mean": 11123.97
+  },
+  "itl_ms_pooled": {
+    "n": 341,
+    "p50": 20.17,
+    "p95": 26.98,
+    "mean": 22.21
+  },
+  "itl_ms_per_request_p50": {
+    "n": 3,
+    "p50": 20.35,
+    "p95": 20.65,
+    "mean": 20.07
+  },
+  "itl_ms_per_request_p95": {
+    "n": 3,
+    "p50": 26.98,
+    "p95": 28.35,
+    "mean": 26.6
+  },
+  "per_request_tok_s": {
+    "n": 3,
+    "p50": 26.95,
+    "p95": 30.0,
+    "mean": 20.26
+  },
+  "request_latency_ms": {
+    "n": 3,
+    "p50": 4749.92,
+    "p95": 33519.06,
+    "mean": 13734.03
+  },
+  "tpot_ms": {
+    "n": 3,
+    "p50": 23.1,
+    "p95": 23.52,
+    "mean": 22.98
+  },
+  "prompt_tokens": {
+    "sum": 24763,
+    "mean": 8254.3
+  },
+  "by_input_len": {
+    "8192": {
+      "requests": 3,
+      "ok": 3,
+      "ttft_ms_p50": 1762.65,
+      "itl_ms_p50": 20.174535922706127
+    }
+  },
+  "per_request": [
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "length",
+      "prompt_tokens": 7907,
+      "output_tokens": 128,
+      "ttft_ms": 30686.09,
+      "total_ms": 33519.06,
+      "conv": 0,
+      "turn": 0,
+      "input_len": 8192
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 8203,
+      "output_tokens": 88,
+      "ttft_ms": 923.18,
+      "total_ms": 2933.11,
+      "conv": 0,
+      "turn": 1,
+      "input_len": 8192
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "length",
+      "prompt_tokens": 8653,
+      "output_tokens": 128,
+      "ttft_ms": 1762.65,
+      "total_ms": 4749.92,
+      "conv": 0,
+      "turn": 2,
+      "input_len": 8192
+    }
+  ]
+}
