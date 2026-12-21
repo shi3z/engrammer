@@ -564,7 +564,13 @@ struct Reject {
 }
 
 enum Cmd {
-    Submit { prompt: Vec<u32>, max_new: usize, events: mpsc::Sender<Ev>, reply: mpsc::Sender<Result<u64, Reject>> },
+    Submit {
+        prompt: Vec<u32>,
+        max_new: usize,
+        share: Option<usize>,
+        events: mpsc::Sender<Ev>,
+        reply: mpsc::Sender<Result<u64, Reject>>,
+    },
     Cancel { id: u64, why: &'static str },
 }
 
@@ -656,6 +662,17 @@ struct Snap {
     ckpt_skipped: u64,
     ckpt_store_ms: f64,
     ckpt_restore_ms: f64,
+    ckpt_gpu_budget_mib: usize,
+    ckpt_ssd_budget_mib: usize,
+    ckpt_gpu_bytes: usize,
+    ckpt_host_bytes: usize,
+    ckpt_ssd_bytes: usize,
+    ckpt_restores_gpu: u64,
+    ckpt_restores_host: u64,
+    ckpt_restores_ssd: u64,
+    ckpt_dedup_hits: u64,
+    ckpt_dedup_bytes: u64,
+    ckpt_demoted: u64,
 }
 
 impl Snap {
@@ -692,6 +709,17 @@ impl Snap {
                 ("evicted", Json::n(self.ckpt_evicted as f64)),
                 ("skipped", Json::n(self.ckpt_skipped as f64)),
                 ("store_ms_total", f(self.ckpt_store_ms)),
+                ("gpu_budget_mib", n(self.ckpt_gpu_budget_mib)),
+                ("ssd_budget_mib", n(self.ckpt_ssd_budget_mib)),
+                ("gpu_bytes", n(self.ckpt_gpu_bytes)),
+                ("host_bytes", n(self.ckpt_host_bytes)),
+                ("ssd_bytes", n(self.ckpt_ssd_bytes)),
+                ("restores_gpu", Json::n(self.ckpt_restores_gpu as f64)),
+                ("restores_host", Json::n(self.ckpt_restores_host as f64)),
+                ("restores_ssd", Json::n(self.ckpt_restores_ssd as f64)),
+                ("dedup_hits", Json::n(self.ckpt_dedup_hits as f64)),
+                ("bytes_deduplicated", Json::n(self.ckpt_dedup_bytes as f64)),
+                ("demoted", Json::n(self.ckpt_demoted as f64)),
                 ("restore_ms_total", f(self.ckpt_restore_ms)),
             ])),
             ("config", Json::obj(vec![
@@ -720,8 +748,30 @@ struct Args {
     vram_floor_mib: usize,
     seq_vram_mib: usize,
     queue_wait: Duration,
-    ckpt_mib: usize,
+    /// --ckpt-mib (host RAM for checkpoints); None = ckpt_ram_frac of MemAvailable at startup.
+    ckpt_mib: Option<usize>,
+    ckpt_ram_frac: f64,
+    ckpt_host_mib: usize,
+    ckpt_gpu_mib: usize,
+    ckpt_ssd_mib: usize,
+    ckpt_ssd_dir: Option<PathBuf>,
     shards: Vec<PathBuf>,
+}
+
+/// MemAvailable of /proc/meminfo in MiB (0 when unknown).
+fn mem_available_mib() -> usize {
+    std::fs::read_to_string("/proc/meminfo")
+        .ok()
+        .and_then(|t| t.lines().find(|l| l.starts_with("MemAvailable:")).map(|l| l.to_string()))
+        .and_then(|l| l.split_whitespace().nth(1).and_then(|kb| kb.parse::<usize>().ok()))
+        .map(|kb| kb / 1024)
+        .unwrap_or(0)
+}
+
+/// Free space of the file system holding `dir`, in bytes (`df`), or None when it cannot be read.
+fn dir_avail_bytes(dir: &std::path::Path) -> Option<u64> {
+    let out = std::process::Command::new("df").args(["-B1", "--output=avail"]).arg(dir).output().ok()?;
+    String::from_utf8_lossy(&out.stdout).lines().last()?.trim().parse::<u64>().ok()
 }
 
 fn parse_args(argv: &[String]) -> Result<Args, String> {
@@ -741,7 +791,12 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         vram_floor_mib: 24,
         seq_vram_mib: 64,
         queue_wait: Duration::from_secs(60),
-        ckpt_mib: 16384,
+        ckpt_mib: None,
+        ckpt_ram_frac: 0.5,
+        ckpt_host_mib: 0,
+        ckpt_gpu_mib: 0,
+        ckpt_ssd_mib: 0,
+        ckpt_ssd_dir: None,
         shards: vec![
             PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")),
             PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf")),
@@ -766,7 +821,13 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             "--vram-floor-mib" => a.vram_floor_mib = num(val()?)?,
             "--seq-vram-mib" => a.seq_vram_mib = num(val()?)?,
             "--queue-wait-s" => a.queue_wait = Duration::from_secs(num(val()?)? as u64),
-            "--ckpt-mib" => a.ckpt_mib = num(val()?)?,
+            "--ckpt-mib" => a.ckpt_mib = Some(num(val()?)?),
+            "--ckpt-ram-frac" => {
+                a.ckpt_ram_frac = val()?.parse::<f64>().map_err(|_| "--ckpt-ram-frac: not a number".to_string())?
+            }
+            "--ckpt-gpu-mib" => a.ckpt_gpu_mib = num(val()?)?,
+            "--ckpt-ssd-mib" => a.ckpt_ssd_mib = num(val()?)?,
+            "--ckpt-ssd-dir" => a.ckpt_ssd_dir = Some(PathBuf::from(val()?)),
             "-h" | "--help" => return Err("usage: serve_http [--host H] [--port P] [--mapped M] [--slots S] [--kv-pages N] \
                  [--chunk C] [--cap B] [--queue-max Q] [--req-timeout-s T] [--queue-wait-s W] [--ckpt-mib K] \
                  [--max-new-cap N] [--vram-floor-mib F] [--seq-vram-mib V]".into()),
@@ -777,6 +838,13 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
     if a.cap == 0 || a.chunk == 0 || a.kv_pages == 0 || a.queue_max == 0 || a.max_new_cap == 0 {
         return Err("--cap, --chunk, --kv-pages, --queue-max and --max-new-cap must be at least 1".into());
     }
+    if !(0.0..=1.0).contains(&a.ckpt_ram_frac) {
+        return Err("--ckpt-ram-frac must be in 0..1".into());
+    }
+    if a.ckpt_ssd_mib > 0 && a.ckpt_ssd_dir.is_none() {
+        return Err("--ckpt-ssd-mib needs --ckpt-ssd-dir".into());
+    }
+    a.ckpt_host_mib = a.ckpt_mib.unwrap_or_else(|| (mem_available_mib() as f64 * a.ckpt_ram_frac) as usize);
     Ok(a)
 }
 
@@ -816,7 +884,10 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
         return drop(ready.send(Err(format!("warm-up: {e}"))));
     }
     // checkpoints start after the warm-up (its prompt is not a conversation); stats count the served requests only
-    sched.cfg.ckpt_budget = a.ckpt_mib * MIB;
+    sched.cfg.ckpt_budget = a.ckpt_host_mib * MIB;
+    sched.cfg.ckpt_gpu_budget = a.ckpt_gpu_mib * MIB;
+    sched.cfg.ckpt_ssd_budget = a.ckpt_ssd_mib * MIB;
+    sched.cfg.ckpt_ssd_dir = a.ckpt_ssd_dir.clone();
     sched.stats = Stats { min_free_vram: usize::MAX, ..Default::default() };
     let _ = ready.send(Ok(()));
 
@@ -829,7 +900,9 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
         chunk: a.chunk,
         req_timeout_s: a.req_timeout.as_secs_f64(),
         queue_wait_s: a.queue_wait.as_secs_f64(),
-        ckpt_budget_mib: a.ckpt_mib,
+        ckpt_budget_mib: a.ckpt_host_mib,
+        ckpt_gpu_budget_mib: a.ckpt_gpu_mib,
+        ckpt_ssd_budget_mib: a.ckpt_ssd_mib,
         ..Default::default()
     };
     let mut head: Option<(u64, Instant)> = None;
@@ -855,7 +928,7 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
         }
         for c in cmds {
             match c {
-                Cmd::Submit { prompt, max_new, events, reply } => {
+                Cmd::Submit { prompt, max_new, share, events, reply } => {
                     let need = (prompt.len() + max_new).div_ceil(PAGE_SIZE);
                     let free = m.vram_free_total().0;
                     let head_waited = head.map(|(_, t)| t.elapsed()).unwrap_or_default();
@@ -864,8 +937,12 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
                         .and_then(|()| {
                             let id = next_id;
                             next_id += 1;
-                            sched.submit(&m, Request { id, prompt, max_new })
-                                .map_err(|e| Reject { status: 413, code: "request_too_large", msg: e })?;
+                            let req = Request { id, prompt, max_new };
+                            let sent = match share {
+                                Some(n) => sched.submit_shared(&m, req, vec![n]),
+                                None => sched.submit(&m, req),
+                            };
+                            sent.map_err(|e| Reject { status: 413, code: "request_too_large", msg: e })?;
                             inflight.insert(id, Inflight { events, deadline: Instant::now() + a.req_timeout });
                             Ok(id)
                         });
@@ -989,6 +1066,16 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
             snap.ckpt_skipped = sched.stats.checkpoint_skipped;
             snap.ckpt_store_ms = sched.stats.checkpoint_store_ms;
             snap.ckpt_restore_ms = sched.stats.checkpoint_restore_ms;
+            let (g, h, sd) = sched.checkpoint_bytes_by_tier();
+            snap.ckpt_gpu_bytes = g;
+            snap.ckpt_host_bytes = h;
+            snap.ckpt_ssd_bytes = sd;
+            snap.ckpt_restores_gpu = sched.stats.restores_gpu;
+            snap.ckpt_restores_host = sched.stats.restores_host;
+            snap.ckpt_restores_ssd = sched.stats.restores_ssd;
+            snap.ckpt_dedup_hits = sched.stats.dedup_hits;
+            snap.ckpt_dedup_bytes = sched.stats.bytes_deduplicated;
+            snap.ckpt_demoted = sched.stats.demoted;
             *metrics.lock().expect("metrics lock") = snap.clone();
         }
 
@@ -1024,6 +1111,7 @@ enum Endpoint {
 }
 
 struct Ctx {
+    chunk: usize,
     cmd: mpsc::Sender<Cmd>,
     tok: Arc<Tokenizer>,
     metrics: Arc<Mutex<Snap>>,
@@ -1034,6 +1122,7 @@ struct Parsed {
     prompt: Vec<u32>,
     max_new: usize,
     stream: bool,
+    share: Option<usize>,
 }
 
 fn role_of(s: &str) -> Option<chat::Role> {
@@ -1108,7 +1197,19 @@ fn parse_completion(ctx: &Ctx, body: &[u8], ep: Endpoint) -> Result<Parsed, Stri
     if prompt.is_empty() {
         return Err("prompt tokenizes to zero tokens".into());
     }
-    Ok(Parsed { prompt, max_new, stream })
+    // share_prefix_tokens (not part of the OpenAI API): store one checkpoint for the first N prompt tokens, shared
+    let share = match v.get("share_prefix_tokens") {
+        None | Some(Json::Null) => None,
+        Some(x) => {
+            let n = x.as_u64().ok_or("share_prefix_tokens must be an integer")? as usize;
+            if n == 0 || n % ctx.chunk != 0 || n >= prompt.len() {
+                return Err(format!("share_prefix_tokens must be a multiple of {} inside the prompt ({} tokens)",
+                                   ctx.chunk, prompt.len()));
+            }
+            Some(n)
+        }
+    };
+    Ok(Parsed { prompt, max_new, stream, share })
 }
 
 fn finish_reason(stop: StopReason) -> &'static str {
@@ -1187,7 +1288,9 @@ fn completion(s: &mut TcpStream, ctx: &Ctx, body: &[u8], ep: Endpoint) {
     let streaming = p.stream;
     let (ev_tx, ev_rx) = mpsc::channel();
     let (rep_tx, rep_rx) = mpsc::channel();
-    if ctx.cmd.send(Cmd::Submit { prompt: p.prompt, max_new: p.max_new, events: ev_tx, reply: rep_tx }).is_err() {
+    if ctx.cmd.send(Cmd::Submit { prompt: p.prompt, max_new: p.max_new, share: p.share, events: ev_tx, reply: rep_tx })
+        .is_err()
+    {
         let _ = respond_json(s, 503, &err_json("unavailable", "scheduler is not running"));
         return;
     }
@@ -1346,6 +1449,21 @@ fn main() {
             std::process::exit(64);
         }
     };
+    if let Some(dir) = &args.ckpt_ssd_dir {
+        if let Err(e) = std::fs::create_dir_all(dir) {
+            eprintln!("--ckpt-ssd-dir {}: {e}", dir.display());
+            std::process::exit(64);
+        }
+        let want = args.ckpt_ssd_mib as u64 * MIB as u64;
+        match dir_avail_bytes(dir) {
+            Some(avail) if avail >= want => {}
+            avail => {
+                eprintln!("--ckpt-ssd-dir {}: {} MiB free, {} MiB requested", dir.display(),
+                          avail.unwrap_or(0) / MIB as u64, args.ckpt_ssd_mib);
+                std::process::exit(64);
+            }
+        }
+    }
     let tok = match Tokenizer::open(&args.shards) {
         Ok(t) => Arc::new(t),
         Err(e) => {
@@ -1385,7 +1503,7 @@ fn main() {
     let _ = std::io::stdout().flush();
 
     let conns = Arc::new(AtomicUsize::new(0));
-    let ctx = Arc::new(Ctx { cmd: cmd_tx, tok, metrics, max_new_cap: args.max_new_cap });
+    let ctx = Arc::new(Ctx { chunk: args.chunk, cmd: cmd_tx, tok, metrics, max_new_cap: args.max_new_cap });
     for stream in listener.incoming() {
         let Ok(stream) = stream else { continue };
         if conns.load(Ordering::SeqCst) >= MAX_CONNS {

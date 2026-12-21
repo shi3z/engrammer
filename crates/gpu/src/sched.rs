@@ -14,10 +14,13 @@
 //!
 //! Generated ids exclude the stop id that ended the sequence. Sampling is greedy (lowest index on ties).
 use std::collections::{HashMap, VecDeque};
+use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::time::Instant;
 
 use engrammer_backend_cuda::runtime::stats;
 use engrammer_backend_cuda::runtime::PinnedBuf;
+use engrammer_backend_cuda::DeviceBuf;
 
 use crate::forward::{GpuModel, Sequence};
 use crate::sample::STOP_IDS;
@@ -39,8 +42,20 @@ pub struct SchedConfig {
     pub chunk: usize,
     /// Maximum prompt tokens fed per scheduler step (one chunk per step; the chunk is at most this long).
     pub prefill_budget: usize,
-    /// Device bytes the turn checkpoints may hold (LRU, see `store_turn`). 0 = no checkpoints are stored.
+    /// Host bytes the checkpoints may hold (pinned memory; LRU). 0 = no host tier.
     pub ckpt_budget: usize,
+    /// Device bytes for the GPU tier (most recent checkpoints, restored device to device). 0 = no GPU tier.
+    pub ckpt_gpu_budget: usize,
+    /// Bytes for the SSD tier (files in `ckpt_ssd_dir`); needs `ckpt_ssd_dir`. 0 = no SSD tier.
+    pub ckpt_ssd_budget: usize,
+    pub ckpt_ssd_dir: Option<PathBuf>,
+}
+
+impl SchedConfig {
+    /// True when checkpoints are stored in any tier.
+    pub fn ckpt_enabled(&self) -> bool {
+        self.ckpt_budget > 0 || self.ckpt_gpu_budget > 0 || (self.ckpt_ssd_budget > 0 && self.ckpt_ssd_dir.is_some())
+    }
 }
 
 impl Default for SchedConfig {
@@ -53,6 +68,9 @@ impl Default for SchedConfig {
             chunk: 64,
             prefill_budget: 128,
             ckpt_budget: 0,
+            ckpt_gpu_budget: 0,
+            ckpt_ssd_budget: 0,
+            ckpt_ssd_dir: None,
         }
     }
 }
@@ -82,88 +100,122 @@ pub struct Finished {
     pub times: Vec<Instant>,
 }
 
-/// Turn checkpoint in pinned host memory: the state of a sequence after exactly `tokens` (the KV pages of the prefix in
-/// logical order, the recurrent and conv states of every recurrent layer, the PLE history and its last ids). `capture`
-/// copies device to host; `restore` copies host to the device state of a fresh sequence, so every restored sequence owns
-/// its device state and nothing is shared between checkpoints and sequences. Dropping the checkpoint frees the host
-/// buffers (`PinnedBuf::drop`).
+/// Where a checkpoint's state lives: device memory, pinned host memory, or a file on disk.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tier {
+    Gpu,
+    Host,
+    Ssd,
+}
+
+/// Device-resident state of a checkpoint (GPU tier).
+struct DevState {
+    kv: DeviceBuf,
+    lin: Vec<Option<(DeviceBuf, DeviceBuf)>>,
+    ple: Option<DeviceBuf>,
+}
+
+/// Pinned host state of a checkpoint (host tier).
+struct HostState {
+    kv: PinnedBuf,
+    lin: Vec<Option<(PinnedBuf, PinnedBuf)>>,
+    ple: Option<PinnedBuf>,
+}
+
+/// Raw bytes in a file, in the order kv, then (recurrent, conv) per recurrent layer, then the PLE history (SSD tier).
+/// The file is removed when the state is dropped.
+struct SsdState {
+    path: PathBuf,
+    kv_bytes: usize,
+    lin: Vec<Option<(usize, usize)>>,
+    ple_bytes: usize,
+}
+
+impl Drop for SsdState {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+enum Body {
+    Gpu(DevState),
+    Host(HostState),
+    Ssd(SsdState),
+}
+
+/// State of a sequence after exactly `tokens`: KV pages of the prefix (logical order), the recurrent and conv state of
+/// every recurrent layer, the PLE history and its last ids. A restore always writes into the fresh device state of the
+/// restoring sequence (device-to-device from the GPU tier, host-to-device otherwise), so no device memory is shared
+/// between a checkpoint and the sequences restored from it.
 pub struct Checkpoint {
     pub tokens: Vec<u32>,
     pages: usize,
-    kv: PinnedBuf,
-    lin: Vec<Option<(PinnedBuf, PinnedBuf)>>,
-    ple_hist: Option<PinnedBuf>,
-    ple_bytes: usize,
+    body: Body,
     ple_prev: Vec<u32>,
-    /// Logical clock of the last hit or store (LRU order under the budget).
+    size: usize,
+    /// Logical clock of the last hit or store (LRU order within a tier).
     pub last_used: u64,
+    /// Restores served from this entry; stores that found the same prefix already stored (dedup) count here too.
+    pub refs: u64,
+    /// A shared-prefix boundary (see `submit_shared`): never superseded by a conversation's turn store.
+    pub shared: bool,
 }
 
 impl Checkpoint {
-    /// Host bytes held by the checkpoint (KV pages, linear states, PLE history).
+    /// Bytes of the state (KV pages, linear states, PLE history), in whichever tier it lives.
     pub fn bytes(&self) -> usize {
-        self.kv.bytes
-            + self.lin.iter().flatten().map(|(r, c)| r.bytes + c.bytes).sum::<usize>()
-            + self.ple_bytes
+        self.size
     }
 
-    /// Copies the state of `seq` (which must have consumed exactly `tokens`) to pinned host buffers.
+    pub fn tier(&self) -> Tier {
+        match self.body {
+            Body::Gpu(_) => Tier::Gpu,
+            Body::Host(_) => Tier::Host,
+            Body::Ssd(_) => Tier::Ssd,
+        }
+    }
+
+    /// Copies the state of `seq` (which must have consumed exactly `tokens`) into pinned host memory (host tier).
     pub fn capture(m: &mut GpuModel, seq: &Sequence, tokens: &[u32]) -> Result<Self, String> {
         if tokens.is_empty() || seq.pos != tokens.len() {
             return Err(format!("checkpoint: prefix {} tokens does not match sequence position {}", tokens.len(), seq.pos));
         }
-        // the copies are queued on the stream: wait for them before returning, also on error, so that no host buffer
-        // is freed while a copy into it is still in flight
-        let built = Self::copy_out(m, seq, tokens);
+        let pages = tokens.len().div_ceil(m.limits.page_size);
+        let built = host_from_seq(m, seq, pages);
         let synced = m.s.sync();
-        let ck = built?;
+        let h = built?;
         synced?;
-        Ok(ck)
+        Ok(Self::new(tokens, pages, Body::Host(h), seq))
     }
 
-    fn copy_out(m: &mut GpuModel, seq: &Sequence, tokens: &[u32]) -> Result<Self, String> {
-        let ps = m.limits.page_size;
-        // whole pages; a partly filled last page is copied whole (positions past `pos` are not read)
-        let pages = tokens.len().div_ceil(ps);
-        let pb = m.pool.cfg.page_bytes();
-        let kv = m.gpu.pinned(pages * pb)?;
-        for j in 0..pages {
-            let src = m.pool.page_ptr(seq.table.pages()[j]);
-            m.gpu.d2h_async(unsafe { (kv.ptr as *mut u8).add(j * pb) }, src, pb, &m.s)?;
-        }
-        let mut lin = Vec::with_capacity(seq.lin.len());
-        for st in &seq.lin {
-            lin.push(match st {
-                None => None,
-                Some(s) => {
-                    let r = m.gpu.pinned(s.recurrent.bytes)?;
-                    let c = m.gpu.pinned(s.conv.bytes)?;
-                    m.gpu.d2h_async(r.ptr as *mut u8, s.recurrent.ptr, s.recurrent.bytes, &m.s)?;
-                    m.gpu.d2h_async(c.ptr as *mut u8, s.conv.ptr, s.conv.bytes, &m.s)?;
-                    Some((r, c))
-                }
-            });
-        }
-        let ple_bytes = seq.ple.hist.bytes;
-        let ple_hist = if ple_bytes > 0 {
-            let h = m.gpu.pinned(ple_bytes)?;
-            m.gpu.d2h_async(h.ptr as *mut u8, seq.ple.hist.ptr, ple_bytes, &m.s)?;
-            Some(h)
-        } else {
-            None
-        };
-        Ok(Self { tokens: tokens.to_vec(), pages, kv, lin, ple_hist, ple_bytes, ple_prev: seq.ple.prev.clone(), last_used: 0 })
+    fn new(tokens: &[u32], pages: usize, body: Body, seq: &Sequence) -> Self {
+        let size = body_bytes(&body);
+        Self { tokens: tokens.to_vec(), pages, body, ple_prev: seq.ple.prev.clone(), size, last_used: 0, refs: 0, shared: false }
     }
 
     /// Restores the checkpoint into a fresh sequence (from `new_sequence`, position 0, no pages): reserves the prefix
-    /// pages, copies host to device (KV pages, linear states, PLE history) and sets the position to the prefix length.
+    /// pages, copies the state into the sequence's own device buffers, and sets the position to the prefix length.
     pub fn restore(&self, m: &mut GpuModel, seq: &mut Sequence) -> Result<(), String> {
-        if seq.pos != 0 || !seq.table.is_empty() || seq.lin.len() != self.lin.len() {
+        if seq.pos != 0 || !seq.table.is_empty() || seq.lin.len() != self.lin_len() {
             return Err("checkpoint restore: sequence is not fresh".into());
         }
         // reserve exactly the prefix length: the table length then equals `pos` (a page multiple would not)
         seq.table.reserve(&m.gpu, &mut m.pool, &m.s, self.tokens.len())?;
-        let copied = self.copy_in(m, seq);
+        let copied = match &self.body {
+            Body::Gpu(d) => copy_in_dev(m, seq, self.pages, d),
+            Body::Host(h) => copy_in_host(m, seq, self.pages, h),
+            Body::Ssd(f) => {
+                // read the file into pinned buffers; they must outlive the copies, so wait before they are dropped
+                match ssd_read(m, f) {
+                    Ok(h) => {
+                        let r = copy_in_host(m, seq, self.pages, &h);
+                        let sy = m.s.sync();
+                        r.and(sy)
+                    }
+                    Err(e) => Err(e),
+                }
+            }
+        };
         let synced = m.s.sync();
         copied?;
         synced?;
@@ -172,41 +224,263 @@ impl Checkpoint {
         Ok(())
     }
 
-    fn copy_in(&self, m: &mut GpuModel, seq: &mut Sequence) -> Result<(), String> {
-        let pb = m.pool.cfg.page_bytes();
-        for j in 0..self.pages {
-            let dst = m.pool.page_ptr(seq.table.pages()[j]);
-            m.gpu.h2d_async(dst, unsafe { (self.kv.ptr as *const u8).add(j * pb) }, pb, &m.s)?;
+    fn lin_len(&self) -> usize {
+        match &self.body {
+            Body::Gpu(d) => d.lin.len(),
+            Body::Host(h) => h.lin.len(),
+            Body::Ssd(f) => f.lin.len(),
         }
-        for (st, cp) in seq.lin.iter().zip(&self.lin) {
-            match (st, cp) {
-                (Some(s), Some((r, c))) => {
-                    m.gpu.h2d_async(s.recurrent.ptr, r.ptr as *const u8, r.bytes, &m.s)?;
-                    m.gpu.h2d_async(s.conv.ptr, c.ptr as *const u8, c.bytes, &m.s)?;
-                }
-                (None, None) => {}
-                _ => return Err("checkpoint restore: layer kinds differ".into()),
-            }
-        }
-        match &self.ple_hist {
-            Some(h) => {
-                if seq.ple.hist.bytes != self.ple_bytes {
-                    return Err("checkpoint restore: PLE history size differs".into());
-                }
-                m.gpu.h2d_async(seq.ple.hist.ptr, h.ptr as *const u8, self.ple_bytes, &m.s)?;
-            }
-            None => {
-                if seq.ple.hist.bytes != 0 {
-                    return Err("checkpoint restore: PLE history size differs".into());
-                }
-            }
+    }
+
+    /// Releases the state: device buffers are freed, host buffers and the SSD file are released on drop.
+    pub fn free(self, m: &GpuModel) -> Result<(), String> {
+        if let Body::Gpu(d) = self.body {
+            free_dev(m, d)?;
         }
         Ok(())
     }
+}
 
-    /// Releases the checkpoint (its host buffers are freed on drop).
-    pub fn free(self, _m: &GpuModel) -> Result<(), String> {
-        Ok(())
+fn body_bytes(b: &Body) -> usize {
+    match b {
+        Body::Gpu(d) => dev_bytes(d),
+        Body::Host(h) => host_bytes(h),
+        Body::Ssd(f) => f.kv_bytes + f.lin.iter().flatten().map(|(r, c)| r + c).sum::<usize>() + f.ple_bytes,
+    }
+}
+
+fn dev_bytes(d: &DevState) -> usize {
+    d.kv.bytes + d.lin.iter().flatten().map(|(r, c)| r.bytes + c.bytes).sum::<usize>() + d.ple.as_ref().map_or(0, |p| p.bytes)
+}
+
+fn host_bytes(h: &HostState) -> usize {
+    h.kv.bytes + h.lin.iter().flatten().map(|(r, c)| r.bytes + c.bytes).sum::<usize>() + h.ple.as_ref().map_or(0, |p| p.bytes)
+}
+
+/// Device state of `seq`'s first `pages` pages and linear states (queued on the stream; the caller syncs).
+fn dev_from_seq(m: &mut GpuModel, seq: &Sequence, pages: usize) -> Result<DevState, String> {
+    let pb = m.pool.cfg.page_bytes();
+    let kv = m.gpu.alloc(pages * pb)?;
+    for j in 0..pages {
+        let src = m.pool.page_ptr(seq.table.pages()[j]);
+        m.gpu.d2d_async(kv.ptr + (j * pb) as u64, src, pb, &m.s)?;
+    }
+    let mut lin = Vec::with_capacity(seq.lin.len());
+    for st in &seq.lin {
+        lin.push(match st {
+            None => None,
+            Some(s) => {
+                let r = m.gpu.alloc(s.recurrent.bytes)?;
+                let c = m.gpu.alloc(s.conv.bytes)?;
+                m.gpu.d2d_async(r.ptr, s.recurrent.ptr, s.recurrent.bytes, &m.s)?;
+                m.gpu.d2d_async(c.ptr, s.conv.ptr, s.conv.bytes, &m.s)?;
+                Some((r, c))
+            }
+        });
+    }
+    let ple = if seq.ple.hist.bytes > 0 {
+        let h = m.gpu.alloc(seq.ple.hist.bytes)?;
+        m.gpu.d2d_async(h.ptr, seq.ple.hist.ptr, seq.ple.hist.bytes, &m.s)?;
+        Some(h)
+    } else {
+        None
+    };
+    Ok(DevState { kv, lin, ple })
+}
+
+/// Pinned host state of `seq` (device-to-host copies queued; the caller syncs).
+fn host_from_seq(m: &mut GpuModel, seq: &Sequence, pages: usize) -> Result<HostState, String> {
+    let pb = m.pool.cfg.page_bytes();
+    let kv = m.gpu.pinned(pages * pb)?;
+    for j in 0..pages {
+        let src = m.pool.page_ptr(seq.table.pages()[j]);
+        m.gpu.d2h_async(unsafe { (kv.ptr as *mut u8).add(j * pb) }, src, pb, &m.s)?;
+    }
+    let mut lin = Vec::with_capacity(seq.lin.len());
+    for st in &seq.lin {
+        lin.push(match st {
+            None => None,
+            Some(s) => {
+                let r = m.gpu.pinned(s.recurrent.bytes)?;
+                let c = m.gpu.pinned(s.conv.bytes)?;
+                m.gpu.d2h_async(r.ptr as *mut u8, s.recurrent.ptr, s.recurrent.bytes, &m.s)?;
+                m.gpu.d2h_async(c.ptr as *mut u8, s.conv.ptr, s.conv.bytes, &m.s)?;
+                Some((r, c))
+            }
+        });
+    }
+    let ple = if seq.ple.hist.bytes > 0 {
+        let h = m.gpu.pinned(seq.ple.hist.bytes)?;
+        m.gpu.d2h_async(h.ptr as *mut u8, seq.ple.hist.ptr, seq.ple.hist.bytes, &m.s)?;
+        Some(h)
+    } else {
+        None
+    };
+    Ok(HostState { kv, lin, ple })
+}
+
+/// Pinned host copy of a device state (GPU tier to host tier); synchronises before returning.
+fn host_from_dev(m: &mut GpuModel, d: &DevState, pages: usize) -> Result<HostState, String> {
+    let pb = m.pool.cfg.page_bytes();
+    let kv = m.gpu.pinned(d.kv.bytes)?;
+    for j in 0..pages {
+        m.gpu.d2h_async(unsafe { (kv.ptr as *mut u8).add(j * pb) }, d.kv.ptr + (j * pb) as u64, pb, &m.s)?;
+    }
+    let mut lin = Vec::with_capacity(d.lin.len());
+    for st in &d.lin {
+        lin.push(match st {
+            None => None,
+            Some((r, c)) => {
+                let hr = m.gpu.pinned(r.bytes)?;
+                let hc = m.gpu.pinned(c.bytes)?;
+                m.gpu.d2h_async(hr.ptr as *mut u8, r.ptr, r.bytes, &m.s)?;
+                m.gpu.d2h_async(hc.ptr as *mut u8, c.ptr, c.bytes, &m.s)?;
+                Some((hr, hc))
+            }
+        });
+    }
+    let ple = match &d.ple {
+        Some(p) => {
+            let h = m.gpu.pinned(p.bytes)?;
+            m.gpu.d2h_async(h.ptr as *mut u8, p.ptr, p.bytes, &m.s)?;
+            Some(h)
+        }
+        None => None,
+    };
+    let synced = m.s.sync();
+    synced?;
+    Ok(HostState { kv, lin, ple })
+}
+
+fn free_dev(m: &GpuModel, d: DevState) -> Result<(), String> {
+    m.gpu.free(d.kv)?;
+    for (r, c) in d.lin.into_iter().flatten() {
+        m.gpu.free(r)?;
+        m.gpu.free(c)?;
+    }
+    if let Some(p) = d.ple {
+        m.gpu.free(p)?;
+    }
+    Ok(())
+}
+
+fn copy_in_dev(m: &mut GpuModel, seq: &mut Sequence, pages: usize, d: &DevState) -> Result<(), String> {
+    let pb = m.pool.cfg.page_bytes();
+    for j in 0..pages {
+        let dst = m.pool.page_ptr(seq.table.pages()[j]);
+        m.gpu.d2d_async(dst, d.kv.ptr + (j * pb) as u64, pb, &m.s)?;
+    }
+    for (st, cp) in seq.lin.iter().zip(&d.lin) {
+        match (st, cp) {
+            (Some(s), Some((r, c))) => {
+                m.gpu.d2d_async(s.recurrent.ptr, r.ptr, r.bytes, &m.s)?;
+                m.gpu.d2d_async(s.conv.ptr, c.ptr, c.bytes, &m.s)?;
+            }
+            (None, None) => {}
+            _ => return Err("checkpoint restore: layer kinds differ".into()),
+        }
+    }
+    ple_check(seq, d.ple.as_ref().map(|p| p.bytes))?;
+    if let Some(p) = &d.ple {
+        m.gpu.d2d_async(seq.ple.hist.ptr, p.ptr, p.bytes, &m.s)?;
+    }
+    Ok(())
+}
+
+fn copy_in_host(m: &mut GpuModel, seq: &mut Sequence, pages: usize, h: &HostState) -> Result<(), String> {
+    let pb = m.pool.cfg.page_bytes();
+    for j in 0..pages {
+        let dst = m.pool.page_ptr(seq.table.pages()[j]);
+        m.gpu.h2d_async(dst, unsafe { (h.kv.ptr as *const u8).add(j * pb) }, pb, &m.s)?;
+    }
+    for (st, cp) in seq.lin.iter().zip(&h.lin) {
+        match (st, cp) {
+            (Some(s), Some((r, c))) => {
+                m.gpu.h2d_async(s.recurrent.ptr, r.ptr as *const u8, r.bytes, &m.s)?;
+                m.gpu.h2d_async(s.conv.ptr, c.ptr as *const u8, c.bytes, &m.s)?;
+            }
+            (None, None) => {}
+            _ => return Err("checkpoint restore: layer kinds differ".into()),
+        }
+    }
+    ple_check(seq, h.ple.as_ref().map(|p| p.bytes))?;
+    if let Some(p) = &h.ple {
+        m.gpu.h2d_async(seq.ple.hist.ptr, p.ptr as *const u8, p.bytes, &m.s)?;
+    }
+    Ok(())
+}
+
+fn ple_check(seq: &Sequence, bytes: Option<usize>) -> Result<(), String> {
+    let want = bytes.unwrap_or(0);
+    if seq.ple.hist.bytes != want {
+        return Err("checkpoint restore: PLE history size differs".into());
+    }
+    Ok(())
+}
+
+/// Writes a host state to `path` (SSD tier).
+fn ssd_write(path: &PathBuf, h: &HostState) -> Result<SsdState, String> {
+    let mut f = std::fs::File::create(path).map_err(|e| format!("ckpt file {}: {e}", path.display()))?;
+    let w = |f: &mut std::fs::File, b: &PinnedBuf| f.write_all(b.as_slice()).map_err(|e| format!("ckpt write: {e}"));
+    w(&mut f, &h.kv)?;
+    let mut lin = Vec::with_capacity(h.lin.len());
+    for st in &h.lin {
+        lin.push(match st {
+            None => None,
+            Some((r, c)) => {
+                w(&mut f, r)?;
+                w(&mut f, c)?;
+                Some((r.bytes, c.bytes))
+            }
+        });
+    }
+    let ple_bytes = match &h.ple {
+        Some(p) => {
+            w(&mut f, p)?;
+            p.bytes
+        }
+        None => 0,
+    };
+    f.sync_all().map_err(|e| format!("ckpt sync: {e}"))?;
+    Ok(SsdState { path: path.clone(), kv_bytes: h.kv.bytes, lin, ple_bytes })
+}
+
+/// Reads an SSD state back into pinned host buffers.
+fn ssd_read(m: &mut GpuModel, s: &SsdState) -> Result<HostState, String> {
+    let mut f = std::fs::File::open(&s.path).map_err(|e| format!("ckpt file {}: {e}", s.path.display()))?;
+    let mut rd = |n: usize| -> Result<PinnedBuf, String> {
+        let mut b = m.gpu.pinned(n)?;
+        f.read_exact(b.as_mut_slice()).map_err(|e| format!("ckpt read: {e}"))?;
+        Ok(b)
+    };
+    let kv = rd(s.kv_bytes)?;
+    let mut lin = Vec::with_capacity(s.lin.len());
+    for st in &s.lin {
+        lin.push(match st {
+            None => None,
+            Some((r, c)) => Some((rd(*r)?, rd(*c)?)),
+        });
+    }
+    let ple = if s.ple_bytes > 0 { Some(rd(s.ple_bytes)?) } else { None };
+    Ok(HostState { kv, lin, ple })
+}
+
+/// Tiered checkpoint store: entries keyed by the hash of their token prefix (a prefix is stored once and referenced).
+#[derive(Default)]
+pub struct CkptStore {
+    map: HashMap<u64, Checkpoint>,
+    clock: u64,
+    ssd_seq: u64,
+}
+
+impl CkptStore {
+    fn used(&self, t: Tier) -> usize {
+        self.map.values().filter(|c| c.tier() == t).map(|c| c.size).sum()
+    }
+
+    /// Bytes per tier: (gpu, host, ssd).
+    pub fn bytes_by_tier(&self) -> (usize, usize, usize) {
+        (self.used(Tier::Gpu), self.used(Tier::Host), self.used(Tier::Ssd))
     }
 }
 
@@ -342,6 +616,15 @@ pub struct Stats {
     /// Wall time (ms) spent capturing turn checkpoints and restoring them at admission (cumulative).
     pub checkpoint_store_ms: f64,
     pub checkpoint_restore_ms: f64,
+    /// Restores by the tier the entry was in.
+    pub restores_gpu: u64,
+    pub restores_host: u64,
+    pub restores_ssd: u64,
+    /// Stores that found the prefix already stored (no copy), and the bytes that were not copied.
+    pub dedup_hits: u64,
+    pub bytes_deduplicated: u64,
+    /// Entries demoted to a lower tier (GPU to host, host to SSD).
+    pub demoted: u64,
 }
 
 pub struct Scheduler {
@@ -351,10 +634,11 @@ pub struct Scheduler {
     finished: Vec<Finished>,
     reserved_pages: usize,
     order: u64,
-    checkpoints: HashMap<u64, Checkpoint>,
+    ckpts: CkptStore,
+    /// Shared-prefix boundaries per request id (prefix lengths to store once; see `submit_shared`).
+    bounds: HashMap<u64, Vec<usize>>,
     /// Tokens emitted since the last `take_emitted` (serving layer), as (request id, token id).
     emitted: Vec<(u64, u32)>,
-    ckpt_clock: u64,
     pub stats: Stats,
 }
 
@@ -426,6 +710,166 @@ pub fn lru_victims(entries: &[(u64, usize, u64)], total: usize, incoming: usize,
     out
 }
 
+fn drop_entry(st: &mut CkptStore, m: &GpuModel, key: u64) -> Result<(), String> {
+    match st.map.remove(&key) {
+        Some(c) => c.free(m),
+        None => Ok(()),
+    }
+}
+
+fn ssd_path(cfg: &SchedConfig, st: &mut CkptStore, key: u64) -> Option<PathBuf> {
+    let dir = cfg.ckpt_ssd_dir.as_ref()?;
+    st.ssd_seq += 1;
+    Some(dir.join(format!("ckpt-{key:016x}-{}.bin", st.ssd_seq)))
+}
+
+/// Frees room for `incoming` bytes in `tier` by demoting least recently used entries (GPU to host, host to SSD; an
+/// entry that cannot move further is evicted).
+fn make_room(st: &mut CkptStore, cfg: &SchedConfig, m: &mut GpuModel, stats: &mut Stats, tier: Tier,
+             incoming: usize) -> Result<(), String> {
+    let budget = match tier {
+        Tier::Gpu => cfg.ckpt_gpu_budget,
+        Tier::Host => cfg.ckpt_budget,
+        Tier::Ssd => cfg.ckpt_ssd_budget,
+    };
+    while st.used(tier) + incoming > budget {
+        let victim = st.map.iter()
+            .filter(|(_, c)| c.tier() == tier)
+            .min_by_key(|(_, c)| c.last_used)
+            .map(|(k, _)| *k);
+        match victim {
+            Some(k) => demote(st, cfg, m, stats, k)?,
+            None => break,
+        }
+    }
+    Ok(())
+}
+
+/// Moves one entry down a tier (or evicts it when the lower tier has no budget for it).
+fn demote(st: &mut CkptStore, cfg: &SchedConfig, m: &mut GpuModel, stats: &mut Stats, key: u64) -> Result<(), String> {
+    let Some(c) = st.map.remove(&key) else { return Ok(()) };
+    let Checkpoint { tokens, pages, body, ple_prev, size, last_used, refs, shared } = c;
+    let body = match body {
+        Body::Gpu(d) => {
+            if cfg.ckpt_budget < size {
+                free_dev(m, d)?;
+                stats.checkpoint_evicted += 1;
+                return Ok(());
+            }
+            make_room(st, cfg, m, stats, Tier::Host, size)?;
+            let h = host_from_dev(m, &d, pages)?;
+            free_dev(m, d)?;
+            Body::Host(h)
+        }
+        Body::Host(h) => {
+            let Some(path) = ssd_path(cfg, st, key).filter(|_| cfg.ckpt_ssd_budget >= size) else {
+                stats.checkpoint_evicted += 1;
+                return Ok(());
+            };
+            make_room(st, cfg, m, stats, Tier::Ssd, size)?;
+            match ssd_write(&path, &h) {
+                Ok(f) => Body::Ssd(f),
+                Err(_) => {
+                    stats.checkpoint_evicted += 1;
+                    return Ok(());
+                }
+            }
+        }
+        Body::Ssd(f) => {
+            // dropping the state removes its file
+            drop(f);
+            stats.checkpoint_evicted += 1;
+            return Ok(());
+        }
+    };
+    stats.demoted += 1;
+    st.map.insert(key, Checkpoint { tokens, pages, body, ple_prev, size, last_used, refs, shared });
+    Ok(())
+}
+
+/// Stores the state of `seq` after `tokens` (`seq.pos` must equal `tokens.len()`) in the fastest tier the budgets allow.
+/// A prefix already stored is referenced (refs, dedup counters) and not copied. With `superseding`, stored entries that
+/// are prefixes of `tokens` (earlier turns of the same conversation) are dropped first. A state that fits no tier is
+/// skipped (counted, not an error).
+#[allow(clippy::too_many_arguments)]
+fn store_state(st: &mut CkptStore, cfg: &SchedConfig, stats: &mut Stats, m: &mut GpuModel, seq: &Sequence,
+               tokens: &[u32], superseding: bool) -> Result<(), String> {
+    let len = tokens.len();
+    if len == 0 || seq.pos != len {
+        stats.checkpoint_skipped += 1;
+        return Ok(());
+    }
+    let key = prefix_key(tokens);
+    if let Some(c) = st.map.get_mut(&key) {
+        if c.tokens == tokens {
+            c.refs += 1;
+            stats.dedup_hits += 1;
+            stats.bytes_deduplicated += c.size as u64;
+            return Ok(());
+        }
+    }
+    let size = ckpt_estimate(m, seq, len);
+    let tier = if cfg.ckpt_gpu_budget >= size {
+        Tier::Gpu
+    } else if cfg.ckpt_budget >= size {
+        Tier::Host
+    } else if cfg.ckpt_ssd_budget >= size && cfg.ckpt_ssd_dir.is_some() {
+        Tier::Ssd
+    } else {
+        stats.checkpoint_skipped += 1;
+        return Ok(());
+    };
+    if superseding {
+        let old: Vec<u64> = st.map.iter()
+            .filter(|(_, c)| !c.shared && c.tokens.len() <= len && tokens.starts_with(&c.tokens))
+            .map(|(k, _)| *k)
+            .collect();
+        for k in old {
+            drop_entry(st, m, k)?;
+        }
+    }
+    drop_entry(st, m, key)?;
+    make_room(st, cfg, m, stats, tier, size)?;
+    let pages = len.div_ceil(m.limits.page_size);
+    let t = Instant::now();
+    let body = match tier {
+        Tier::Gpu => {
+            let built = dev_from_seq(m, seq, pages);
+            let synced = m.s.sync();
+            Body::Gpu(built.and_then(|d| synced.map(|_| d))?)
+        }
+        Tier::Host => {
+            let built = host_from_seq(m, seq, pages);
+            let synced = m.s.sync();
+            Body::Host(built.and_then(|h| synced.map(|_| h))?)
+        }
+        Tier::Ssd => {
+            let built = host_from_seq(m, seq, pages);
+            let synced = m.s.sync();
+            let h = built.and_then(|h| synced.map(|_| h))?;
+            let Some(path) = ssd_path(cfg, st, key) else {
+                stats.checkpoint_skipped += 1;
+                return Ok(());
+            };
+            match ssd_write(&path, &h) {
+                Ok(f) => Body::Ssd(f),
+                Err(_) => {
+                    stats.checkpoint_skipped += 1;
+                    return Ok(());
+                }
+            }
+        }
+    };
+    let mut ck = Checkpoint::new(tokens, pages, body, seq);
+    ck.shared = !superseding;
+    st.clock += 1;
+    ck.last_used = st.clock;
+    st.map.insert(key, ck);
+    stats.checkpoint_stored += 1;
+    stats.checkpoint_store_ms += t.elapsed().as_secs_f64() * 1e3;
+    Ok(())
+}
+
 impl Scheduler {
     pub fn new(cfg: SchedConfig) -> Self {
         Self {
@@ -435,9 +879,9 @@ impl Scheduler {
             finished: Vec::new(),
             reserved_pages: 0,
             order: 0,
-            checkpoints: HashMap::new(),
+            ckpts: CkptStore::default(),
+            bounds: HashMap::new(),
             emitted: Vec::new(),
-            ckpt_clock: 0,
             stats: Stats { min_free_vram: usize::MAX, ..Default::default() },
         }
     }
@@ -457,15 +901,15 @@ impl Scheduler {
         Ok(())
     }
 
-    /// Stores a checkpoint of `prefix` (page-aligned, non-empty): prefills it alone in chunks, copies the state and
-    /// releases the temporary sequence. Replaces nothing: a prefix already stored is an error.
+    /// Stores a checkpoint of `prefix` (page-aligned, non-empty) in the host tier: prefills it alone in chunks, copies
+    /// the state and releases the temporary sequence. A prefix already stored is an error.
     pub fn store_checkpoint(&mut self, m: &mut GpuModel, prefix: &[u32]) -> Result<(), String> {
         let ps = m.limits.page_size;
         if prefix.is_empty() || prefix.len() % ps != 0 {
             return Err(format!("store_checkpoint: prefix {} tokens is not a positive multiple of {ps}", prefix.len()));
         }
         let key = prefix_key(prefix);
-        if self.checkpoints.contains_key(&key) {
+        if self.ckpts.map.contains_key(&key) {
             return Err("store_checkpoint: prefix already stored".into());
         }
         let mut seq = m.new_sequence()?;
@@ -474,19 +918,29 @@ impl Scheduler {
         }
         let ck = Checkpoint::capture(m, &seq, prefix);
         m.release_sequence(seq)?;
-        self.checkpoints.insert(key, ck?);
+        self.ckpts.clock += 1;
+        let mut ck = ck?;
+        ck.last_used = self.ckpts.clock;
+        self.ckpts.map.insert(key, ck);
+        self.stats.checkpoint_stored += 1;
         Ok(())
     }
 
-    /// Number of stored checkpoints and their total device bytes.
+    /// Number of stored checkpoints and their total bytes (all tiers).
     pub fn checkpoint_info(&self) -> (usize, usize) {
-        (self.checkpoints.len(), self.checkpoints.values().map(|c| c.bytes()).sum())
+        (self.ckpts.map.len(), self.ckpts.map.values().map(|c| c.bytes()).sum())
     }
 
-    /// Frees every stored checkpoint (device memory).
+    /// Bytes per tier: (gpu, host, ssd).
+    pub fn checkpoint_bytes_by_tier(&self) -> (usize, usize, usize) {
+        self.ckpts.bytes_by_tier()
+    }
+
+    /// Frees every stored checkpoint (device memory, pinned host memory, SSD files).
     pub fn clear_checkpoints(&mut self, m: &GpuModel) -> Result<(), String> {
-        for (_, c) in self.checkpoints.drain() {
-            c.free(m)?;
+        let keys: Vec<u64> = self.ckpts.map.keys().copied().collect();
+        for k in keys {
+            drop_entry(&mut self.ckpts, m, k)?;
         }
         Ok(())
     }
@@ -504,6 +958,7 @@ impl Scheduler {
     /// Cancels request `id`: removed from the queue, or its active sequence is released (slot, KV pages, device state)
     /// without a `Finished` record. Returns false when the id is neither queued nor active. Call between steps only.
     pub fn cancel(&mut self, m: &mut GpuModel, id: u64) -> Result<bool, String> {
+        self.bounds.remove(&id);
         if let Some(p) = self.queue.iter().position(|(r, _)| r.id == id) {
             self.queue.remove(p);
             return Ok(true);
@@ -535,21 +990,61 @@ impl Scheduler {
         std::mem::take(&mut self.finished)
     }
 
+    /// `submit` for a request with shared prefixes: at each boundary (a multiple of the chunk size, inside the prompt)
+    /// the state is stored once, under the hash of that prefix, and later requests with the same prefix restore it. A
+    /// request waits in the queue while an active request is still prefilling a boundary it shares.
+    pub fn submit_shared(&mut self, m: &GpuModel, req: Request, boundaries: Vec<usize>) -> Result<(), String> {
+        let chunk = self.cfg.chunk.max(1);
+        for &b in &boundaries {
+            if b == 0 || b % chunk != 0 || b >= req.prompt.len() {
+                return Err(format!("request {}: boundary {b} must be a multiple of {chunk} inside the prompt", req.id));
+            }
+        }
+        let id = req.id;
+        self.submit(m, req)?;
+        if !boundaries.is_empty() {
+            self.bounds.insert(id, boundaries);
+        }
+        Ok(())
+    }
+
+    /// True when the queue head shares a boundary with an active request that has not prefilled it yet, and no
+    /// checkpoint covers it: the head waits and then restores, instead of prefilling the shared prefix again.
+    fn share_pending(&self, head: &Request) -> bool {
+        let Some(bs) = self.bounds.get(&head.id) else { return false };
+        bs.iter().any(|&b| {
+            !self.ckpts.map.contains_key(&prefix_key(&head.prompt[..b]))
+                && self.active.iter().any(|a| {
+                    a.prefilled < b
+                        && a.prompt.len() >= b
+                        && a.prompt[..b] == head.prompt[..b]
+                        && self.bounds.get(&a.id).is_some_and(|x| x.contains(&b))
+                })
+        })
+    }
+
     /// A new sequence for `prompt`: from the longest stored checkpoint whose tokens are a strict prefix of the prompt,
     /// else empty. Returns the sequence and the number of prompt tokens it already holds.
     fn open_sequence(&mut self, m: &mut GpuModel, prompt: &[u32]) -> Result<(Sequence, usize), String> {
-        let best = longest_prefix_with(prompt, |k| self.checkpoints.get(&k).map(|c| c.tokens.as_slice()));
+        let best = longest_prefix_with(prompt, |k| self.ckpts.map.get(&k).map(|c| c.tokens.as_slice()));
         let mut seq = m.new_sequence()?;
         match best {
             Some(len) => {
                 let key = prefix_key(&prompt[..len]);
-                self.ckpt_clock += 1;
-                let clock = self.ckpt_clock;
-                let c = self.checkpoints.get_mut(&key).expect("prefix was found in the store");
+                self.ckpts.clock += 1;
+                let clock = self.ckpts.clock;
+                let c = self.ckpts.map.get_mut(&key).expect("prefix was found in the store");
                 c.last_used = clock;
+                c.refs += 1;
+                let tier = c.tier();
                 let t = Instant::now();
                 c.restore(m, &mut seq)?;
                 self.stats.checkpoint_restore_ms += t.elapsed().as_secs_f64() * 1e3;
+                match tier {
+                    Tier::Gpu => self.stats.restores_gpu += 1,
+                    Tier::Host => self.stats.restores_host += 1,
+                    Tier::Ssd => self.stats.restores_ssd += 1,
+                }
                 self.stats.checkpoint_hits += 1;
                 self.stats.checkpoint_tokens += len as u64;
                 Ok((seq, len))
@@ -566,11 +1061,8 @@ impl Scheduler {
         self.queue.front().map(|(r, _)| r.id)
     }
 
-    /// Stores a checkpoint of a finished turn: the state after the tokens its sequence consumed (prompt, then the
-    /// generated ids; the last generated id is not fed when the turn ended at max_new). A stored checkpoint that is a
-    /// prefix of the new one (an earlier turn of the same conversation) is replaced. Least recently used checkpoints
-    /// are evicted to stay within `cfg.ckpt_budget`. A state that does not fit the budget or the free VRAM, or a copy
-    /// that fails, is skipped (counted, not an error). A copy that fails after allocating leaks its buffers.
+    /// Stores the state of a finished turn: the tokens its sequence consumed (prompt, then the generated ids; the last
+    /// generated id is not fed when the turn ended at max_new). Replaces the stored prefixes of the same conversation.
     fn store_turn(&mut self, m: &mut GpuModel, seq: &Sequence, prompt: &[u32], out: &[u32]) -> Result<(), String> {
         let len = seq.pos;
         if len == 0 || len > prompt.len() + out.len() {
@@ -578,51 +1070,15 @@ impl Scheduler {
             return Ok(());
         }
         let tokens: Vec<u32> = prompt.iter().chain(out).copied().take(len).collect();
-        let est = ckpt_estimate(m, seq, len);
-        if est > self.cfg.ckpt_budget {
-            self.stats.checkpoint_skipped += 1;
-            return Ok(());
-        }
-        let superseded: Vec<u64> = self.checkpoints.iter()
-            .filter(|(_, c)| c.tokens.len() <= tokens.len() && tokens.starts_with(&c.tokens))
-            .map(|(k, _)| *k)
-            .collect();
-        for k in superseded {
-            self.drop_checkpoint(m, k)?;
-        }
-        let total: usize = self.checkpoints.values().map(|c| c.bytes()).sum();
-        let entries: Vec<(u64, usize, u64)> =
-            self.checkpoints.iter().map(|(k, c)| (*k, c.bytes(), c.last_used)).collect();
-        for k in lru_victims(&entries, total, est, self.cfg.ckpt_budget) {
-            self.drop_checkpoint(m, k)?;
-            self.stats.checkpoint_evicted += 1;
-        }
-        let t = Instant::now();
-        let mut ck = match Checkpoint::capture(m, seq, &tokens) {
-            Ok(c) => c,
-            Err(_) => {
-                self.stats.checkpoint_skipped += 1;
-                return Ok(());
-            }
-        };
-        self.ckpt_clock += 1;
-        ck.last_used = self.ckpt_clock;
-        let key = prefix_key(&tokens);
-        self.drop_checkpoint(m, key)?;
-        self.checkpoints.insert(key, ck);
-        self.stats.checkpoint_stored += 1;
-        self.stats.checkpoint_store_ms += t.elapsed().as_secs_f64() * 1e3;
-        Ok(())
+        store_state(&mut self.ckpts, &self.cfg, &mut self.stats, m, seq, &tokens, true)
     }
 
-    fn drop_checkpoint(&mut self, m: &GpuModel, key: u64) -> Result<(), String> {
-        match self.checkpoints.remove(&key) {
-            Some(c) => c.free(m),
-            None => Ok(()),
-        }
+    /// Stores the state of the active sequence `i` after its first `len` prompt tokens (a shared boundary).
+    fn share_at(&mut self, m: &mut GpuModel, i: usize, len: usize) -> Result<(), String> {
+        let a = &self.active[i];
+        store_state(&mut self.ckpts, &self.cfg, &mut self.stats, m, &a.seq, &a.prompt[..len], false)
     }
 
-    /// Runs one scheduler step (admission, one batched decode, at most one prefill chunk, retirement).
     pub fn step(&mut self, m: &mut GpuModel) -> Result<StepReport, String> {
         if self.cfg.chunk == 0 || self.cfg.chunk > m.limits.max_tokens {
             return Err(format!("chunk {} outside 1..={}", self.cfg.chunk, m.limits.max_tokens));
@@ -634,6 +1090,9 @@ impl Scheduler {
 
         // (a) admission: FIFO, the head of the queue blocks the rest when it does not fit
         while let Some((r, _)) = self.queue.front() {
+            if self.share_pending(r) {
+                break;
+            }
             let need = pages_for(r.prompt.len() + r.max_new, ps);
             let (free, _) = m.vram_free_total();
             self.note_free(free);
@@ -717,6 +1176,7 @@ impl Scheduler {
             .filter(|(_, a)| a.prefilled < a.prompt.len())
             .min_by_key(|(_, a)| a.order)
             .map(|(i, _)| i);
+        let mut share: Option<(usize, usize)> = None;
         if let Some(i) = pick {
             let a = &mut self.active[i];
             let start = a.prefilled;
@@ -726,6 +1186,9 @@ impl Scheduler {
             rep.prefill_ms = t.elapsed().as_secs_f64() * 1e3;
             rep.prefill_tokens = end - start;
             a.prefilled = end;
+            if end < a.prompt.len() && self.bounds.get(&a.id).is_some_and(|x| x.contains(&end)) {
+                share = Some((i, end));
+            }
             if end == a.prompt.len() {
                 if let Some(t) = a.accept(argmax(&logits), &stops) {
                     self.emitted.push((a.id, t));
@@ -734,6 +1197,11 @@ impl Scheduler {
             }
             self.stats.chunks += 1;
             self.stats.prefill_ms += rep.prefill_ms;
+        }
+        if let Some((i, len)) = share {
+            if self.cfg.ckpt_enabled() {
+                self.share_at(m, i, len)?;
+            }
         }
 
         // (d) release the finished sequences and free their slots (descending, so swap_remove is safe)
@@ -744,7 +1212,8 @@ impl Scheduler {
             }
             let a = self.active.swap_remove(i);
             self.reserved_pages -= a.pages;
-            if self.cfg.ckpt_budget > 0 {
+            self.bounds.remove(&a.id);
+            if self.cfg.ckpt_enabled() {
                 self.store_turn(m, &a.seq, &a.prompt, &a.out)?;
             }
             self.finished.push(Finished {

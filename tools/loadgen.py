@@ -215,21 +215,26 @@ def post_request(target, path, payload, stream, timeout):
     return rec
 
 
-def run_conversation(plan, args, target, results, lock, done_counter):
+def run_conversation(plan, args, target, results, lock, done_counter, shared_ctx=""):
     rng = random.Random(f"{args.seed}:{plan['conv']}")
     L = plan["input_len"]
     messages = []
     prompt = ""
     for turn in range(plan["turns"]):
         tokens = L if turn == 0 else (args.followup_tokens or max(64, L // 8))
-        user = make_text(rng, tokens, args.chars_per_token)
+        if shared_ctx and turn == 0:
+            # branching agents: one shared context, then this agent's own question
+            user = shared_ctx + "\n\nAgent " + str(plan["conv"]) + " question: " + make_text(rng, 64, args.chars_per_token)
+        else:
+            user = make_text(rng, tokens, args.chars_per_token)
+        extra = {"share_prefix_tokens": args.share_prefix_tokens} if args.share_prefix_tokens else {}
         if args.endpoint == "chat":
             messages.append({"role": "user", "content": user})
-            payload = {"messages": messages, "max_tokens": args.max_tokens, "stream": args.stream}
+            payload = {"messages": messages, "max_tokens": args.max_tokens, "stream": args.stream, **extra}
             path = "/v1/chat/completions"
         else:
             prompt = (prompt + "\n\n" if prompt else "") + user
-            payload = {"prompt": prompt, "max_tokens": args.max_tokens, "stream": args.stream}
+            payload = {"prompt": prompt, "max_tokens": args.max_tokens, "stream": args.stream, **extra}
             path = "/v1/completions"
         rec = post_request(target, path, payload, args.stream, args.client_timeout_s)
         rec.update({"conv": plan["conv"], "turn": turn, "input_len": L})
@@ -277,6 +282,10 @@ def aggregate(results, wall, args):
     per_req_itl_p95 = [pct(r["itl_ms"], 0.95) for r in ok if r["itl_ms"]]
     per_req_tok_s = [r["output_tokens"] / (r["total_ms"] / 1e3) for r in ok
                      if r["total_ms"] and r["output_tokens"]]
+    latency = [r["total_ms"] for r in ok if r["total_ms"] is not None]
+    # time per output token after the first: (total - ttft) / (output tokens - 1)
+    tpot = [(r["total_ms"] - r["ttft_ms"]) / (r["output_tokens"] - 1) for r in ok
+            if r["total_ms"] is not None and r["ttft_ms"] is not None and (r["output_tokens"] or 0) > 1]
     prompt_tokens = [r["prompt_tokens"] for r in results if r["prompt_tokens"] is not None]
     by_len = {}
     for L in args.input_lens:
@@ -308,6 +317,8 @@ def aggregate(results, wall, args):
         "itl_ms_per_request_p50": summary(per_req_itl_p50),
         "itl_ms_per_request_p95": summary(per_req_itl_p95),
         "per_request_tok_s": summary(per_req_tok_s),
+        "request_latency_ms": summary(latency),
+        "tpot_ms": summary(tpot),
         "prompt_tokens": {"sum": sum(prompt_tokens), "mean": round(sum(prompt_tokens) / len(prompt_tokens), 1)
                           if prompt_tokens else None},
         "by_input_len": by_len,
@@ -330,6 +341,11 @@ def parse_args(argv):
     p.add_argument("--stream", action="store_true", help="use SSE streaming (ITL and TTFT are measured)")
     p.add_argument("--followup-tokens", type=int, default=0,
                    help="size of each later user message in tokens (default max(64, L/8))")
+    p.add_argument("--shared-context-tokens", type=int, default=0,
+                   help="branching agents: every conversation starts with the same context of about this many tokens, "
+                        "then its own question (turn 1 is then context + question)")
+    p.add_argument("--share-prefix-tokens", type=int, default=0,
+                   help="send share_prefix_tokens: the server stores one checkpoint for the first N prompt tokens")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--chars-per-token", type=float, default=3.5, help="text generation density (approximate)")
     p.add_argument("--client-timeout-s", type=float, default=900.0, help="socket timeout per request")
@@ -362,15 +378,19 @@ def main(argv):
     lock = threading.Lock()
     counter = [0]
 
+    shared_ctx = [""]
+
     def worker():
         while True:
             try:
                 pl = q.get_nowait()
             except queue.Empty:
                 return
-            run_conversation(pl, args, target, results, lock, counter)
+            run_conversation(pl, args, target, results, lock, counter, shared_ctx[0])
 
     threads = [threading.Thread(target=worker, daemon=True) for _ in range(min(args.concurrency, len(plans)))]
+    if args.shared_context_tokens:
+        shared_ctx[0] = make_text(random.Random(f"{args.seed}:shared"), args.shared_context_tokens, args.chars_per_token)
     t0 = time.monotonic()
     for t in threads:
         t.start()

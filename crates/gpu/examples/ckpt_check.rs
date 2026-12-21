@@ -64,11 +64,30 @@ fn json_str(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
+/// Tier under test: env CKPT_TIER = gpu | host (default) | ssd; ssd files go to env CKPT_SSD_DIR.
+fn set_tier(sched: &mut Scheduler) {
+    let tier = std::env::var("CKPT_TIER").unwrap_or_else(|_| "host".into());
+    sched.cfg.ckpt_budget = 0;
+    sched.cfg.ckpt_gpu_budget = 0;
+    sched.cfg.ckpt_ssd_budget = 0;
+    sched.cfg.ckpt_ssd_dir = None;
+    match tier.as_str() {
+        "gpu" => sched.cfg.ckpt_gpu_budget = GIB_BUDGET,
+        "ssd" => {
+            sched.cfg.ckpt_ssd_budget = GIB_BUDGET;
+            sched.cfg.ckpt_ssd_dir = std::env::var("CKPT_SSD_DIR").ok().map(std::path::PathBuf::from);
+        }
+        _ => sched.cfg.ckpt_budget = GIB_BUDGET,
+    }
+}
+
 /// Store the state after `prefix` (a request with max_new 1 consumes exactly the prompt).
 fn store_prefix(sched: &mut Scheduler, m: &mut GpuModel, id: u64, prefix: &[u32]) -> Result<(), String> {
-    sched.cfg.ckpt_budget = GIB_BUDGET;
+    set_tier(sched);
     run(sched, m, vec![(id, prefix.to_vec(), 1)])?;
     sched.cfg.ckpt_budget = 0;
+    sched.cfg.ckpt_gpu_budget = 0;
+    sched.cfg.ckpt_ssd_budget = 0;
     Ok(())
 }
 
@@ -86,6 +105,7 @@ fn new_model() -> Result<(GpuModel, Scheduler), String> {
         ckpt_budget: 0,
         ..Default::default()
     };
+    eprintln!("tier under test: {}", std::env::var("CKPT_TIER").unwrap_or_else(|_| "host".into()));
     Ok((m, Scheduler::new(cfg)))
 }
 
@@ -202,6 +222,48 @@ fn cost(sizes: &[usize]) -> Result<bool, String> {
     Ok(ok)
 }
 
+/// Shared prefix: three requests with the same 4096-token prefix are submitted together. The first prefills and stores
+/// the prefix; the other two wait for it (no second prefill) and restore it. Every output must equal its uncached run.
+fn share() -> Result<bool, String> {
+    let (mut m, mut sched) = new_model()?;
+    let prefix = gen(501, 4096);
+    let fulls: Vec<Vec<u32>> = (0..3).map(|i| {
+        let mut f = prefix.clone();
+        f.extend(gen(600 + i, 256));
+        f
+    }).collect();
+    sched.cfg.ckpt_budget = 0;
+    let refs: Vec<Vec<u32>> = fulls.iter().enumerate()
+        .map(|(i, f)| run(&mut sched, &mut m, vec![(i as u64, f.clone(), MAX_NEW)]).map(|mut v| v.remove(0).tokens))
+        .collect::<Result<_, _>>()?;
+    set_tier(&mut sched);
+    sched.stats = Default::default();
+    for (i, f) in fulls.iter().enumerate() {
+        sched.submit_shared(&m, Request { id: 10 + i as u64, prompt: f.clone(), max_new: MAX_NEW }, vec![prefix.len()])?;
+    }
+    let mut out = Vec::new();
+    while !sched.is_idle() {
+        sched.step(&mut m)?;
+        out.extend(sched.take_finished());
+    }
+    out.sort_by_key(|f| f.id);
+    sched.cfg.ckpt_budget = 0;
+    sched.cfg.ckpt_gpu_budget = 0;
+    sched.cfg.ckpt_ssd_budget = 0;
+    let identical: Vec<bool> = out.iter().enumerate().map(|(i, f)| f.tokens == refs[i]).collect();
+    let st = sched.stats.clone();
+    let (entries, bytes) = sched.checkpoint_info();
+    let (g, h, sd) = sched.checkpoint_bytes_by_tier();
+    // one shared prefix stored once (plus one entry per finished turn), two hits, one prefill miss
+    let ok = identical.iter().all(|&x| x) && out.len() == 3 && st.checkpoint_hits == 2 && st.checkpoint_misses == 1
+        && st.checkpoint_stored == 4 && entries == 4;
+    println!("{{\"check\":\"share\",\"prefix\":{},\"requests\":3,\"identical\":{identical:?},\"hits\":{},\"misses\":{},\"stored\":{},\"dedup_hits\":{},\"entries\":{entries},\"bytes_gpu\":{g},\"bytes_host\":{h},\"bytes_ssd\":{sd},\"bytes\":{bytes},\"restores_gpu\":{},\"restores_host\":{},\"restores_ssd\":{},\"restore_ms_total\":{:.2},\"store_ms_total\":{:.2}}}",
+             prefix.len(), st.checkpoint_hits, st.checkpoint_misses, st.checkpoint_stored, st.dedup_hits,
+             st.restores_gpu, st.restores_host, st.restores_ssd, st.checkpoint_restore_ms, st.checkpoint_store_ms);
+    sched.clear_checkpoints(&m)?;
+    Ok(ok)
+}
+
 fn main() {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let mode = argv.first().cloned().unwrap_or_default();
@@ -209,6 +271,7 @@ fn main() {
     let res = match mode.as_str() {
         "identity" => identity(if sizes.is_empty() { &[2048, 8192, 32768] } else { &sizes }),
         "cow" => cow(),
+        "share" => share(),
         "cost" => cost(if sizes.is_empty() { &[2048, 8192, 32768] } else { &sizes }),
         _ => {
             eprintln!("usage: ckpt_check identity|cow|cost [sizes]");
