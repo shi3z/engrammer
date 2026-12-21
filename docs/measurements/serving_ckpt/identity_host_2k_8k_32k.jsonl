@@ -1,0 +1,4 @@
+{"check":"identity","n":2048,"prefix":1024,"generated":64,"identical":true,"first_divergence":null,"checkpoint_hit":true,"checkpoints":1,"checkpoint_bytes":118587392,"ttft_uncached_ms":6589.7,"ttft_restored_ms":3362.2,"restore_ms_total":12.49,"store_ms_total":45.27}
+{"check":"identity","n":8192,"prefix":4096,"generated":64,"identical":true,"first_divergence":null,"checkpoint_hit":true,"checkpoints":1,"checkpoint_bytes":275873792,"ttft_uncached_ms":29523.5,"ttft_restored_ms":16145.1,"restore_ms_total":35.67,"store_ms_total":132.85}
+{"check":"identity","n":32768,"prefix":16384,"generated":64,"identical":true,"first_divergence":null,"checkpoint_hit":true,"checkpoints":1,"checkpoint_bytes":905019392,"ttft_uncached_ms":172987.9,"ttft_restored_ms":104821.2,"restore_ms_total":113.18,"store_ms_total":486.12}
+{"mode":"identity","ok":true}

@@ -1,0 +1,2 @@
+{"check":"cow","prefix":4096,"suffix":256,"generated":64,"checkpoints":1,"hits":3,"concurrent_run1_matches_uncached":true,"concurrent_run2_matches_uncached":true,"third_run_matches_uncached":true,"first_divergence_run1":null,"first_divergence_third":null}
+{"mode":"cow","ok":true}

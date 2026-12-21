@@ -1,0 +1,2 @@
+{"check":"identity","n":65536,"prefix":32768,"generated":64,"identical":true,"first_divergence":null,"checkpoint_hit":true,"checkpoints":1,"checkpoint_bytes":1743880192,"ttft_uncached_ms":507988.8,"ttft_restored_ms":335176.6,"restore_ms_total":147.44,"store_ms_total":649.49}
+{"mode":"identity","ok":true}

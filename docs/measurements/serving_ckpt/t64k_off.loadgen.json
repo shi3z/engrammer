@@ -1,0 +1,107 @@
+{
+  "config": {
+    "url": "http://127.0.0.1:8093",
+    "endpoint": "chat",
+    "concurrency": 1,
+    "requests": 2,
+    "input_lens": [
+      65536
+    ],
+    "max_tokens": 128,
+    "turns": 2,
+    "stream": true,
+    "seed": 7,
+    "client_timeout_s": 3600.0
+  },
+  "wall_s": 1114.48,
+  "requests_done": 2,
+  "ok": 2,
+  "errors": {},
+  "error_count": 0,
+  "timeouts": 0,
+  "timeout_rate": 0.0,
+  "output_tokens": 256,
+  "agg_output_tok_s": 0.23,
+  "ttft_ms": {
+    "n": 2,
+    "p50": 510790.25,
+    "p95": 517221.16,
+    "mean": 514005.7
+  },
+  "itl_ms_pooled": {
+    "n": 254,
+    "p50": 339.17,
+    "p95": 347.25,
+    "mean": 340.37
+  },
+  "itl_ms_per_request_p50": {
+    "n": 2,
+    "p50": 337.8,
+    "p95": 339.74,
+    "mean": 338.77
+  },
+  "itl_ms_per_request_p95": {
+    "n": 2,
+    "p50": 344.97,
+    "p95": 354.7,
+    "mean": 349.84
+  },
+  "per_request_tok_s": {
+    "n": 2,
+    "p50": 0.23,
+    "p95": 0.23,
+    "mean": 0.23
+  },
+  "request_latency_ms": {
+    "n": 2,
+    "p50": 554012.41,
+    "p95": 560452.69,
+    "mean": 557232.55
+  },
+  "tpot_ms": {
+    "n": 2,
+    "p50": 340.33,
+    "p95": 340.41,
+    "mean": 340.37
+  },
+  "prompt_tokens": {
+    "sum": 123540,
+    "mean": 61770.0
+  },
+  "by_input_len": {
+    "65536": {
+      "requests": 2,
+      "ok": 2,
+      "ttft_ms_p50": 510790.25,
+      "itl_ms_p50": 339.16910411790013
+    }
+  },
+  "per_request": [
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "length",
+      "prompt_tokens": 61541,
+      "output_tokens": 128,
+      "ttft_ms": 510790.25,
+      "total_ms": 554012.41,
+      "conv": 0,
+      "turn": 0,
+      "input_len": 65536
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "length",
+      "prompt_tokens": 61999,
+      "output_tokens": 128,
+      "ttft_ms": 517221.16,
+      "total_ms": 560452.69,
+      "conv": 0,
+      "turn": 1,
+      "input_len": 65536
+    }
+  ]
+}
