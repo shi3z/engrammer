@@ -1,0 +1,150 @@
+{
+ "gpu": "RTX 3090 (sm_86), shared with other agents",
+ "mapped_expert_layers": 18,
+ "expert_slots": 180,
+ "method": "prefill_stages (CUDA events, summed over 40 layers, one chunk), chunk_probe (wall clock, total 2048 tokens)",
+ "note": "Single runs on a shared GPU; chunk_probe total is 2048 tokens (4096 exceeds free VRAM with the other process resident).",
+ "head": "3f09d71 + prefill fusion (uncommitted)",
+ "label": "after",
+ "stages": [
+  {
+   "label": "pos0",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 512,
+   "filled": 0,
+   "gpu_ms_sum": 1506.38,
+   "stages": {
+    "embed": 2.52,
+    "hc_mix": 4.42,
+    "lin_attn": 284.1,
+    "attn_combine": 39.47,
+    "moe": 961.76,
+    "moe_combine": 37.56,
+    "ple": 27.42,
+    "full_attn": 148.4,
+    "head": 0.72
+   }
+  },
+  {
+   "label": "pos_chunk",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 512,
+   "filled": 512,
+   "gpu_ms_sum": 1195.57,
+   "stages": {
+    "embed": 2.57,
+    "hc_mix": 3.94,
+    "lin_attn": 282.96,
+    "attn_combine": 39.09,
+    "moe": 542.3,
+    "moe_combine": 37.4,
+    "ple": 27.19,
+    "full_attn": 259.39,
+    "head": 0.72
+   }
+  },
+  {
+   "label": "pos0",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 2048,
+   "filled": 0,
+   "gpu_ms_sum": 5717.85,
+   "stages": {
+    "embed": 352.1,
+    "hc_mix": 26.15,
+    "lin_attn": 1074.33,
+    "attn_combine": 156.54,
+    "moe": 2559.21,
+    "moe_combine": 149.57,
+    "ple": 109.72,
+    "full_attn": 1289.5,
+    "head": 0.73
+   }
+  },
+  {
+   "label": "pos_chunk",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 2048,
+   "filled": 2048,
+   "gpu_ms_sum": 6301.33,
+   "stages": {
+    "embed": 140.5,
+    "hc_mix": 16.61,
+    "lin_attn": 1071.44,
+    "attn_combine": 155.66,
+    "moe": 2169.67,
+    "moe_combine": 148.56,
+    "ple": 110.19,
+    "full_attn": 2487.98,
+    "head": 0.72
+   }
+  }
+ ],
+ "chunk_probe": {
+  "512": {
+   "mapped": 18,
+   "slots": 180,
+   "total": 2048,
+   "chunk": 512,
+   "kv_pages": 64,
+   "total_s": 5.44,
+   "prefill_tok_s": 376.4,
+   "chunks": [
+    {
+     "start": 0,
+     "tokens": 512,
+     "ms": 1499.1
+    },
+    {
+     "start": 512,
+     "tokens": 512,
+     "ms": 1192.0
+    },
+    {
+     "start": 1024,
+     "tokens": 512,
+     "ms": 1315.8
+    },
+    {
+     "start": 1536,
+     "tokens": 512,
+     "ms": 1434.2
+    }
+   ]
+  },
+  "2048": {
+   "mapped": 18,
+   "slots": 180,
+   "total": 2048,
+   "chunk": 2048,
+   "kv_pages": 64,
+   "total_s": 5.39,
+   "prefill_tok_s": 380.1,
+   "chunks": [
+    {
+     "start": 0,
+     "tokens": 2048,
+     "ms": 5388.5
+    }
+   ]
+  }
+ },
+ "gate_98_ids_match": true,
+ "tests": {
+  "prefill_gpu": "pass",
+  "prefill_path_gpu": "pass (1e-4 tolerance)",
+  "hc_gpu": "pass"
+ },
+ "changes": [
+  "hc_mix_pf replaced by hc::hc_combine_mix / hc::hc_mix on the prefill path, attention mix of layer n+1 fused into MoE combine of layer n (not across PLE at layer 1)",
+  "prefill_stages example: max_tokens = max(chunk, 1024)"
+ ],
+ "not_done": [
+  "linear attention: GEMM-bound (prefill_gemm_q8_0), delta recurrence ~36 ms/chunk; chunk-fused delta kernel did not help and was reverted (4e-6 rel err)",
+  "full attention unchanged (fa_attn is per token x head over the whole context)"
+ ]
+}

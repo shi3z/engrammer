@@ -15,7 +15,7 @@ fn main() {
         PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")),
         PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf")),
     ];
-    let limits = Limits { max_tokens: 1024, page_size: 128, kv_pages, mapped_expert_layers: mapped };
+    let limits = Limits { max_tokens: chunk.max(1024), page_size: 128, kv_pages, mapped_expert_layers: mapped };
     let sizing = Sizing { expert_slots: Some(slots), ..Sizing::default() };
     let mut m = GpuModel::open_sized(&shards, 0, limits, sizing).expect("open");
     let prompt: Vec<u32> = (0..(2 * chunk) as u32).map(|i| 1000 + (i * 7919) % 50000).collect();

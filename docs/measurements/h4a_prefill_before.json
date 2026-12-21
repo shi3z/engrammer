@@ -1,0 +1,98 @@
+{
+ "gpu": "RTX 3090 (sm_86), shared with other agents",
+ "mapped_expert_layers": 18,
+ "expert_slots": 180,
+ "method": "prefill_stages (CUDA events, summed over 40 layers, one chunk), chunk_probe (wall clock, total 2048 tokens)",
+ "note": "Single runs on a shared GPU; chunk_probe total is 2048 tokens (4096 exceeds free VRAM with the other process resident).",
+ "head": "3f09d71",
+ "label": "before",
+ "stages": [
+  {
+   "label": "pos0",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 512,
+   "filled": 0,
+   "gpu_ms_sum": 1640.74,
+   "stages": {
+    "embed": 39.81,
+    "hc_mix": 172.26,
+    "lin_attn": 282.93,
+    "attn_combine": 2.36,
+    "moe": 966.07,
+    "moe_combine": 2.36,
+    "ple": 27.34,
+    "full_attn": 146.88,
+    "head": 0.72
+   }
+  },
+  {
+   "label": "pos_chunk",
+   "mapped": 18,
+   "slots": 180,
+   "chunk": 512,
+   "filled": 512,
+   "gpu_ms_sum": 1309.95,
+   "stages": {
+    "embed": 22.84,
+    "hc_mix": 171.49,
+    "lin_attn": 282.35,
+    "attn_combine": 2.34,
+    "moe": 541.14,
+    "moe_combine": 2.35,
+    "ple": 27.06,
+    "full_attn": 259.65,
+    "head": 0.72
+   }
+  }
+ ],
+ "chunk_probe": {
+  "512": {
+   "mapped": 18,
+   "slots": 180,
+   "total": 2048,
+   "chunk": 512,
+   "kv_pages": 64,
+   "total_s": 5.79,
+   "prefill_tok_s": 353.6,
+   "chunks": [
+    {
+     "start": 0,
+     "tokens": 512,
+     "ms": 1586.9
+    },
+    {
+     "start": 512,
+     "tokens": 512,
+     "ms": 1270.5
+    },
+    {
+     "start": 1024,
+     "tokens": 512,
+     "ms": 1402.0
+    },
+    {
+     "start": 1536,
+     "tokens": 512,
+     "ms": 1532.4
+    }
+   ]
+  },
+  "2048": {
+   "mapped": 18,
+   "slots": 180,
+   "total": 2048,
+   "chunk": 2048,
+   "kv_pages": 64,
+   "total_s": 5.72,
+   "prefill_tok_s": 358.3,
+   "chunks": [
+    {
+     "start": 0,
+     "tokens": 2048,
+     "ms": 5716.3
+    }
+   ]
+  }
+ }
+}

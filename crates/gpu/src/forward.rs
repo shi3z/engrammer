@@ -513,6 +513,9 @@ impl GpuModel {
         // batched path for multi-token calls (projections as GEMMs, MoE through moe_b); single tokens and the routing
         // trace keep the per-token kernels
         let pf = t > 1 && self.routing_trace.is_none();
+        // prefill: the attention mix of layer il+1 is fused into the MoE combine of layer il (hc_combine_mix), except
+        // across the PLE insertion point at layer 1 (the PLE block changes `cur` before the mix)
+        let mut mix_ready = false;
         for il in 0..self.hp.n_layer {
             if il == 1 {
                 self.ple.wait_staged(0)?;
@@ -521,13 +524,11 @@ impl GpuModel {
             }
             let layer = &self.layers[il];
             // attention / linear attention
-            if pf {
-                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
-                                   self.mixed.ptr, self.inject.ptr, &self.s)?;
-            } else {
+            if !mix_ready {
                 hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_attn, &self.hc_scratch, t, cur,
                            self.mixed.ptr, self.inject.ptr, &self.s)?;
             }
+            mix_ready = false;
             pf_mark(&mut self.pf_prof, &self.s, "hc_mix")?;
             match &layer.attn {
                 Attn::Linear(w) => {
@@ -552,19 +553,17 @@ impl GpuModel {
                     pf_mark(&mut self.pf_prof, &self.s, "full_attn")?;
                 }
             }
-            hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
-            std::mem::swap(&mut cur, &mut nxt);
-            pf_mark(&mut self.pf_prof, &self.s, "attn_combine")?;
-
-            // MoE block
+            // attention combine, then the MoE input mix (one fused launch sequence on the prefill path)
             if pf {
-                prefill::hc_mix_pf(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
-                                   self.mixed.ptr, self.inject.ptr, &self.s)?;
+                hc::hc_combine_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur, self.attn_out.ptr,
+                                   self.inject.ptr, nxt, self.mixed.ptr, &self.s)?;
             } else {
-                hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, cur,
+                hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.attn_out.ptr, self.inject.ptr, nxt, &self.s)?;
+                hc::hc_mix(&self.gpu, &self.hc_cfg, &layer.hc_ffn, &self.hc_scratch, t, nxt,
                            self.mixed.ptr, self.inject.ptr, &self.s)?;
             }
-            pf_mark(&mut self.pf_prof, &self.s, "hc_mix")?;
+            std::mem::swap(&mut cur, &mut nxt);
+            pf_mark(&mut self.pf_prof, &self.s, "attn_combine")?;
             if pf {
                 if self.moe_capture.is_some() {
                     self.s.sync()?;
@@ -607,7 +606,14 @@ impl GpuModel {
                     tr[il].push(ids);
                 }
             }
-            hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            if pf && il + 1 < self.hp.n_layer && il + 1 != 1 {
+                let next = &self.layers[il + 1];
+                hc::hc_combine_mix(&self.gpu, &self.hc_cfg, &next.hc_attn, &self.hc_scratch, t, cur, self.moe_out.ptr,
+                                   self.inject.ptr, nxt, self.mixed.ptr, &self.s)?;
+                mix_ready = true;
+            } else {
+                hc::hc_combine(&self.gpu, &self.hc_cfg, t, cur, self.moe_out.ptr, self.inject.ptr, nxt, &self.s)?;
+            }
             std::mem::swap(&mut cur, &mut nxt);
             pf_mark(&mut self.pf_prof, &self.s, "moe_combine")?;
             if let Some(tr) = trace.as_deref_mut() {
