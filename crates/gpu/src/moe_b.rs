@@ -7,13 +7,13 @@
 //! (Q8_0 rows) -> combine.
 //!
 //! Cached (host-mapped) layers, resident-first (default; `ENGRAMMER_RESIDENT_FIRST=0` = previous contract): the unique
-//! experts are processed in waves of at most the layer's LRU slots (slots - pinned). Per wave: `mb_wave_ids` writes the
-//! wave's pair ids (other pairs get a pad expert of the wave); `ExpertCache::lookup_wave` decides the slots (the experts
-//! resident at the start of the wave are protected from eviction in it); `order_wave` splits the wave on the device into
-//! resident and missed experts (`uniq_res` / `uniq_miss` with device counts); `fill_wave` copies the misses on the copy
-//! stream. The resident group's expert kernels run at once, the shared expert (wave 0) overlaps the fill, and only the
-//! missed group waits for the fill event. The expert kernels read the two lists in place of `uniq` / `nuniq` (u_base 0),
-//! so the per-expert arithmetic and the per-pair outputs (and the combine order) are unchanged.
+//! experts are processed in waves of at most the layer's LRU slots (slots - pinned). One device search per call
+//! (`ExpertCache::search_waves`, cache.cu cache_waves, one block) decides every wave's slots and addresses and splits
+//! each wave on the device into resident and missed experts (`uniq_res` / `uniq_miss` with device counts; no host
+//! read, no per-wave launch). Per wave: `fill_wave_at` copies the wave's misses on the copy stream (after the previous
+//! wave's kernels); the resident group's expert kernels run at once, the shared expert (wave 0) overlaps the fill, and
+//! only the missed group waits for the fill event. The expert kernels read the two lists in place of `uniq` / `nuniq`
+//! (u_base 0), so the per-expert arithmetic and the per-pair outputs (and the combine order) are unchanged.
 //! Previous contract: waves of `slots` experts, one `issue` per wave (lookup + fill), then all kernels after the wait.
 //!
 //! `th`: experts with at most `th` (token, slot) pairs use the f32 path (bitwise equal to the per-pair kernels on the
@@ -135,10 +135,10 @@ impl MoeBScratch {
             uniq: f(NE)?,
             nuniq: f(1)?,
             rank: f(NE)?,
-            uniq_res: f(NE)?,
-            uniq_miss: f(NE)?,
-            n_res: f(1)?,
-            n_miss: f(1)?,
+            uniq_res: f(NE * NE)?,
+            uniq_miss: f(NE * NE)?,
+            n_res: f(NE)?,
+            n_miss: f(NE)?,
             ids_w: f(np)?,
             hid: f(np * l.n_ff)?,
             dn: f(np * l.n_embd)?,
@@ -301,32 +301,39 @@ fn run(gpu: &Gpu, l: &MoeLayer, sc: &MoeBScratch, cache: Option<(&mut ExpertCach
             let rf = resident_first();
             let wsz = if rf { c.slots(layer) - c.pinned(layer).len() } else { slots };
             let waves = (b * NU).min(NE).div_ceil(wsz);
-            for w in 0..waves {
-                let u_base = w * wsz;
-                let wave_len = wsz.min(n_active as usize) as u32;
-                // ids of this wave's pairs (others: pad), then the lookup and the fill of its misses
-                gpu.launch(moe, "mb_wave_ids", [1, 1, 1], [256, 1, 1], 0, s, &[
-                    Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.rank.ptr), Arg::Ptr(sc.uniq.ptr),
-                    Arg::Ptr(sc.nuniq.ptr), Arg::I32(wsz as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
-                if rf {
-                    // lookup -> device split of the wave into resident / missed experts -> fill of the misses on the copy
-                    // stream. The resident group runs at once (its slots are not written by this fill: the fill only
-                    // writes victims of this lookup); the shared expert (wave 0) overlaps the fill; only the missed group
-                    // waits for the fill event.
-                    c.lookup_wave(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
-                    c.order_wave(gpu, s, layer, sc.uniq.ptr, sc.nuniq.ptr, u_base, wave_len as usize, sc.uniq_res.ptr,
-                                 sc.uniq_miss.ptr, sc.n_res.ptr, sc.n_miss.ptr)?;
-                    c.fill_wave(gpu, layer)?;
+            let wave_len = wsz.min(n_active as usize) as u32;
+            if rf {
+                // one device search for the whole call (cache.cu cache_waves): every wave's slots, addresses and resident /
+                // missed lists, with device counts. Then per wave: the fill of its misses on the copy stream (after the
+                // previous wave's kernels), the resident group at once (the shared expert overlaps wave 0's fill), and the
+                // missed group after the fill event. No host read; the wave count is the host bound `waves`.
+                c.search_waves(gpu, s, layer, sc.uniq.ptr, sc.nuniq.ptr, sc.ids.ptr, np, wsz, waves, sc.ptab.ptr,
+                               sc.uniq_res.ptr, sc.n_res.ptr, sc.uniq_miss.ptr, sc.n_miss.ptr)?;
+                mark("search");
+                for w in 0..waves {
+                    let res = sc.uniq_res.ptr + (w * NE * 4) as u64;
+                    let nres = sc.n_res.ptr + (w * 4) as u64;
+                    let miss = sc.uniq_miss.ptr + (w * NE * 4) as u64;
+                    let nmiss = sc.n_miss.ptr + (w * 4) as u64;
+                    c.fill_wave_at(gpu, layer, w, wsz)?;
                     mark("issue");
-                    expert_stage(gpu, l, sc, x, th, s, 0, wave_len, plan, sc.uniq_res.ptr, sc.n_res.ptr, mark)?;
+                    expert_stage(gpu, l, sc, x, th, s, 0, wave_len, plan, res, nres, mark)?;
                     if w == 0 {
                         shared_stage(gpu, l, sc, x, b, s)?;
                         mark("shared");
                     }
                     c.wait_fill(s, layer)?;
                     mark("fill_wait");
-                    expert_stage(gpu, l, sc, x, th, s, 0, wave_len, plan, sc.uniq_miss.ptr, sc.n_miss.ptr, mark)?;
-                } else {
+                    expert_stage(gpu, l, sc, x, th, s, 0, wave_len, plan, miss, nmiss, mark)?;
+                    c.mark_wave_done(s)?;
+                }
+            } else {
+                for w in 0..waves {
+                    let u_base = w * wsz;
+                    // ids of this wave's pairs (others: pad), then the lookup and the fill of its misses
+                    gpu.launch(moe, "mb_wave_ids", [1, 1, 1], [256, 1, 1], 0, s, &[
+                        Arg::Ptr(sc.ids.ptr), Arg::I32(np as i32), Arg::Ptr(sc.rank.ptr), Arg::Ptr(sc.uniq.ptr),
+                        Arg::Ptr(sc.nuniq.ptr), Arg::I32(wsz as i32), Arg::I32(u_base as i32), Arg::Ptr(sc.ids_w.ptr)])?;
                     // previous contract (ENGRAMMER_RESIDENT_FIRST=0): one issue (lookup + fill), then all experts of the wave
                     c.issue(gpu, s, layer, sc.ids_w.ptr, np, sc.ptab.ptr)?;
                     mark("issue");

@@ -336,3 +336,173 @@ extern "C" __global__ void cache_order(const int* __restrict__ uniq, const int* 
         *n_miss = nw - total_res;
     }
 }
+
+// Whole-call wave search (one block, 256 threads), replacing the per-wave chain mb_wave_ids -> cache_lookup -> cache_order
+// of the resident-first path. Wave w (w < nwaves) = uniq[w * wsz .. + wl), wl = min(wsz, *nuniq - w * wsz). An empty wave
+// (wl = 0) has the pad expert uniq[last non-empty base] as its only expert, and every pair is a pad event (as mb_wave_ids).
+// Per wave, the same policy and the same state as one cache_lookup call with protect = 1 over that wave's pair ids, but
+// decided per expert instead of per pair:
+//  - cur_w = call0 + w + 1 (the stamp of the w-th lookup of the call, as the per-pair path numbers its calls);
+//  - protect: every resident expert of the wave refreshes its slot's stamp before any miss;
+//  - misses are ordered by their first pair event (the lowest pair index whose id is the expert, or, for the wave's first
+//    expert, any pad pair) and the r-th miss takes the r-th least recently used untouched slot in (stamp, slot) order
+//    among slots [lo, n_slots); a miss without a victim is served from host memory (out = host address, no fill);
+//  - out[p * 3 + q] for the pairs of the wave's experts (each pair belongs to one wave, so it is written once);
+//  - counters[0] += pair hits, counters[1] += pair misses of the walk (pads included, as cache_lookup counts them).
+// Outputs per wave w: wmiss[w * 256 * 2 ...] = (expert, slot) per assigned miss in miss order, wmiss_n[w] = count;
+// uniq_res[w * 256 ...] / n_res[w] and uniq_miss[w * 256 ...] / n_miss[w]: the wave's resident and missed experts
+// (assigned miss) in wave order, as cache_order writes them. Requires n_expert <= 256, wsz <= 256, n_slots - lo <= 512.
+#define WAVE_THREADS 256
+#define WAVE_MAX_SLOT 512
+#define WAVE_LIST 256
+
+extern "C" __global__ void cache_waves(const int* __restrict__ uniq, const int* __restrict__ nuniq,
+                                       const int* __restrict__ ids, int np, int wsz, int nwaves, unsigned call0,
+                                       const unsigned long long* __restrict__ prm, int* __restrict__ table,
+                                       int* __restrict__ owner, unsigned* __restrict__ stamp, int n_slots, int lo,
+                                       unsigned long long* __restrict__ out, int* __restrict__ wmiss,
+                                       int* __restrict__ wmiss_n, int* __restrict__ uniq_res, int* __restrict__ uniq_miss,
+                                       int* __restrict__ n_res, int* __restrict__ n_miss,
+                                       unsigned long long* __restrict__ counters)
+{
+    __shared__ unsigned char inW[256];      // expert is in this wave (non-empty wave)
+    __shared__ int kmap[256];              // expert -> position k in the wave's expert list
+    __shared__ int se[256];                // the wave's experts (k < ns); k = 0 also takes the pad events
+    __shared__ int fp[256];                // lowest pair index of the events of se[k]
+    __shared__ int ev[256];                // pair events of se[k]
+    __shared__ int rk[256];                // rank of a miss by fp (-1 = resident at the start)
+    __shared__ unsigned char asg[256];     // miss assigned a slot in this wave
+    __shared__ unsigned long long key[WAVE_MAX_SLOT];
+    __shared__ int vic[WAVE_LIST];
+    __shared__ int s_M, s_nelig, s_miss, s_nasg;
+
+    const int t = threadIdx.x;
+    const int nu = *nuniq;
+    if (nu <= 0) return;
+    const int last_base = ((nu - 1) / wsz) * wsz;
+    const int nlru = n_slots - lo;
+
+    for (int w = 0; w < nwaves; ++w) {
+        const unsigned cur = call0 + (unsigned)w + 1u;
+        const int ub = w * wsz;
+        int wl = nu - ub;
+        if (wl > wsz) wl = wsz;
+        if (wl < 0) wl = 0;
+        const int ns = wl > 0 ? wl : 1;
+
+        inW[t] = 0;
+        kmap[t] = -1;
+        fp[t] = 0x7fffffff;
+        ev[t] = 0;
+        asg[t] = 0;
+        rk[t] = -1;
+        if (t == 0) { s_M = 0; s_nelig = 0; s_miss = 0; s_nasg = 0; }
+        __syncthreads();
+        if (wl > 0) {
+            for (int k = t; k < wl; k += WAVE_THREADS) { se[k] = uniq[ub + k]; }
+        } else if (t == 0) {
+            se[0] = uniq[last_base];
+        }
+        __syncthreads();
+        if (wl > 0 && t < wl) { inW[se[t]] = 1; kmap[se[t]] = t; }
+        __syncthreads();
+
+        // protect: resident experts of the wave are touched before any miss
+        for (int k = t; k < ns; k += WAVE_THREADS) {
+            const int s = table[se[k]];
+            if (s >= 0) stamp[s] = cur;
+        }
+        __syncthreads();
+
+        // pair events: first pair index and count per position k
+        for (int p = t; p < np; p += WAVE_THREADS) {
+            const int e = ids[p];
+            const int k = (wl > 0 && inW[e]) ? kmap[e] : 0;
+            atomicMin(&fp[k], p);
+            atomicAdd(&ev[k], 1);
+        }
+        // misses: table[se[k]] < 0 after the protect pass (no table writes yet)
+        for (int k = t; k < ns; k += WAVE_THREADS) {
+            if (table[se[k]] < 0) { rk[k] = 0; atomicAdd(&s_M, 1); }
+        }
+        __syncthreads();
+        // rank of each miss by first event (fp values are distinct: each pair is one event)
+        for (int k = t; k < ns; k += WAVE_THREADS) {
+            if (rk[k] < 0) continue;
+            int r = 0;
+            for (int j = 0; j < ns; ++j) r += (rk[j] >= 0 && fp[j] < fp[k]) ? 1 : 0;
+            rk[k] = r;
+        }
+        // eligible LRU slots: stamp != cur after the protect pass
+        for (int i = t; i < nlru; i += WAVE_THREADS) {
+            const int sl = lo + i;
+            const unsigned st = stamp[sl];
+            if (st != cur) {
+                key[i] = ((unsigned long long)st << 32) | (unsigned)sl;
+                atomicAdd(&s_nelig, 1);
+            } else {
+                key[i] = ~0ull;
+            }
+        }
+        __syncthreads();
+        // victim r = the r-th smallest eligible key
+        for (int i = t; i < nlru; i += WAVE_THREADS) {
+            const unsigned long long ki = key[i];
+            if (ki == ~0ull) continue;
+            int r = 0;
+            for (int j = 0; j < nlru; ++j) r += (key[j] < ki) ? 1 : 0;
+            if (r < s_M) vic[r] = lo + i;
+        }
+        __syncthreads();
+        const int nelig = s_nelig;
+        // assignment: rank r miss -> victim r (victims are untouched slots; their owners are not in this wave)
+        for (int k = t; k < ns; k += WAVE_THREADS) {
+            const int r = rk[k];
+            if (r < 0 || r >= nelig) continue;
+            const int e = se[k];
+            const int v = vic[r];
+            const int old = owner[v];
+            if (old >= 0) table[old] = -1;
+            owner[v] = e;
+            table[e] = v;
+            stamp[v] = cur;
+            wmiss[w * 2 * WAVE_LIST + 2 * r] = e;
+            wmiss[w * 2 * WAVE_LIST + 2 * r + 1] = v;
+            asg[k] = 1;
+            atomicAdd(&s_nasg, 1);
+        }
+        __syncthreads();
+
+        // counters and per-wave lists (thread 0 for the lists: at most 256 entries)
+        int m_k = 0;
+        for (int k = t; k < ns; k += WAVE_THREADS) {
+            if (rk[k] >= 0) m_k += asg[k] ? 1 : ev[k];   // a miss: one event if assigned, every event if host-served
+        }
+        atomicAdd(&s_miss, m_k);
+        __syncthreads();
+        if (t == 0) {
+            const int misses = s_miss;
+            counters[0] += (unsigned long long)(np - misses);
+            counters[1] += (unsigned long long)misses;
+            wmiss_n[w] = s_nasg;
+            int nr = 0, nm = 0;
+            for (int k = 0; k < wl; ++k) {
+                if (asg[k]) uniq_miss[w * WAVE_LIST + nm++] = se[k];
+                else uniq_res[w * WAVE_LIST + nr++] = se[k];
+            }
+            n_res[w] = nr;
+            n_miss[w] = nm;
+        }
+        // addresses of the wave's own pairs (table is final for these experts)
+        for (int p = t; p < np; p += WAVE_THREADS) {
+            const int e = ids[p];
+            if (wl > 0 && inW[e]) {
+                const int s = table[e];
+                for (int q = 0; q < 3; ++q)
+                    out[p * 3 + q] = (s >= 0) ? prm[3 + q] + (unsigned long long)s * prm[6 + q]
+                                              : prm[q] + (unsigned long long)e * prm[6 + q];
+            }
+        }
+        __syncthreads();
+    }
+}

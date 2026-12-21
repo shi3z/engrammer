@@ -116,6 +116,11 @@ struct Layer {
     /// i32: number of assigned misses of the last call of this layer
     miss_count: DeviceBuf,
     fill_done: Event,
+    /// whole-call search (`search_waves`): i32 [wmiss_waves * 512] (expert, slot) per assigned miss of each wave (wave stride
+    /// 512 ints), i32 [wmiss_waves] assigned-miss count per wave. wmiss_waves = ceil(256 / LRU slots) bounds the waves of a call.
+    wmiss: DeviceBuf,
+    wmiss_n: DeviceBuf,
+    wmiss_waves: usize,
 }
 
 pub struct ExpertCache {
@@ -139,6 +144,8 @@ pub struct ExpertCache {
     n_order: u64,
     n_fill: u64,
     fill_waits: Cell<u64>,
+    /// compute stream, after the expert kernels of a wave of `search_waves` (the next wave's fill waits for it)
+    wave_done: Event,
 }
 
 /// Events issued by one cache since construction (host-side count, no device read).
@@ -199,6 +206,10 @@ impl ExpertCache {
             let need = gpu.alloc(n_expert * 4)?;
             let miss = gpu.alloc(2 * max_pairs * 4)?;
             let miss_count = gpu.alloc(4)?;
+            let lru = n_slots - cfg.pinned.len();
+            let wmiss_waves = 256usize.div_ceil(lru.max(1));
+            let wmiss = gpu.alloc(wmiss_waves * 512 * 4)?;
+            let wmiss_n = gpu.alloc(wmiss_waves * 4)?;
             gpu.memset_async(stamp.ptr, 0, stamp.bytes, &copy)?;
             gpu.memset_async(need.ptr, 0, need.bytes, &copy)?;
             gpu.memset_async(miss_count.ptr, 0, 4, &copy)?;
@@ -223,7 +234,7 @@ impl ExpertCache {
                 }
             }
             layers.push(Layer { spec: *sp, n_slots, pinned: cfg.pinned.clone(), prm, pool, table, owner, stamp, need,
-                                miss, miss_count, fill_done: Event::new()? });
+                                miss, miss_count, fill_done: Event::new()?, wmiss, wmiss_n, wmiss_waves });
         }
         let counters = gpu.alloc(32)?;
         gpu.memset_async(counters.ptr, 0, 32, &copy)?;
@@ -232,7 +243,7 @@ impl ExpertCache {
         Ok(Self {
             n_expert, max_pairs, layers, copy, lookup_done: Event::new()?, plan_start: Event::new()?,
             plan_end: Event::new()?, fill_start: Event::new()?, fill_end: Event::new()?, counters, call: 0,
-            n_lookup: 0, n_order: 0, n_fill: 0, fill_waits: Cell::new(0),
+            n_lookup: 0, n_order: 0, n_fill: 0, fill_waits: Cell::new(0), wave_done: Event::new()?,
         })
     }
 
@@ -406,6 +417,64 @@ impl ExpertCache {
         Ok(())
     }
 
+    /// Whole-call wave search of `layer` (one kernel, cache.cu cache_waves; no host read): the `nwaves` waves of `wsz` unique
+    /// experts of the call (`uniq` / `nuniq` from mb_group, pair ids `ids` [np]) get their slots, in the order of the per-wave
+    /// lookups; `out` (u64 [np * 3]) gets the addresses of the pairs of each wave's experts; per wave w the lists
+    /// `uniq_res[w * 256..]` / `n_res[w]` (resident) and `uniq_miss[w * 256..]` / `n_miss[w]` (assigned misses) are written.
+    /// Queued on `compute` after `fill_done[layer]`; `lookup_done` is recorded. Each wave's fill is `fill_wave_at(w)`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn search_waves(&mut self, gpu: &Gpu, compute: &Stream, layer: usize, uniq: CUdeviceptr, nuniq: CUdeviceptr,
+                        ids: CUdeviceptr, np: usize, wsz: usize, nwaves: usize, out: CUdeviceptr,
+                        uniq_res: CUdeviceptr, n_res: CUdeviceptr, uniq_miss: CUdeviceptr, n_miss: CUdeviceptr)
+                        -> Result<(), String> {
+        if layer >= self.layers.len() || np == 0 || np > self.max_pairs || self.n_expert > 256 {
+            return Err(format!("expert_cache.search_waves: layer {layer} / np {np} / n_expert {} out of range", self.n_expert));
+        }
+        let l = &self.layers[layer];
+        let lru = l.n_slots - l.pinned.len();
+        if wsz == 0 || wsz > 256 || wsz != lru || lru > 512 || nwaves == 0 || nwaves > l.wmiss_waves {
+            return Err(format!("expert_cache.search_waves: wave size {wsz} (LRU {lru}), waves {nwaves} (max {})", l.wmiss_waves));
+        }
+        self.call = self.call.checked_add(nwaves as u32).ok_or("expert_cache: call counter overflow")?;
+        let call0 = self.call - nwaves as u32;
+        wait(compute, &l.fill_done)?;
+        self.fill_waits.set(self.fill_waits.get() + 1);
+        gpu.launch("cache", "cache_waves", [1, 1, 1], [256, 1, 1], 0, compute, &[
+            Arg::Ptr(uniq), Arg::Ptr(nuniq), Arg::Ptr(ids), Arg::I32(np as i32), Arg::I32(wsz as i32), Arg::I32(nwaves as i32),
+            Arg::U32(call0), Arg::Ptr(l.prm.ptr), Arg::Ptr(l.table.ptr), Arg::Ptr(l.owner.ptr), Arg::Ptr(l.stamp.ptr),
+            Arg::I32(l.n_slots as i32), Arg::I32(l.pinned.len() as i32), Arg::Ptr(out), Arg::Ptr(l.wmiss.ptr),
+            Arg::Ptr(l.wmiss_n.ptr), Arg::Ptr(uniq_res), Arg::Ptr(uniq_miss), Arg::Ptr(n_res), Arg::Ptr(n_miss),
+            Arg::Ptr(self.counters.ptr)])?;
+        self.lookup_done.record(compute)?;
+        self.n_lookup += 1;
+        Ok(())
+    }
+
+    /// Fill of the misses of wave `w` of the last `search_waves` of `layer`, on the copy stream: wave 0 after the search,
+    /// wave w after `mark_wave_done` of wave w - 1 (its victims may be experts read by that wave's kernels). Records
+    /// `fill_done[layer]`; the compute stream waits on it before the wave's missed group. Grid y = wave size (device count).
+    pub fn fill_wave_at(&mut self, gpu: &Gpu, layer: usize, w: usize, wsz: usize) -> Result<(), String> {
+        let l = &self.layers[layer];
+        if w >= l.wmiss_waves || wsz == 0 || wsz > 256 {
+            return Err(format!("expert_cache.fill_wave_at: wave {w} / size {wsz} out of range"));
+        }
+        wait(&self.copy, if w == 0 { &self.lookup_done } else { &self.wave_done })?;
+        let max_bytes = l.spec.bytes.iter().copied().max().unwrap_or(0);
+        let miss = l.wmiss.ptr + (w * 512 * 4) as u64;
+        let count = l.wmiss_n.ptr + (w * 4) as u64;
+        self.fill_start.record(&self.copy)?;
+        launch_fill(gpu, &self.copy, [max_bytes.div_ceil(4096) as u32, wsz as u32, 3], miss, count, l.prm.ptr)?;
+        self.fill_end.record(&self.copy)?;
+        l.fill_done.record(&self.copy)?;
+        self.n_fill += 1;
+        Ok(())
+    }
+
+    /// Records `wave_done` on `compute`: call after the last expert kernel of a wave (before the next wave's fill).
+    pub fn mark_wave_done(&self, compute: &Stream) -> Result<(), String> {
+        self.wave_done.record(compute)
+    }
+
     /// Fill of the misses of the last `lookup_wave` of `layer` on the copy stream (after `lookup_done`), then
     /// `fill_done[layer]`. The slots it writes are victims of that lookup: not touched by the same call.
     pub fn fill_wave(&mut self, gpu: &Gpu, layer: usize) -> Result<(), String> {
@@ -515,7 +584,7 @@ impl ExpertCache {
             for b in l.pool {
                 gpu.free(b)?;
             }
-            for b in [l.prm, l.table, l.owner, l.stamp, l.need, l.miss, l.miss_count] {
+            for b in [l.prm, l.table, l.owner, l.stamp, l.need, l.miss, l.miss_count, l.wmiss, l.wmiss_n] {
                 gpu.free(b)?;
             }
         }
