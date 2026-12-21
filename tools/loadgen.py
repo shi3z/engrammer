@@ -221,7 +221,7 @@ def run_conversation(plan, args, target, results, lock, done_counter):
     messages = []
     prompt = ""
     for turn in range(plan["turns"]):
-        tokens = L if turn == 0 else max(64, L // 8)
+        tokens = L if turn == 0 else (args.followup_tokens or max(64, L // 8))
         user = make_text(rng, tokens, args.chars_per_token)
         if args.endpoint == "chat":
             messages.append({"role": "user", "content": user})
@@ -328,6 +328,8 @@ def parse_args(argv):
     p.add_argument("--max-tokens", type=int, default=512, help="output tokens per request (1..4096)")
     p.add_argument("--turns", type=int, default=1, help="requests per conversation (later turns share the prefix)")
     p.add_argument("--stream", action="store_true", help="use SSE streaming (ITL and TTFT are measured)")
+    p.add_argument("--followup-tokens", type=int, default=0,
+                   help="size of each later user message in tokens (default max(64, L/8))")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--chars-per-token", type=float, default=3.5, help="text generation density (approximate)")
     p.add_argument("--client-timeout-s", type=float, default=900.0, help="socket timeout per request")

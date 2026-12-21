@@ -1,0 +1,5 @@
+{"check":"cost","prefix":2048,"checkpoint_mib":163.1,"vram_free_before_mib":533,"vram_free_after_store_mib":533,"store_ms":52.0,"restore_ms":14.35,"ttft_restored_ms":2968.9}
+{"check":"cost","prefix":8192,"checkpoint_mib":463.1,"vram_free_before_mib":533,"vram_free_after_store_mib":533,"store_ms":164.9,"restore_ms":41.09,"ttft_restored_ms":1586.9}
+{"check":"cost","prefix":32768,"checkpoint_mib":1663.1,"vram_free_before_mib":533,"vram_free_after_store_mib":531,"store_ms":700.1,"restore_ms":146.91,"ttft_restored_ms":2138.2}
+{"check":"lru","prefix":2048,"budget_mib":407.7,"stored":5,"entries":2,"bytes_mib":326.2,"within_budget":true,"evicted":3,"oldest_hit":false,"newest_hit":true,"ok":true}
+{"mode":"cost","ok":true}

@@ -654,6 +654,8 @@ struct Snap {
     ckpt_stored: u64,
     ckpt_evicted: u64,
     ckpt_skipped: u64,
+    ckpt_store_ms: f64,
+    ckpt_restore_ms: f64,
 }
 
 impl Snap {
@@ -689,6 +691,8 @@ impl Snap {
                 ("stored", Json::n(self.ckpt_stored as f64)),
                 ("evicted", Json::n(self.ckpt_evicted as f64)),
                 ("skipped", Json::n(self.ckpt_skipped as f64)),
+                ("store_ms_total", f(self.ckpt_store_ms)),
+                ("restore_ms_total", f(self.ckpt_restore_ms)),
             ])),
             ("config", Json::obj(vec![
                 ("cap", n(self.cap)),
@@ -737,7 +741,7 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         vram_floor_mib: 24,
         seq_vram_mib: 64,
         queue_wait: Duration::from_secs(60),
-        ckpt_mib: 4096,
+        ckpt_mib: 16384,
         shards: vec![
             PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf")),
             PathBuf::from(format!("{dir}/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf")),
@@ -983,6 +987,8 @@ fn scheduler_thread(a: Args, rx: mpsc::Receiver<Cmd>, ready: mpsc::Sender<Result
             snap.ckpt_stored = sched.stats.checkpoint_stored;
             snap.ckpt_evicted = sched.stats.checkpoint_evicted;
             snap.ckpt_skipped = sched.stats.checkpoint_skipped;
+            snap.ckpt_store_ms = sched.stats.checkpoint_store_ms;
+            snap.ckpt_restore_ms = sched.stats.checkpoint_restore_ms;
             *metrics.lock().expect("metrics lock") = snap.clone();
         }
 
