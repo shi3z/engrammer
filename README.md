@@ -114,5 +114,3 @@ python3 -I tools/loadgen.py --url http://127.0.0.1:8080 --concurrency 4 --reques
   tests at 1 to 32 sessions.
 - Not planned: changing expert selection, model weights, or model structure.
 
-The earlier README, describing an unrelated context-residual-memory experiment, is kept at
-[`docs/CONTEXT_RESIDUAL_MEMORY.md`](docs/CONTEXT_RESIDUAL_MEMORY.md).
