@@ -1,0 +1,199 @@
+{
+  "config": {
+    "url": "http://127.0.0.1:8093",
+    "endpoint": "chat",
+    "concurrency": 1,
+    "requests": 10,
+    "input_lens": [
+      32768
+    ],
+    "max_tokens": 128,
+    "turns": 10,
+    "stream": true,
+    "seed": 7,
+    "client_timeout_s": 3600.0
+  },
+  "wall_s": 291.26,
+  "requests_done": 10,
+  "ok": 10,
+  "errors": {},
+  "error_count": 0,
+  "timeouts": 0,
+  "timeout_rate": 0.0,
+  "output_tokens": 667,
+  "agg_output_tok_s": 2.29,
+  "ttft_ms": {
+    "n": 10,
+    "p50": 3122.58,
+    "p95": 191911.23,
+    "mean": 21578.75
+  },
+  "itl_ms_pooled": {
+    "n": 657,
+    "p50": 99.03,
+    "p95": 114.38,
+    "mean": 101.26
+  },
+  "itl_ms_per_request_p50": {
+    "n": 10,
+    "p50": 100.12,
+    "p95": 112.69,
+    "mean": 101.24
+  },
+  "itl_ms_per_request_p95": {
+    "n": 10,
+    "p50": 108.15,
+    "p95": 120.74,
+    "mean": 108.5
+  },
+  "per_request_tok_s": {
+    "n": 10,
+    "p50": 5.72,
+    "p95": 8.42,
+    "mean": 5.6
+  },
+  "prompt_tokens": {
+    "sum": 330868,
+    "mean": 33086.8
+  },
+  "by_input_len": {
+    "32768": {
+      "requests": 10,
+      "ok": 10,
+      "ttft_ms_p50": 3122.58,
+      "itl_ms_p50": 99.02933891862631
+    }
+  },
+  "per_request": [
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "length",
+      "prompt_tokens": 31616,
+      "output_tokens": 128,
+      "ttft_ms": 191911.23,
+      "total_ms": 204261.95,
+      "conv": 0,
+      "turn": 0,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 31911,
+      "output_tokens": 107,
+      "ttft_ms": 1743.22,
+      "total_ms": 12707.12,
+      "conv": 0,
+      "turn": 1,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 32187,
+      "output_tokens": 52,
+      "ttft_ms": 1712.15,
+      "total_ms": 7535.12,
+      "conv": 0,
+      "turn": 2,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 32405,
+      "output_tokens": 56,
+      "ttft_ms": 1763.89,
+      "total_ms": 8027.15,
+      "conv": 0,
+      "turn": 3,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 32851,
+      "output_tokens": 69,
+      "ttft_ms": 3560.27,
+      "total_ms": 11416.31,
+      "conv": 0,
+      "turn": 4,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 33298,
+      "output_tokens": 58,
+      "ttft_ms": 3436.66,
+      "total_ms": 10359.49,
+      "conv": 0,
+      "turn": 5,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 33690,
+      "output_tokens": 59,
+      "ttft_ms": 3182.82,
+      "total_ms": 10309.2,
+      "conv": 0,
+      "turn": 6,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 33917,
+      "output_tokens": 44,
+      "ttft_ms": 1799.14,
+      "total_ms": 7496.93,
+      "conv": 0,
+      "turn": 7,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 34288,
+      "output_tokens": 41,
+      "ttft_ms": 3122.58,
+      "total_ms": 8605.96,
+      "conv": 0,
+      "turn": 8,
+      "input_len": 32768
+    },
+    {
+      "status": "ok",
+      "http_status": 200,
+      "error_type": null,
+      "finish_reason": "stop",
+      "prompt_tokens": 34705,
+      "output_tokens": 53,
+      "ttft_ms": 3555.52,
+      "total_ms": 10523.2,
+      "conv": 0,
+      "turn": 9,
+      "input_len": 32768
+    }
+  ]
+}
